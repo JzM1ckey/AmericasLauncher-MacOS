@@ -4,10 +4,10 @@ using AmericasLauncher.Services;
 
 namespace AmericasLauncher;
 
-/// <summary>Port Status page: live progress data from Portwatch VI.</summary>
+/// <summary>Port Status page: progress of the Apple Silicon runners (MacPortStatusService).</summary>
 public partial class MainWindow
 {
-    private readonly PortStatusService _portStatus = new();
+    private readonly Mac.MacPortStatusService _portStatus = new();
     private bool _portLoadedOnce;
 
     private async void PortRefresh_Click(object? sender, RoutedEventArgs e) => await LoadPortStatusAsync();

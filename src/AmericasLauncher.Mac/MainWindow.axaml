@@ -273,20 +273,21 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
-                <!-- VIEW: PORT STATUS (live data from Portwatch VI) -->
+                <!-- VIEW: PORT STATUS (Apple Silicon runners: data/mac-status.json + GitHub) -->
                 <Grid x:Name="PortStatusView" IsVisible="False" RowDefinitions="Auto,Auto,*">
 
                     <Grid Grid.Row="0" Margin="0,0,0,16" ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
                             <TextBlock Text="Port Status" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                <TextBlock Text="Data is fetched live from " FontSize="12.5" Foreground="#94A3B8"
-                                           VerticalAlignment="Center"/>
-                                <HyperlinkButton NavigateUri="https://portwatch-vi.xyz/" Padding="0" Foreground="#60A5FA"
-                                                 VerticalAlignment="Center">
-                                    <TextBlock Text="Portwatch VI (https://portwatch-vi.xyz/)" FontSize="12.5"
-                                               TextDecorations="Underline"/>
+                                <TextBlock x:Name="PortSourceText" Text="Data: Mac runner status (this repository) and GitHub"
+                                           FontSize="12.5" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                <TextBlock Text=" (" FontSize="12.5" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                <HyperlinkButton NavigateUri="https://github.com/JzM1ckey/AmericasLauncher-MacOS/blob/main/data/mac-status.json"
+                                                 Padding="0" Foreground="#60A5FA" VerticalAlignment="Center">
+                                    <TextBlock Text="mac-status.json" FontSize="12.5" TextDecorations="Underline"/>
                                 </HyperlinkButton>
+                                <TextBlock Text=")" FontSize="12.5" Foreground="#94A3B8" VerticalAlignment="Center"/>
                                 <TextBlock Text=" • " FontSize="12.5" Foreground="#94A3B8" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="PortUpdatedText" Text="Loading..." FontSize="12.5" Foreground="#94A3B8"
                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>

@@ -32,6 +32,8 @@
     </Content>
     <AvaloniaResource Include="..\AmericasLauncher\assets\logo.png" Link="assets\logo.png" />
     <!-- Every release note is shown in Home > Release Notes (same names as the WPF build). -->
+    <!-- Port Status falls back to this copy of the Mac runner status when offline. -->
+    <EmbeddedResource Include="..\..\data\mac-status.json" LogicalName="mac-status.json" />
     <EmbeddedResource Include="..\..\release-notes\v*.md" LogicalName="relnotes/%(Filename)%(Extension)" />
   </ItemGroup>
 

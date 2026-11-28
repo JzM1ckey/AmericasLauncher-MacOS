@@ -1,0 +1,58 @@
+{
+  "updated": "2026-11-28",
+  "about": "Progress of the Apple Silicon runners, kept by hand from each runner's README and tester reports. Score uses Port Status' scale: 10 exe runs, 20 first frame, 30 main menu, 40 in the world, 50 playable, 100 complete.",
+  "runners": [
+    {
+      "name": "VIctory-macOS",
+      "repo": "pragyaangaur/VIctory-macOS",
+      "score": 45,
+      "reached": "In the world",
+      "story": "Prologue, player control",
+      "render": "Partial (some lighting missing)",
+      "fps": 6,
+      "stability": "Runs; slow",
+      "best": "about 6 fps on M5 Pro 24 GB and M1 Max with VICTORY_SET=16gb"
+    },
+    {
+      "name": "ScarlettMac",
+      "repo": "paveledits/ScarlettMac",
+      "score": 42,
+      "reached": "In the world",
+      "story": "Prologue, movement and camera",
+      "render": "Partial (artifacts)",
+      "fps": 2,
+      "stability": "Runs; slow",
+      "best": "1-3 fps on M3 Max"
+    },
+    {
+      "name": "XCL Mac",
+      "repo": "utkarshxdev/xcl-mac",
+      "score": 32,
+      "reached": "Main menu",
+      "story": "Menus and intro",
+      "render": "Menus",
+      "fps": 21,
+      "stability": "Runs",
+      "best": "about 21 fps presented in menus on M5 Pro"
+    },
+    {
+      "name": "MacBox",
+      "repo": "aykhanium/MacBox",
+      "score": 22,
+      "reached": "First frame",
+      "story": "Terms & Conditions screen",
+      "render": "Setup screens",
+      "fps": 0,
+      "stability": "Stops after about 2 minutes",
+      "best": "Terms & Conditions screen on M5 Max"
+    }
+  ],
+  "changes": [
+    { "date": "2026-11-28", "kind": "update", "text": "VIctory-macOS: about 6 fps in the world on M5 Pro 24 GB and M1 Max with VICTORY_SET=16gb." },
+    { "date": "2026-11-28", "kind": "update", "text": "XCL Mac: Stage 6.4 release, menus and intro." },
+    { "date": "2026-11-27", "kind": "milestone", "text": "VIctory-macOS: player control in the prologue on several Macs, from a 16 GB M1 Pro to an M5 Max." },
+    { "date": "2026-11-27", "kind": "milestone", "text": "ScarlettMac: prologue movement and camera on M3 Max, 1-3 fps." },
+    { "date": "2026-11-26", "kind": "update", "text": "ScarlettMac: lit world on an 18 GB M3 Pro." },
+    { "date": "2026-11-25", "kind": "update", "text": "MacBox: reached the Terms & Conditions screen." }
+  ]
+}

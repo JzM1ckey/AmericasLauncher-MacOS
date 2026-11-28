@@ -63,16 +63,4 @@ public class HomeAndPortStatusTests
         Assert.DoesNotContain("New things", File.ReadAllText(Paths.ConfigFile));
         w.Close();
     }
-
-    [AvaloniaFact]
-    public async Task PortStatus_Offline_Shows_Error_Not_Crash()
-    {
-        var w = Open();
-        w.ShowPage("PortStatusView");
-        var updated = w.FindControl<TextBlock>("PortUpdatedText")!;
-        await Until(() => updated.Text?.StartsWith("Failed to load: ") == true);
-        Assert.StartsWith("Failed to load: ", updated.Text);
-        Assert.True(w.FindControl<Button>("PortRefreshButton")!.IsEnabled);
-        w.Close();
-    }
 }
