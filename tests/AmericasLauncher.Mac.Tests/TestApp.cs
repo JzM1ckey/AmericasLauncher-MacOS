@@ -36,6 +36,8 @@ public static class TestAppBuilder
             && !AppDataDir.StartsWith("/private" + Home + "/", StringComparison.Ordinal))
             throw new InvalidOperationException(
                 $"Launcher data resolves to '{AppDataDir}', not under {Home}: run the tests with test.runsettings; refusing to touch the real launcher data.");
+        // No test reaches the internet: every HttpClient goes through a proxy that refuses connections.
+        System.Net.Http.HttpClient.DefaultProxy = new System.Net.WebProxy("http://127.0.0.1:9");
         return AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
     }
 }

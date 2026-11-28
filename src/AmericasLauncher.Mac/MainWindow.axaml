@@ -240,11 +240,181 @@
                         </Grid>
                     </Border>
                 </Grid>
-                <ScrollViewer x:Name="HomeView" IsVisible="False" VerticalScrollBarVisibility="Auto"/>
-                <Grid x:Name="PortStatusView" IsVisible="False"/>
+                <!-- VIEW: HOME -->
+                <ScrollViewer x:Name="HomeView" IsVisible="False" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="Welcome to Americas Launcher" FontSize="36" FontWeight="Bold" Foreground="#F8FAFC"
+                                   TextWrapping="Wrap" Margin="0,6,0,8"/>
+                        <TextBlock Text="Install a runner, choose your settings and launch your own copy of the game. The Launcher is free and will always remain free."
+                                   FontSize="13.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,20"/>
+                        <Border Background="#212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="14,8">
+                            <Expander x:Name="ReleaseNotesExpander" IsExpanded="False" Foreground="#F8FAFC"
+                                      HorizontalAlignment="Stretch" Classes="release-notes">
+                                <Expander.Header>
+                                    <TextBlock Text="Release Notes" FontSize="16" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                </Expander.Header>
+                                <StackPanel x:Name="ReleaseNotesPanel" Margin="0,12,0,4"/>
+                            </Expander>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+                <!-- VIEW: PORT STATUS (live data from Portwatch VI) -->
+                <Grid x:Name="PortStatusView" IsVisible="False" RowDefinitions="Auto,Auto,*">
+
+                    <Grid Grid.Row="0" Margin="0,0,0,16" ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="Port Status" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <TextBlock Text="Data is fetched live from " FontSize="12.5" Foreground="#94A3B8"
+                                           VerticalAlignment="Center"/>
+                                <HyperlinkButton NavigateUri="https://portwatch-vi.xyz/" Padding="0" Foreground="#60A5FA"
+                                                 VerticalAlignment="Center">
+                                    <TextBlock Text="Portwatch VI (https://portwatch-vi.xyz/)" FontSize="12.5"
+                                               TextDecorations="Underline"/>
+                                </HyperlinkButton>
+                                <TextBlock Text=" • " FontSize="12.5" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="PortUpdatedText" Text="Loading..." FontSize="12.5" Foreground="#94A3B8"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Button x:Name="PortRefreshButton" Grid.Column="1" Classes="patriot-blue-button secondary-button"
+                                Content="Refresh" VerticalAlignment="Center" Click="PortRefresh_Click"/>
+                    </Grid>
+
+                    <!-- Overall progress: closest effort to playable -->
+                    <Border Grid.Row="1" Background="#212838" BorderBrush="#2E3A52" BorderThickness="1"
+                            CornerRadius="12" Padding="18,16" Margin="0,0,0,16">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10" ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Overall progress · closest effort to playable" FontSize="12.5"
+                                               FontWeight="SemiBold" Foreground="#94A3B8"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                        <TextBlock x:Name="PortLeaderNameText" Text="-" FontSize="18" FontWeight="Bold"
+                                                   Foreground="#F8FAFC"/>
+                                        <TextBlock x:Name="PortLeaderRepoText" Text="" FontSize="12.5" Foreground="#60A5FA"
+                                                   VerticalAlignment="Bottom" Margin="10,0,0,2"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                    <TextBlock x:Name="PortOverallScoreText" Text="--%" FontSize="26" FontWeight="Bold"
+                                               Foreground="#F8FAFC" HorizontalAlignment="Right"/>
+                                    <TextBlock x:Name="PortTop3Text" Text="Top 3 avg: --%" FontSize="11.5"
+                                               Foreground="#94A3B8" HorizontalAlignment="Right"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <ProgressBar x:Name="PortOverallProgressBar" Height="10" MinHeight="10" Minimum="0" Maximum="100"
+                                         Value="0" Background="#141822" Foreground="#2563EB" BorderBrush="#2E3A52"
+                                         BorderThickness="1" CornerRadius="5" Margin="0,0,0,12"/>
+
+                            <ItemsControl x:Name="PortMilestonesList" Margin="0,0,0,12">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="7"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#182030" BorderBrush="#2E3A52" BorderThickness="1"
+                                                CornerRadius="6" Margin="3,0" Padding="6,6">
+                                            <StackPanel HorizontalAlignment="Center">
+                                                <TextBlock Text="{Binding Label}" FontSize="11" FontWeight="SemiBold"
+                                                           Foreground="#E2E8F0" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="✓ Reached" FontSize="10" Foreground="#4ADE80"
+                                                           HorizontalAlignment="Center" Margin="0,2,0,0"
+                                                           IsVisible="{Binding Reached}"/>
+                                                <TextBlock Text="Pending" FontSize="10" Foreground="#64748B"
+                                                           HorizontalAlignment="Center" Margin="0,2,0,0"
+                                                           IsVisible="{Binding !Reached}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- 4 quality tracks -->
+                            <UniformGrid Columns="4">
+                                <Border Background="#182030" BorderBrush="#2B364D" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,6,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Story progress" FontSize="11" Foreground="#94A3B8"/>
+                                        <TextBlock x:Name="PortStoryText" Text="-" FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#182030" BorderBrush="#2B364D" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="3,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Rendering" FontSize="11" Foreground="#94A3B8"/>
+                                        <TextBlock x:Name="PortRenderText" Text="-" FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#182030" BorderBrush="#2B364D" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="3,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Performance" FontSize="11" Foreground="#94A3B8"/>
+                                        <TextBlock x:Name="PortPerfText" Text="-" FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#182030" BorderBrush="#2B364D" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="6,0,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Stability" FontSize="11" Foreground="#94A3B8"/>
+                                        <TextBlock x:Name="PortStabilityText" Text="-" FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- What changed -->
+                    <Border Grid.Row="2" Background="#212838" BorderBrush="#2E3A52" BorderThickness="1"
+                            CornerRadius="12" Padding="18,14">
+                        <Grid RowDefinitions="Auto,*">
+                            <TextBlock Grid.Row="0" Text="What changed" FontSize="15" FontWeight="Bold"
+                                       Foreground="#F8FAFC" Margin="0,0,0,10"/>
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl x:Name="PortChangesList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="#2B364D" BorderThickness="0,0,0,1" Padding="0,8">
+                                                <Grid ColumnDefinitions="86,74,*">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Date}" FontSize="11.5"
+                                                               Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                                    <Border Grid.Column="1" Background="#1E3A8A" CornerRadius="4"
+                                                            Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Kind}" FontSize="10" FontWeight="Bold"
+                                                                   Foreground="#DBEAFE"/>
+                                                    </Border>
+                                                    <TextBlock Grid.Column="2" Text="{Binding Text}" FontSize="12.5"
+                                                               Foreground="#E2E8F0" TextWrapping="Wrap"
+                                                               VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+                </Grid>
                 <Grid x:Name="RunnersView" IsVisible="False"/>
                 <ScrollViewer x:Name="SettingsView" IsVisible="False" VerticalScrollBarVisibility="Auto"/>
             </Grid>
         </Grid>
+
+        <!-- Release notes toast after an update -->
+        <Border x:Name="ReleaseNoteToast" Grid.Row="2" ZIndex="99" Background="#1E293B" BorderBrush="#3B82F6"
+                BorderThickness="1" CornerRadius="12" Padding="16,12" Margin="0,0,16,16" IsVisible="False"
+                MaxWidth="400" VerticalAlignment="Bottom" HorizontalAlignment="Right">
+            <StackPanel>
+                <Grid Margin="0,0,0,8">
+                    <TextBlock x:Name="ToastVersionText" FontSize="13" FontWeight="Bold" Foreground="#F8FAFC"/>
+                    <Button x:Name="ToastCloseButton" HorizontalAlignment="Right" Background="Transparent"
+                            BorderThickness="0" Foreground="#94A3B8" Content="✕" Click="ToastClose_Click" Cursor="Hand"/>
+                </Grid>
+                <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
+                    <TextBlock x:Name="ToastNotesText" FontSize="12" Foreground="#CBD5E1" TextWrapping="Wrap"/>
+                </ScrollViewer>
+                <TextBlock x:Name="ToastCountdownText" FontSize="11" Foreground="#64748B" HorizontalAlignment="Right"
+                           Margin="0,8,0,0" Text="Closes in 15s"/>
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>

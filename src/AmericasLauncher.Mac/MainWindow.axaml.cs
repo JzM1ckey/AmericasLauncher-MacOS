@@ -32,6 +32,7 @@ public partial class MainWindow : Window
         _launchProfiles = _profiles.Where(p => !IsNvidiaProfile(p)).ToList();
 
         InitLaunchPage();
+        ShowPendingUpdateNotes();
     }
 
     /// <summary>Opens a page by its view name (e.g. "SettingsView").</summary>
@@ -49,7 +50,7 @@ public partial class MainWindow : Window
         button.IsChecked = true;
     }
 
-    private void Nav_Checked(object? sender, RoutedEventArgs e)
+    private async void Nav_Checked(object? sender, RoutedEventArgs e)
     {
         // Unchecking the previous page raises this too; act only on the newly checked one. The
         // previous button is still checked at this moment, so the page follows the sender.
@@ -61,5 +62,12 @@ public partial class MainWindow : Window
         PortStatusView.IsVisible = checkedButton == PortStatusNavButton;
         RunnersView.IsVisible = checkedButton == RunnersNavButton;
         SettingsView.IsVisible = checkedButton == SettingsNavButton;
+
+        if (checkedButton == HomeNavButton) LoadReleaseNotes();
+        if (checkedButton == PortStatusNavButton && !_portLoadedOnce)
+        {
+            _portLoadedOnce = true;
+            await LoadPortStatusAsync();
+        }
     }
 }
