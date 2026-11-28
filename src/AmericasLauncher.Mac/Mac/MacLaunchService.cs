@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using System.Diagnostics;
+using System.Text;
+using AmericasLauncher.Models;
+using AmericasLauncher.Services;
+
+namespace AmericasLauncher.Mac;
+
+/// <summary>Starts a Mac runner's launch script for the game, and stops it together with its Wine.</summary>
+public sealed class MacLaunchService(MacRunnerCatalog catalog)
+{
+    /// <summary>Card key for recommended settings on Apple Silicon (falls back to the runner's "both" preset).</summary>
+    public const string PresetKey = "apple";
+
+    /// <summary>
+    /// Starts the game. Settings are layered, later ones win: the runner's recommended preset, the user's Launch
+    /// Options, the console choice (argument), the upscaler, then VICTORY_GAME_DIR (always the game folder).
+    /// The game's output goes to logs/game.log (a file never blocks the game) and is passed to <paramref name="log"/>.
+    /// Its standard input stays open: the Launch log's input box writes to it.
+    /// </summary>
+    public Process Launch(
+        RunnerProfile p, string gameFolder, string gameExe, Action<string> log, Action? onExited,
+        RunnerLaunchOptions? options, string consoleMode, string upscaler, string fidelityFxDir, bool useRecommended)
+    {
+        if (!catalog.IsInstalled(p)) throw new InvalidOperationException($"{p.Name} is not installed yet.");
+        if (!Directory.Exists(gameFolder)) throw new InvalidOperationException("Game folder not found: " + gameFolder);
+        if (!File.Exists(gameExe)) throw new InvalidOperationException("Game exe not found: " + gameExe);
+
+        var sourceDir = RunnerService.SourceDir(p);
+        var script = Path.Combine(sourceDir, p.Exe);
+
+        // 1-2. Recommended preset, then the user's own launch options on top.
+        var preset = useRecommended ? p.PresetFor(PresetKey) : null;
+        var merged = new RunnerLaunchOptions();
+        if (preset != null)
+        {
+            foreach (var e in preset.Env) merged.Env[e.Name] = e.Value;
+            merged.ExtraArgs = preset.Args ?? "";
+        }
+        if (options != null)
+        {
+            foreach (var (name, value) in options.Env) merged.Env[name] = value;
+            if (!string.IsNullOrWhiteSpace(options.ExtraArgs))
+                merged.ExtraArgs = (merged.ExtraArgs + " " + options.ExtraArgs).Trim();
+        }
+        var env = LaunchOptionsService.ResolveEnv(merged, sourceDir, gameFolder, gameExe, log);
+
+        // 3. Console (an argument for VIctory forks).
+        var args = SplitArgs(LaunchOptionsService.ComposeArgs(p.LaunchArgs, merged)
+            .Replace("{gameFolder}", gameFolder).Replace("{gameExe}", gameExe));
+        if (p.SupportsConsole && consoleMode != "off")
+            args.AddRange(["--console", consoleMode == "s" ? "series-s" : "series-x"]);
+
+        // 4. Upscaler.
+        switch (upscaler)
+        {
+            case "game":
+                env["VICTORY_UPSCALER"] = "6";
+                break;
+            case "fsr":
+                env["VICTORY_UPSCALER"] = "7";
+                if (!string.IsNullOrWhiteSpace(fidelityFxDir)) env["VICTORY_FIDELITYFX_DIR"] = fidelityFxDir;
+                break;
+        }
+
+        // 5. Where the game is, and the launcher's defaults.
+        env["VICTORY_GAME_DIR"] = gameFolder;
+        env.TryAdd("VICTORY_NO_WATCHDOG", "1");
+        if (!string.IsNullOrWhiteSpace(RunnerService.CustomCacheRoot)) env.TryAdd("VICTORY_CACHE_DIR", RunnerService.CustomCacheRoot);
+
+        if (preset != null)
+            log($"Recommended settings: {p.Name} / Apple Silicon ({preset.Env.Count} variable(s))");
+        else if (!useRecommended)
+            log("Recommended settings are turned off (Settings).");
+        if (options is { IsEmpty: false })
+            log($"Your launch options for {p.Name}: {options.Env.Count} environment variable(s)" +
+                (string.IsNullOrWhiteSpace(options.ExtraArgs) ? "" : $", extra arguments: {options.ExtraArgs.Trim()}"));
+        if (p.SupportsConsole)
+            log($"Console: {(consoleMode == "off" ? "OFF" : consoleMode == "s" ? "Xbox Series S" : "Xbox Series X")}");
+        log("> " + string.Join(' ', args.Select(a => a.Contains(' ') ? $"\"{a}\"" : a)));
+
+        var gameLog = LaunchService.GameLogPath;
+        Directory.CreateDirectory(Path.GetDirectoryName(gameLog)!);
+        File.WriteAllText(gameLog, "");
+
+        // zsh runs the script with each argument as its own word ($0 "$@"), its output appended to the log file.
+        var psi = new ProcessStartInfo("/bin/zsh")
+        {
+            WorkingDirectory = sourceDir,
+            UseShellExecute = false,
+            RedirectStandardInput = true
+        };
+        psi.ArgumentList.Add("-c");
+        psi.ArgumentList.Add("exec \"$0\" \"$@\" >>\"$AL_LOG\" 2>&1");
+        psi.ArgumentList.Add(script);
+        foreach (var a in args) psi.ArgumentList.Add(a);
+        LaunchOptionsService.Apply(psi.Environment, env);
+        psi.Environment["AL_LOG"] = gameLog;
+
+        var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
+        var tailDone = new CancellationTokenSource();
+        Task? tail = null;
+        process.Exited += (_, _) =>
+        {
+            try
+            {
+                tailDone.Cancel();
+                tail?.Wait(2000);
+                log($"Process exited with code {process.ExitCode}.");
+            }
+            catch { /* the window may be gone */ }
+            try { onExited?.Invoke(); } catch { /* the window may be gone */ }
+        };
+        if (!process.Start()) throw new InvalidOperationException("Failed to start the process.");
+        tail = Task.Run(() => TailAsync(gameLog, log, tailDone.Token));
+        return process;
+    }
+
+    /// <summary>Stops the game and everything it started, then shuts down the runner's Wine for its prefix.</summary>
+    public void Stop(RunnerProfile p, Process process, Action<string> log)
+    {
+        log("Stopping...");
+        try { process.Kill(entireProcessTree: true); } catch { /* already exited */ }
+
+        var sourceDir = RunnerService.SourceDir(p);
+        var wineserver = Path.Combine(sourceDir, "target", "wine-cx", "bin", "wineserver");
+        var prefix = catalog.Extras(p).WinePrefix;
+        if (File.Exists(wineserver) && prefix != "")
+        {
+            try
+            {
+                var psi = new ProcessStartInfo(wineserver, "-k") { UseShellExecute = false, CreateNoWindow = true };
+                psi.Environment["WINEPREFIX"] = Path.Combine(sourceDir, prefix);
+                using var ws = Process.Start(psi)!;
+                ws.WaitForExit(10_000);
+            }
+            catch (Exception ex) { log("[!] Could not stop Wine: " + ex.Message); }
+        }
+        log("Stopped.");
+    }
+
+    /// <summary>Splits an argument string on spaces, keeping "quoted parts" together (quotes removed).</summary>
+    internal static List<string> SplitArgs(string text)
+    {
+        var result = new List<string>();
+        var current = new StringBuilder();
+        var quoted = false;
+        var any = false;
+        foreach (var c in text)
+        {
+            if (c == '"') { quoted = !quoted; any = true; }
+            else if (char.IsWhiteSpace(c) && !quoted)
+            {
+                if (any) { result.Add(current.ToString()); current.Clear(); any = false; }
+            }
+            else { current.Append(c); any = true; }
+        }
+        if (any) result.Add(current.ToString());
+        return result;
+    }
+
+    /// <summary>Follows the game's log file and passes new lines on; drains what is left when stopped.</summary>
+    private static async Task TailAsync(string path, Action<string> log, CancellationToken stop)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream);
+            while (true)
+            {
+                var line = await reader.ReadLineAsync();
+                if (line != null) { log(line); continue; }
+                if (stop.IsCancellationRequested) break;
+                try { await Task.Delay(100, stop); } catch (OperationCanceledException) { }
+            }
+        }
+        catch (Exception ex) { log("[!] Game log could not be read: " + ex.Message); }
+    }
+}
