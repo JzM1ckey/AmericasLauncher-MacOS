@@ -1,132 +1,100 @@
-☕ [Buy me a coffee](https://buymeacoffee.com/americaslauncher) — You can buy me a coffee to support and develop Americas Launcher. Remember, the Launcher is free and will always remain free!
+# Americas Launcher for macOS
 
-**English** | [Türkçe](README.tr.md) | [Русский](README.ru.md) | [中文](README.zh.md) | [Español](README.es.md) | [Italiano](README.it.md) | [Polski](README.pl.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
+**macOS (Apple Silicon) only** · Windows: use the original [Americas Launcher](https://github.com/isaac-btw/AmericasLauncher) · Linux: not supported
 
-**Windows Build:** ✅ Working &nbsp;·&nbsp; **Linux Build:** 🚧 Work in progress &nbsp;·&nbsp; **Mac Build:** ⚫ Not planned
+A Mac version of [Americas Launcher](https://github.com/isaac-btw/AmericasLauncher) by isaac-btw: a launcher
+that sets up, updates and starts Xbox Series X|S (GDK) compatibility layers ("runners"). This fork rebuilds its
+interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple Silicon Macs (M1 and newer).
 
-# Americas Launcher
+> **Work in progress.** The interface is done. Installing and launching runners on the Mac is not, yet.
+> No runner is playable on a Mac today; see [Mac runners](#mac-runners).
 
-A modern Windows launcher that automatically sets up, updates, builds, and launches Xbox Series X|S (GDK) compatibility layers on Windows — with live port progress tracking built in.
+> This project is intended **only for games you legally own**, unpacked on your own computer. Americas Launcher does
+> **not** include, download, or distribute games, keys, or console SDK files.
 
-> This project is intended **only for games you legally own**, unpacked on your own PC. Americas Launcher does **not** include, download, or distribute games, keys, or console SDK files..
+![Americas Launcher for macOS - Launch](docs/images/mac/launch.png)
 
-![Americas Launcher - Launch View](docs/images/launch-view.png)
+## Status
 
-## Features
+| Stage | What | State |
+|---|---|---|
+| 1 | The full interface on macOS: Home, Launch, Port Status, Runners, Settings | ✅ Done |
+| 2 | Installing and starting runners made for the Mac (Wine / CrossOver + D3DMetal) | 🚧 Planned |
+| 3 | A `.app` you can download and open | 🚧 Planned |
 
-- **Modern 720p UI:** Clean dark navy & patriot-themed interface with custom window controls and 9 selectable runner cards.
-- **One-Click Install / Update:**
-  - Automatically checks and installs missing dependencies via `winget` (Git, Visual Studio C++ Build Tools, Rust).
-  - Clones and updates each runner's source repository with `git`, then compiles it locally.
-  - Displays the installed commit hash and checks upstream for updates.
-- **Integrated Console Output:** Runner build and update output streams directly inside the launcher's log box — no separate CMD window pops up.
-- **Stop Game at any time:** The Launch button turns into **Stop Game** as soon as you click it. It closes the game and any leftover runner process (such as `victory.exe`) still running in the background.
-- **Xbox Series X / S selector:** A button in Runner Settings chooses the console per runner (VIctory forks: `--console series-x|series-s`; XCL: `XCL_DEVICE_TYPE`). Shows "N/A" for runners without the option. Some runners do not work with one of the two: if you get a black screen or a crash, try the other one.
-- **Nvidia - VIctory page:** **Nvidia - VIctory Based** has its own page under **Launch** in the sidebar instead of a runner card. **Install** asks for the folder with your game files and exe, then downloads the newest `victory.exe` from the runner's [releases](https://github.com/trustno1-coder/VIctory-NVIDIA/releases/latest) into it; **Check for updates** tells you if there is a newer one; **Play with Framegen** starts it and its output (and an input box) appear in the page's own log. Once you are in the game, press **F1** to open the game's own settings menu.
-- **Home:** a welcome page with a collapsible **Release Notes** section listing every release.
-- **Log input:** the Launch log and the Nvidia log always have an input box at the bottom to type to the running game.
-- **GPU selector and recommended settings:** Choose **AMD** or **Nvidia** in Runner Settings. The launcher applies the settings each runner's own project recommends for that card (the same settings for both when the project names no difference, for example DexNom has separate AMD and Nvidia settings). **Settings > Recommended Settings** shows them and what they do; your own Launch Options win over them, and they can be switched off.
-- **Game output in a log file:** The game's output is written to `%LocalAppData%\AmericasLauncher\logs\game.log` and shown in the log box in batches, so the launcher can never block the game.
-- **Update notice:** On startup the launcher checks for updates and shows "- New Update available" by the title and a yellow dot next to Settings.
-- **Settings & Self-Update Check:** Configure your Game Folder and Game Exe paths, and check GitHub Releases for newer versions of Americas Launcher. An optional **Auto Update** switch installs new versions on startup, and the release notes are shown for 15 seconds after an update.
-- **Live Port Status:** Built-in tracker powered by [Portwatch VI](https://portwatch-vi.xyz/).
+What already works on the Mac:
 
-## Supported Runners
+- **Port Status:** live progress of the port efforts from [Portwatch VI](https://portwatch-vi.xyz/).
+- **Settings:** game folder and executable, three Custom Runner slots (GitHub URLs), launch options per runner
+  (environment variables and extra arguments), storage sizes and clean-up. Saved in
+  `~/Library/Application Support/AmericasLauncher`.
+- **Release notes** of the original launcher on the Home page, and links to every runner's repository.
 
-Runners are configured in [`src/AmericasLauncher/Data/runners.json`](src/AmericasLauncher/Data/runners.json). Click any of the 8 runner cards on the **Launch** screen to switch between them. The "Best with" column is the hint shown on each card.
+Buttons that install, build or launch a runner, and launcher self-updates, write
+`[!!] Not available on macOS yet.` in the log for now.
 
-| Runner | Based On | Best with | Repository |
-|---|---|---|---|
-| **XCL** | Independent Xbox Series compatibility layer | Both | [xcl-dev/xcl](https://github.com/xcl-dev/xcl) |
-| **Dexnom - VIctory Based** | VIctory fork | Both | [DexNom/VIctory](https://github.com/DexNom/VIctory) |
-| **KLBF-LAB** | VIctory fork | AMD | [PastiiJay/klbf-lab](https://github.com/PastiiJay/klbf-lab) |
-| **VIctory(Original)** | Original VIctory compatibility layer | Unknown | [Marvisak/VIctory](https://github.com/Marvisak/VIctory) |
-| **hyphenn - VIctory Based** | VIctory fork | Unknown | [fxceless/victory-fork](https://github.com/fxceless/victory-fork) |
-| **Nvidia - VIctory Based** | VIctory fork (based on AvatarManz) | Nvidia | [trustno1-coder/VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA) |
-| **CGBJ - Victory Based** | VIctory fork | Nvidia | [DoubleGhosty/cool_fox](https://github.com/DoubleGhosty/cool_fox) |
+This fork leaves out what only makes sense on a Windows PC: the Nvidia - VIctory page, the AMD / Nvidia
+graphics card choice, `winget`, Visual Studio Build Tools and the D3D12 Agility SDK.
 
-Runners are third-party projects that the launcher builds from source on your PC. Review a runner's code before you run it.
+![Settings](docs/images/mac/settings.png)
 
-## Port Status
+## Mac runners
 
-The **Port Status** tab fetches live data directly from **[Portwatch VI](https://portwatch-vi.xyz/)** ([`4lwayz/portwatch-vi`](https://github.com/4lwayz/portwatch-vi)):
+Runners for Apple Silicon exist as separate community projects. They run the Windows runners through
+CrossOver Wine, Rosetta 2 and Apple's D3DMetal (Game Porting Toolkit). All of them are **experimental and not
+playable yet**. Stage 2 of this fork will install and start them.
 
-![Americas Launcher - Port Status](docs/images/port-status.jpg)
+| Runner | Based on | Repository |
+|---|---|---|
+| VIctory-macOS | VIctory | [pragyaangaur/VIctory-macOS](https://github.com/pragyaangaur/VIctory-macOS) |
+| ScarlettMac | XCL | [paveledits/ScarlettMac](https://github.com/paveledits/ScarlettMac) |
+| XCL Mac | XCL | [utkarshxdev/xcl-mac](https://github.com/utkarshxdev/xcl-mac) |
 
-- **Overall progress · closest effort to playable:** Shows the leading build, overall percentage score, top-3 average, milestone progress (`Groundwork` → `Exe runs` → `First frame` → `Main menu` → `In the world` → `Playable` → `Complete`), and the four quality tracks (`Story progress`, `Rendering`, `Performance`, `Stability`).
-- **What changed:** Displays the latest tracked updates and newly discovered community efforts.
-
-## Settings
-
-![Americas Launcher - Settings](docs/images/settings-view.png)
-
-- **Game Folder & Game Executable:** Select your game directory and `.exe` file once; the launcher remembers them automatically.
-- **Storage & Cache:** View how much disk space each installed runner and the VIctory shader/pipeline cache (`%LocalAppData%\victory\cache`) use, and delete any runner or clear the pipeline cache with one click.
-- **In-App Updates:** Click **Check for Updates** to check GitHub Releases. When a new version is available, click **Update Now** to download, extract, and restart into the latest version automatically without visiting GitHub.
+Runners are third-party projects built from source on your Mac. Review a runner's code before you run it.
 
 ## Requirements
 
-- Windows 10/11 (64-bit) with [winget](https://learn.microsoft.com/windows/package-manager/) (App Installer)
-- A D3D12 GPU with Shader Model 6.6 and mesh shaders
-- Several GB of free disk space and an internet connection for the first setup (Visual Studio Build Tools and Rust are large)
-- [.NET 8 SDK](https://dotnet.microsoft.com/download) to build the launcher from source, or use a release build
+- An Apple Silicon Mac (M1 or newer). Intel Macs are not supported.
+- [.NET 10 SDK](https://dotnet.microsoft.com/download) to build and run the launcher from source.
 
-## Building the Launcher
+## Build and run
 
-```powershell
-git clone https://github.com/isaac-btw/AmericasLauncher.git
-cd AmericasLauncher/src/AmericasLauncher
-dotnet run
+```bash
+git clone https://github.com/JzM1ckey/AmericasLauncher-MacOS.git
+cd AmericasLauncher-MacOS
+dotnet run --project src/AmericasLauncher.Mac
 ```
 
-To create a release build:
+Run the tests:
 
-```powershell
-dotnet publish -c Release -r win-x64 --self-contained false -o publish
+```bash
+dotnet test tests/AmericasLauncher.Mac.Tests
 ```
 
-## Usage
+More in [src/AmericasLauncher.Mac/README.md](src/AmericasLauncher.Mac/README.md).
 
-1. Open **Settings** from the left sidebar and select your **Game Folder** and **Game Executable** (`Game.exe`).
-2. Go to **Launch** and click the runner card you want to use.
-3. Click **Install / Update** to install dependencies and build the runner. Watch the integrated log box at the bottom.
-4. Click **Launch Game**. A short notice appears first. *(The game collects its shader/pipeline cache while you play, so the second or third time you play it runs better.)*
-5. Click **Stop Game** (the same button) whenever you want to close the game.
+## How the code is organized
 
-Launcher configuration and built runner sources are stored in `%LocalAppData%\AmericasLauncher\`.
-
-## Adding a Runner
-
-Add an entry to `src/AmericasLauncher/Data/runners.json`:
-
-```json
-{
-  "id": "example",
-  "name": "Example",
-  "gitUrl": "https://github.com/owner/repo.git",
-  "dependencies": [
-    { "name": "Git", "wingetId": "Git.Git", "check": "command:git" }
-  ],
-  "buildCommands": [ "cargo build --release" ],
-  "exe": "target\\release\\example.exe",
-  "launchArgs": "run \"{gameExe}\" --execute",
-  "notes": "Optional text shown after a successful setup."
-}
-```
-
-| Field | Description |
+| Folder | What |
 |---|---|
-| `gitUrl` | Repository cloned into `%LocalAppData%\AmericasLauncher\sources\<id>` |
-| `dependencies` | `winget` packages to install if missing (`command:<exe>` or `vsbuildtools`) |
-| `buildCommands` | Commands run with `cmd.exe` inside the source folder |
-| `exe` | Built executable, relative to the source folder |
-| `recommended` | Optional recommended settings per graphics card (`amd`, `nvidia`, or `both`): `env` list of `name`/`value`/`desc`, plus optional `args` |
-| `launchArgs` | Arguments for the executable (`{gameFolder}` and `{gameExe}` are replaced automatically) |
+| `src/AmericasLauncher.Mac` | The macOS app (Avalonia): windows, pages, styles |
+| `src/AmericasLauncher` | The original Windows app (WPF). Its `Services/` and `Models/` are shared with the Mac app; the folder is kept unchanged so updates from the original project merge cleanly |
+| `tests/AmericasLauncher.Mac.Tests` | Tests for the Mac app (headless, no network) |
+| `release-notes` | Release notes of the original launcher, shown on the Home page |
+
+## Credits
+
+Americas Launcher was created by [isaac-btw](https://github.com/isaac-btw/AmericasLauncher). This fork only adds
+the macOS version. Port Status data comes from [Portwatch VI](https://portwatch-vi.xyz/)
+([`4lwayz/portwatch-vi`](https://github.com/4lwayz/portwatch-vi)).
 
 ## License
 
-[GNU GPL v2](LICENSE) (`GPL-2.0-only`).
+[GNU GPL v2](LICENSE) (`GPL-2.0-only`), the same as the original project.
 
 ## Disclaimer
 
-Americas Launcher is an independent open-source project and has **no affiliation, association, authorization, endorsement, or connection whatsoever with Grand Theft Auto (GTA), Rockstar Games, or Take-Two Interactive**. It is also not affiliated with the developers of XCL, VIctory, or Portwatch VI — those projects are developed separately under their own licenses. Use of pirated or leaked content is not supported.
+Americas Launcher is an independent open-source project and has **no affiliation, association, authorization,
+endorsement, or connection whatsoever with Grand Theft Auto (GTA), Rockstar Games, or Take-Two Interactive**. It is
+also not affiliated with the developers of XCL, VIctory, Portwatch VI or the Mac runners listed above — those
+projects are developed separately under their own licenses. Use of pirated or leaked content is not supported.

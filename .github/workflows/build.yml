@@ -1,14 +1,13 @@
-name: Build
+name: Build (macOS)
 
+# Runs on pull requests and by hand only: macOS minutes count 10x on a private repository.
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -16,21 +15,19 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
-      - name: Build
-        run: dotnet build src/AmericasLauncher/AmericasLauncher.csproj -c Release
+      - name: Test
+        run: dotnet test tests/AmericasLauncher.Mac.Tests -c Release
 
       - name: Publish
         run: >
-          dotnet publish src/AmericasLauncher/AmericasLauncher.csproj
-          -c Release -r win-x64 --self-contained true
-          -p:PublishSingleFile=true
-          -p:IncludeNativeLibrariesForSelfExtract=true
+          dotnet publish src/AmericasLauncher.Mac/AmericasLauncher.Mac.csproj
+          -c Release -r osx-arm64 --self-contained true
           -o publish
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AmericasLauncher-win-x64
+          name: AmericasLauncher-osx-arm64
           path: publish/
