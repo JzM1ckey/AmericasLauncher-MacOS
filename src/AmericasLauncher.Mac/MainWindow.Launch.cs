@@ -65,12 +65,14 @@ public partial class MainWindow
 
         foreach (var p in _launchProfiles)
             p.HealthState = _catalog.IsInstalled(p) ? RunnerHealthState.UpToDate : RunnerHealthState.NotInstalled;
+        Opened += (_, _) => _ = CheckAllRunnersHealthAsync();   // update colours need git and the network
+        Closing += (_, _) => StopRunningGame();
 
         UpdateMissingPathsBanner();
         UpdateConsoleState();
         UpdateUpscalerState();
         UpdateRunnerLegendAndButtons(Selected);
-        RefreshVersion();
+        _ = RefreshVersionAsync();
         EnsureLogTimer();
 
         // Attached after the initial selection so it does not fire during setup.
@@ -84,7 +86,7 @@ public partial class MainWindow
             UpdateConsoleState();
             UpdateUpscalerState();
             UpdateRunnerLegendAndButtons(Selected);
-            RefreshVersion();
+            _ = RefreshVersionAsync();
         };
     }
 
@@ -212,29 +214,6 @@ public partial class MainWindow
     private string? BuiltVersion(RunnerProfile profile) =>
         _config.InstalledVersions.TryGetValue(profile.Id, out var v) && !string.IsNullOrWhiteSpace(v) ? v : null;
 
-    /// <summary>Shows whether the selected runner is installed. On the Mac nothing is checked upstream
-    /// (no git calls) until Mac runners exist.</summary>
-    private void RefreshVersion()
-    {
-        if (Selected is not { } profile)
-        {
-            VersionText.Text = "Emulator version: -";
-            SetStatus("", Brushes.Gray);
-            return;
-        }
-
-        if (_catalog.IsInstalled(profile))
-        {
-            VersionText.Text = "Emulator version: " + (BuiltVersion(profile) ?? "unknown");
-            SetStatus("Installed", Brushes.LimeGreen);
-        }
-        else
-        {
-            VersionText.Text = "Emulator version: not installed";
-            SetStatus("Not installed", Brushes.LightSlateGray);
-        }
-    }
-
     private void UpdateRunnerLegendAndButtons(RunnerProfile? profile)
     {
         if (profile == null)
@@ -259,25 +238,8 @@ public partial class MainWindow
         var missingCustom = IsMissingCustomUrl(profile);
         var enabled = profile.HealthState != RunnerHealthState.Broken && !Progress.IsIndeterminate && !missingCustom;
         UpdateSourceButton.IsEnabled = enabled;
-        InstallButton.IsEnabled = enabled;
-        LaunchButton.IsEnabled = !Progress.IsIndeterminate && !missingCustom;
-    }
-
-    // ---- Actions (Windows-only for now) -----------------------------------------------------------------------
-
-    private void UpdateSource_Click(object? sender, RoutedEventArgs e)
-    {
-        if (MacPlatform.Block(Log)) return;
-    }
-
-    private void Install_Click(object? sender, RoutedEventArgs e)
-    {
-        if (MacPlatform.Block(Log)) return;
-    }
-
-    private void Launch_Click(object? sender, RoutedEventArgs e)
-    {
-        if (MacPlatform.Block(Log)) return;
+        InstallButton.IsEnabled = enabled || _installCts != null;   // while installing it is the Cancel button
+        LaunchButton.IsEnabled = _launchCts != null || (!Progress.IsIndeterminate && !missingCustom);   // Stop stays clickable
     }
 
     /// <summary>A card's gear: opens Settings at that runner's launch options (or at Custom Runners).</summary>
@@ -307,8 +269,8 @@ public partial class MainWindow
     }
 
     // ---- Log input (typing to the running game) ---------------------------------------------------------------
-    // Set while a running game reads typed input; nothing runs on the Mac yet (stage 2).
-    private Action<string>? _sendLogInput = null;
+    // Set while a running game reads typed input.
+    private Action<string>? _sendLogInput;
 
     private void LogInputBox_KeyDown(object? sender, KeyEventArgs e)
     {

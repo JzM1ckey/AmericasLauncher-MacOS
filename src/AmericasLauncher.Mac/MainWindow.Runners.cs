@@ -1,0 +1,346 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using System.Diagnostics;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Threading;
+using AmericasLauncher.Dialogs;
+using AmericasLauncher.Mac;
+using AmericasLauncher.Models;
+using AmericasLauncher.Services;
+
+namespace AmericasLauncher;
+
+/// <summary>Launch page actions for Mac runners: install / update / build, launch / stop, versions and colours.</summary>
+public partial class MainWindow
+{
+    /// <summary>The checks run before an install. A seam for tests.</summary>
+    internal MacPrerequisites Prerequisites { get; set; } = MacPrerequisites.ForThisMac();
+
+    /// <summary>Asks the player to go ahead before the game starts (false = Cancel). A seam for tests.</summary>
+    internal Func<Task<bool>> ConfirmLaunchAsync { get; set; }
+
+    /// <summary>The install, update or launch that is running, if any (tests wait for it).</summary>
+    internal Task? CurrentOperation { get; private set; }
+
+    private MacRunnerInstaller Installer => new(_catalog, Prerequisites);
+    private MacLaunchService GameLauncher => new(_catalog);
+
+    private CancellationTokenSource? _installCts;
+    private CancellationTokenSource? _launchCts;   // non-null from the moment Launch is clicked until the game ends
+    private RunnerProfile? _launchProfile;
+    private Process? _runningProcess;
+    private int _refreshCounter;
+    private Task<bool>? _gitAvailability;
+
+    private Task<bool> AskBeforeLaunchAsync() => MessageDialog.ShowAsync(this, "Before you launch",
+        "Before the game starts:\n\n" +
+        "• The first start compiles the game's shaders and can take several minutes. Later starts are faster.\n\n" +
+        "• The Xbox Series S / X option does not work with some runners. If you get a black screen or a crash, " +
+        "try the other Xbox Series version.\n\n" +
+        "• Using each runner's recommended settings is advised. You can see them and what they do in Settings.\n\n" +
+        "Start the game now?", yesNo: true);
+
+    // ---- Install / Update Source / Build -----------------------------------------------------------------------
+
+    private void UpdateSource_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Selected is not { } profile || _installCts != null) return;
+        CurrentOperation = RunInstallAsync(profile, sourceOnly: true);
+    }
+
+    /// <summary>"Install / Update" (download and setup), or "Build" (setup only) with Review Before Build on.
+    /// While it runs, the same button cancels it.</summary>
+    private void Install_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_installCts != null)
+        {
+            Log("Cancelling...");
+            _installCts.Cancel();
+            return;
+        }
+        if (Selected is not { } profile) return;
+        CurrentOperation = RunInstallAsync(profile, sourceOnly: false);
+    }
+
+    private async Task RunInstallAsync(RunnerProfile profile, bool sourceOnly)
+    {
+        using var cts = new CancellationTokenSource();
+        _installCts = cts;
+        SetBusy(true);
+        try
+        {
+            var installer = Installer;
+            bool ok;
+            if (sourceOnly) ok = await installer.UpdateSourceAsync(profile, Log, reviewStep: true, cts.Token);
+            else if (_config.ReviewBeforeBuild) ok = await installer.BuildAsync(profile, _config, Log, cts.Token);
+            else ok = await installer.InstallOrUpdateAsync(profile, _config, Log, cts.Token);
+
+            _config.SelectedRunnerId = profile.Id;
+            _configService.Save(_config);
+
+            if (sourceOnly)
+            {
+                if (!ok) Log("Source update did not finish. Check the messages above.");
+            }
+            else if (ok)
+            {
+                Log("Done. You can launch the game now.");
+                if (!string.IsNullOrWhiteSpace(profile.Notes)) Log("NOTE: " + profile.Notes);
+            }
+            else
+            {
+                Log("Setup did not finish. Check the messages above.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log("ERROR: " + ex.Message);
+        }
+        finally
+        {
+            _installCts = null;
+            SetBusy(false);
+        }
+        profile.HealthState = _catalog.IsInstalled(profile) ? RunnerHealthState.UpToDate : RunnerHealthState.NotInstalled;
+        UpdateRunnerLegendAndButtons(Selected);
+        await RefreshVersionAsync();
+        await CheckAllRunnersHealthAsync();   // recolours the cards (yellow -> green after an update)
+    }
+
+    private void SetBusy(bool busy)
+    {
+        var isBroken = Selected?.HealthState == RunnerHealthState.Broken;
+        var missingCustom = IsMissingCustomUrl(Selected);
+        UpdateSourceButton.IsEnabled = !busy && !isBroken && !missingCustom;
+        InstallButton.IsEnabled = busy || (!isBroken && !missingCustom);   // busy: it is the Cancel button
+        InstallButton.Content = busy ? "■  Cancel" : _config.ReviewBeforeBuild ? "⚙  Build" : "Install / Update";
+        LaunchButton.IsEnabled = !busy && !missingCustom;
+        RunnerBox.IsEnabled = !busy;
+        Progress.IsIndeterminate = busy;
+    }
+
+    // ---- Launch / Stop -----------------------------------------------------------------------------------------
+
+    private void Launch_Click(object? sender, RoutedEventArgs e)
+    {
+        // The button is "Stop Game" from the first moment of the launch.
+        if (_launchCts != null)
+        {
+            StopGame();
+            return;
+        }
+        CurrentOperation = LaunchAsync();
+    }
+
+    private async Task LaunchAsync()
+    {
+        if (Selected is not { } profile) return;
+        FlushLaunchOptionsSave();
+
+        if (!_catalog.IsInstalled(profile))
+        {
+            Log(_config.ReviewBeforeBuild ? "Click 'Update Source', then 'Build' first." : "Click 'Install / Update' first.");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_config.GameFolder) || string.IsNullOrWhiteSpace(_config.GameExe))
+        {
+            UpdateMissingPathsBanner();
+            Log("Game Folder and Game Exe are not selected. Please select them in Settings.");
+            return;
+        }
+        var folder = Path.GetFullPath(_config.GameFolder).TrimEnd('/') + "/";
+        if (!Path.GetFullPath(_config.GameExe).StartsWith(folder, StringComparison.Ordinal))
+        {
+            Log("The game exe must be inside the selected game folder.");
+            return;
+        }
+        if (!await ConfirmLaunchAsync()) return;
+
+        var cts = new CancellationTokenSource();
+        _launchCts = cts;
+        _launchProfile = profile;
+        SetLaunchUi(true);
+        try
+        {
+            var process = GameLauncher.Launch(profile, _config.GameFolder, _config.GameExe, Log,
+                onExited: () => Dispatcher.UIThread.Post(() => EndLaunch(cts)),
+                options: _launchStore.Get(profile.Id),
+                consoleMode: SelectedConsoleMode,
+                upscaler: SelectedUpscaler,
+                fidelityFxDir: _macSettings.FidelityFxDir,
+                useRecommended: _config.UseRecommended);
+
+            if (!ReferenceEquals(_launchCts, cts))   // Stop was clicked while it was starting
+            {
+                try { process.Kill(entireProcessTree: true); } catch { /* already exited */ }
+                return;
+            }
+            _runningProcess = process;
+            _sendLogInput = text =>
+            {
+                try
+                {
+                    if (process.HasExited) return;
+                    process.StandardInput.WriteLine(text);
+                    process.StandardInput.Flush();
+                }
+                catch { /* the game has exited */ }
+            };
+            LogInputBox.Focus();
+            Log("Started.");
+        }
+        catch (Exception ex)
+        {
+            if (ReferenceEquals(_launchCts, cts)) Log("ERROR: " + ex.Message);
+            EndLaunch(cts);
+        }
+    }
+
+    /// <summary>Switches the Launch button between "Launch Game" and "Stop Game" and locks the rest of the page.</summary>
+    private void SetLaunchUi(bool active)
+    {
+        var isBroken = Selected?.HealthState == RunnerHealthState.Broken;
+        var missingCustom = IsMissingCustomUrl(Selected);
+        LaunchButton.Content = active ? "■  Stop Game" : "▶  Launch Game";
+        LaunchButton.IsEnabled = active || !missingCustom;
+        UpdateSourceButton.IsEnabled = !active && !isBroken && !missingCustom;
+        InstallButton.IsEnabled = !active && !isBroken && !missingCustom;
+        RunnerBox.IsEnabled = !active;
+        Progress.IsIndeterminate = active;
+    }
+
+    private void EndLaunch(CancellationTokenSource cts)
+    {
+        if (!ReferenceEquals(_launchCts, cts)) return;   // already ended
+        _launchCts = null;
+        _launchProfile = null;
+        _runningProcess = null;
+        _sendLogInput = null;
+        cts.Dispose();
+        SetLaunchUi(false);
+    }
+
+    /// <summary>Stop Game: ends the game and its Wine.</summary>
+    private void StopGame()
+    {
+        var cts = _launchCts;
+        if (cts == null) return;
+        LaunchButton.IsEnabled = false;   // no double clicks until the launch has fully ended
+        if (_runningProcess is { } process && _launchProfile is { } profile)
+            GameLauncher.Stop(profile, process, Log);
+        else
+            Log("Stopped.");
+        EndLaunch(cts);
+    }
+
+    /// <summary>Stops a running game (window closing, tests).</summary>
+    internal void StopRunningGame()
+    {
+        _installCts?.Cancel();
+        StopGame();
+    }
+
+    // ---- Versions and card colours -----------------------------------------------------------------------------
+
+    private async Task<bool> CanUseGitAsync()
+    {
+        if (_gitAvailability is null)
+            _gitAvailability = Task.Run(async () =>
+                (await ProcessRunner.RunAndCaptureAsync("git", "--version", null)).StartsWith("git version", StringComparison.Ordinal));
+        var available = await _gitAvailability;
+        if (!available) _gitAvailability = null;   // check again next time (the user may install it)
+        return available;
+    }
+
+    /// <summary>Shows the installed version of the selected runner and whether a newer one exists upstream.</summary>
+    private async Task RefreshVersionAsync()
+    {
+        var ticket = ++_refreshCounter;   // ignore results if the selection changed meanwhile
+        if (Selected is not { } profile)
+        {
+            VersionText.Text = "Emulator version: -";
+            SetStatus("", Brushes.Gray);
+            return;
+        }
+
+        try
+        {
+            if (!_catalog.IsInstalled(profile))
+            {
+                var source = await _runners.GetSourceVersionAsync(profile);
+                if (ticket != _refreshCounter) return;
+                if (source != "")
+                {
+                    VersionText.Text = $"Source: {source} · not built yet";
+                    SetStatus("Downloaded, not built", Brushes.Orange);
+                }
+                else
+                {
+                    VersionText.Text = "Emulator version: not installed";
+                    SetStatus("Not installed", Brushes.LightSlateGray);
+                }
+                return;
+            }
+
+            var version = await _runners.GetInstalledVersionAsync(profile);
+            if (ticket != _refreshCounter) return;
+            var built = BuiltVersion(profile);
+            var needsBuild = built != null && version != "" && !string.Equals(built, version, StringComparison.OrdinalIgnoreCase);
+            VersionText.Text = needsBuild
+                ? $"Source: {version} · built: {built}"
+                : "Emulator version: " + (version == "" ? "unknown" : version);
+
+            if (!await CanUseGitAsync())
+            {
+                SetStatus("Git is unavailable", Brushes.LightSlateGray);
+                return;
+            }
+            SetStatus("Checking for updates...", Brushes.LightSlateGray);
+            var status = await _runners.CheckForUpdateAsync(profile, sourceOnly: true);
+            if (ticket != _refreshCounter) return;
+            switch (status)
+            {
+                case UpdateStatus.UpToDate when needsBuild: SetStatus("Source newer than build", Brushes.Orange); break;
+                case UpdateStatus.UpToDate: SetStatus("Up to date", Brushes.LimeGreen); break;
+                case UpdateStatus.UpdateAvailable: SetStatus("New update available", Brushes.Orange); break;
+                default: SetStatus("Could not check for updates", Brushes.LightSlateGray); break;
+            }
+        }
+        catch
+        {
+            if (ticket == _refreshCounter) SetStatus("Could not check for updates", Brushes.LightSlateGray);
+        }
+    }
+
+    /// <summary>Colours every card: black = not installed, green = installed and current, yellow = update.</summary>
+    private async Task CheckAllRunnersHealthAsync()
+    {
+        foreach (var p in _launchProfiles.Where(p => !_catalog.IsInstalled(p)))
+            p.HealthState = RunnerHealthState.NotInstalled;
+        var installed = _launchProfiles.Where(_catalog.IsInstalled).ToList();
+        if (installed.Count == 0 || !await CanUseGitAsync())
+        {
+            foreach (var p in installed) p.HealthState = RunnerHealthState.UpToDate;
+            UpdateRunnerLegendAndButtons(Selected);
+            return;
+        }
+
+        await Task.WhenAll(installed.Select(async p =>
+        {
+            var status = await _runners.CheckForUpdateAsync(p, sourceOnly: true);
+            var state = status == UpdateStatus.UpdateAvailable ? RunnerHealthState.UpdateAvailable : RunnerHealthState.UpToDate;
+            // Source already updated but not built yet: shown like an update (yellow).
+            if (state == RunnerHealthState.UpToDate && BuiltVersion(p) is { } built)
+            {
+                var source = await _runners.GetSourceVersionAsync(p);
+                if (source != "" && !string.Equals(source, built, StringComparison.OrdinalIgnoreCase))
+                    state = RunnerHealthState.UpdateAvailable;
+            }
+            Dispatcher.UIThread.Post(() =>
+            {
+                p.HealthState = state;
+                if (Selected?.Id == p.Id) UpdateRunnerLegendAndButtons(p);
+            });
+        }));
+    }
+}

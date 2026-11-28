@@ -96,21 +96,4 @@ public class LaunchPageTests
         Assert.Contains("hello from the test", w.FindControl<TextBox>("LogBox")!.Text);
         w.Close();
     }
-
-    [AvaloniaFact]
-    public void Launch_Install_And_Send_Only_Log_On_Mac()
-    {
-        var w = Open();
-        Click(w.FindControl<Button>("LaunchButton")!);
-        Click(w.FindControl<Button>("InstallButton")!);
-        w.FindControl<TextBox>("LogInputBox")!.Text = "help";
-        Click(w.FindControl<Button>("LogInputSendButton")!);
-        w.FlushLog();
-        var log = w.FindControl<TextBox>("LogBox")!.Text!;
-        Assert.Equal(2, log.Split(MacPlatform.NotAvailableMessage).Length - 1);
-        Assert.Contains("> help", log);
-        Assert.Contains("(Nothing is running that can receive this.)", log);
-        Assert.Equal("▶  Launch Game", w.FindControl<Button>("LaunchButton")!.Content);
-        w.Close();
-    }
 }

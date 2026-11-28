@@ -219,7 +219,7 @@ public partial class MainWindow
         _config.ReviewBeforeBuild = enabled;
         _configService.Save(_config);
         ApplyReviewBeforeBuild();
-        RefreshVersion();
+        _ = RefreshVersionAsync();
     }
 
     /// <summary>Off: one "Install / Update" button. On: "Update Source" (download only) and "Build".</summary>
@@ -558,9 +558,10 @@ public partial class MainWindow
             _configService.Save(_config);
             profile.HealthState = RunnerHealthState.NotInstalled;
             if (Selected?.Id == profile.Id) UpdateRunnerLegendAndButtons(profile);
+            _ = CheckAllRunnersHealthAsync();
             LoadLaunchOptionsEditor();
             await RefreshStorageAsync();
-            RefreshVersion();
+            _ = RefreshVersionAsync();
         }
         catch (Exception ex)
         {
@@ -592,7 +593,7 @@ public partial class MainWindow
         foreach (var p in _launchProfiles)
             p.HealthState = _catalog.IsInstalled(p) ? RunnerHealthState.UpToDate : RunnerHealthState.NotInstalled;
         UpdateRunnerLegendAndButtons(Selected);
-        RefreshVersion();
+        _ = RefreshVersionAsync();
     }
 
     private void UpdateFidelityFxDirBox() =>

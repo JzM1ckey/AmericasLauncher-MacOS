@@ -34,6 +34,7 @@ public partial class MainWindow : Window
         _profiles = _catalog.Profiles.ToList();
         _launchProfiles = _profiles;   // every Mac runner gets a card
 
+        ConfirmLaunchAsync = AskBeforeLaunchAsync;
         InitLaunchPage();
         InitSettingsPage();
         ShowPendingUpdateNotes();
