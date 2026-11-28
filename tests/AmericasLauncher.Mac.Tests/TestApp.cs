@@ -4,6 +4,8 @@ using Avalonia.Headless;
 using AmericasLauncher.Tests;
 
 [assembly: AvaloniaTestApplication(typeof(TestAppBuilder))]
+// Tests share one config file in the scratch home, so they run one at a time.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
 
 namespace AmericasLauncher.Tests;
 
@@ -15,6 +17,15 @@ public static class TestAppBuilder
 
     public static string AppDataDir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AmericasLauncher");
+
+    /// <summary>Deletes the launcher's config so a test starts from defaults (or writes its own).</summary>
+    public static void ResetConfig(string? json = null)
+    {
+        if (File.Exists(Services.Paths.ConfigFile)) File.Delete(Services.Paths.ConfigFile);
+        if (json == null) return;
+        Directory.CreateDirectory(Services.Paths.Root);
+        File.WriteAllText(Services.Paths.ConfigFile, json);
+    }
 
     public static AppBuilder BuildAvaloniaApp()
     {

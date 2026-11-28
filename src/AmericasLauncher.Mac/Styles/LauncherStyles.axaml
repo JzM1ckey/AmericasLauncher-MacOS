@@ -182,6 +182,29 @@
         <Setter Property="Foreground" Value="#E2E8F0"/>
     </Style>
 
+    <!-- Launch page log: borderless text on the dark console card (inline values in the WPF file) -->
+    <Style Selector="TextBox.log-box, TextBox.log-box:pointerover, TextBox.log-box:focus">
+        <Setter Property="Foreground" Value="#E2E8F0"/>
+    </Style>
+    <Style Selector="TextBox.log-box /template/ Border#PART_BorderElement,
+                     TextBox.log-box:pointerover /template/ Border#PART_BorderElement,
+                     TextBox.log-box:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <!-- Box under the log for typing to the running game -->
+    <Style Selector="TextBox.log-input, TextBox.log-input:pointerover, TextBox.log-input:focus">
+        <Setter Property="Foreground" Value="#F8FAFC"/>
+        <Setter Property="CaretBrush" Value="#F8FAFC"/>
+    </Style>
+    <Style Selector="TextBox.log-input /template/ Border#PART_BorderElement,
+                     TextBox.log-input:pointerover /template/ Border#PART_BorderElement,
+                     TextBox.log-input:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="#141822"/>
+        <Setter Property="BorderBrush" Value="#2E3A52"/>
+        <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+
     <!-- Launch Options row box: monospaced; red border when the row cannot be saved -->
     <Style Selector="TextBox.env-row-box">
         <Setter Property="FontFamily" Value="Menlo"/>

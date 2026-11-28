@@ -20,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="AmericasLauncher.Mac.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Include="..\AmericasLauncher\Services\**\*.cs" LinkBase="Shared\Services" />
     <Compile Include="..\AmericasLauncher\Models\**\*.cs" LinkBase="Shared\Models" />
     <Content Include="..\AmericasLauncher\Data\runners.json" Link="Data\runners.json">

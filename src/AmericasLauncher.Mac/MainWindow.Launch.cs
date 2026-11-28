@@ -1,0 +1,272 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using System.Collections.Concurrent;
+using System.Text;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Threading;
+using AmericasLauncher.Models;
+using AmericasLauncher.Services;
+
+namespace AmericasLauncher;
+
+/// <summary>Launch page: runner cards, runner settings, the action bar and the log.</summary>
+public partial class MainWindow
+{
+    /// <summary>The runner cards: every runner in runners.json except the Nvidia one (PC graphics only).</summary>
+    public IReadOnlyList<RunnerProfile> VisibleRunners => _launchProfiles;
+
+    /// <summary>Card key for recommended settings. Apple Silicon only, so always "apple";
+    /// RunnerProfile.PresetFor falls back to the "both" preset when a runner has no "apple" one.</summary>
+    public string GpuKey => "apple";
+
+    /// <summary>The runner whose launch options a card's gear asked for; shown when Settings opens.</summary>
+    private RunnerProfile? _launchOptionsTarget;
+
+    private RunnerProfile? Selected => RunnerBox.SelectedItem as RunnerProfile;
+
+    private static bool IsNvidiaProfile(RunnerProfile p) => string.Equals(p.Id, "nvidia", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The three Custom Runners (Settings has one section for each).</summary>
+    private static readonly string[] CustomIds = { "custom", "custom2", "custom3" };
+
+    private static bool IsCustomId(string? id) =>
+        CustomIds.Any(c => string.Equals(c, id, StringComparison.OrdinalIgnoreCase));
+
+    private string CustomUrl(string id) => id.ToLowerInvariant() switch
+    {
+        "custom2" => _config.CustomRunner2GitUrl,
+        "custom3" => _config.CustomRunner3GitUrl,
+        _ => _config.CustomRunnerGitUrl
+    };
+
+    private bool IsMissingCustomUrl(RunnerProfile? profile) =>
+        profile != null && IsCustomId(profile.Id) && string.IsNullOrWhiteSpace(CustomUrl(profile.Id));
+
+    /// <summary>Fills the runner cards and selects the saved runner (the first card if it is gone or hidden).</summary>
+    private void InitLaunchPage()
+    {
+        foreach (var id in CustomIds)
+        {
+            var customProfile = _profiles.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
+            var url = CustomUrl(id);
+            if (customProfile != null && !string.IsNullOrWhiteSpace(url))
+                customProfile.GitUrl = url;
+        }
+
+        RunnerBox.ItemsSource = _launchProfiles;
+        RunnerService.CustomRunnersRoot = _config.CustomRunnersDir;
+        RunnerService.CustomCacheRoot = _config.CustomCacheDir;
+        RunnerBox.SelectedItem = _launchProfiles.FirstOrDefault(p => p.Id == _config.SelectedRunnerId) ?? _launchProfiles.FirstOrDefault();
+
+        foreach (var p in _launchProfiles)
+            p.HealthState = _runners.IsInstalled(p) ? RunnerHealthState.UpToDate : RunnerHealthState.NotInstalled;
+
+        UpdateMissingPathsBanner();
+        UpdateConsoleState();
+        UpdateRunnerLegendAndButtons(Selected);
+        RefreshVersion();
+        EnsureLogTimer();
+
+        // Attached after the initial selection so it does not fire during setup.
+        RunnerBox.SelectionChanged += (_, _) =>
+        {
+            if (Selected is { } profile)
+            {
+                _config.SelectedRunnerId = profile.Id;
+                _configService.Save(_config);
+            }
+            UpdateConsoleState();
+            UpdateRunnerLegendAndButtons(Selected);
+            RefreshVersion();
+        };
+    }
+
+    // ---- Log -------------------------------------------------------------------------------------------------
+    // Safe to call from any thread. Messages are queued and written to the box in batches on a timer, so a
+    // chatty process can never block on the UI thread, and the box stays small enough to remain fast.
+    private readonly ConcurrentQueue<string> _logQueue = new();
+    private DispatcherTimer? _logTimer;
+    private const int MaxLogChars = 200_000;
+
+    internal void Log(string msg)
+    {
+        _logQueue.Enqueue(msg);
+        if (_logTimer == null) Dispatcher.UIThread.Post(EnsureLogTimer);
+    }
+
+    private void EnsureLogTimer()
+    {
+        if (_logTimer != null) return;
+        _logTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        _logTimer.Tick += (_, _) => FlushLog();
+        _logTimer.Start();
+    }
+
+    internal void FlushLog()
+    {
+        if (_logQueue.IsEmpty) return;
+        var sb = new StringBuilder(LogBox.Text ?? "");
+        var n = 0;
+        while (n < 2000 && _logQueue.TryDequeue(out var line)) { sb.AppendLine(line); n++; }
+        var text = sb.ToString();
+        if (text.Length > MaxLogChars)
+        {
+            var cut = text.IndexOf('\n', text.Length - MaxLogChars / 2);
+            text = cut >= 0 ? text[(cut + 1)..] : text[^(MaxLogChars / 2)..];
+        }
+        LogBox.Text = text;
+        LogBox.CaretIndex = text.Length;   // keeps the newest line in view
+    }
+
+    // ---- State -----------------------------------------------------------------------------------------------
+
+    private void SetStatus(string text, IBrush color)
+    {
+        StatusText.Text = text;
+        StatusText.Foreground = color;
+    }
+
+    private void UpdateMissingPathsBanner()
+    {
+        var missing = string.IsNullOrWhiteSpace(_config.GameFolder) || string.IsNullOrWhiteSpace(_config.GameExe);
+        MissingPathsBanner.IsVisible = missing;
+    }
+
+    private string SelectedConsoleMode
+    {
+        get
+        {
+            if (Selected == null) return "x";
+            if (_config.ConsoleMode.TryGetValue(Selected.Id, out var m) && (m == "x" || m == "s" || m == "off"))
+                return m;
+            if (_config.SeriesS.TryGetValue(Selected.Id, out var s) && s)
+                return "s";
+            return "x";
+        }
+    }
+
+    private void UpdateConsoleState()
+    {
+        var supported = Selected is { SupportsConsole: true };
+        ConsoleButton.IsEnabled = supported;
+        ConsoleButton.Content = !supported ? "Console: N/A" : SelectedConsoleMode switch
+        {
+            "s" => "Xbox Series S",
+            "off" => "Console: OFF",
+            _ => "Xbox Series X"
+        };
+        ToolTip.SetTip(ConsoleButton, supported
+            ? "Click to cycle between Xbox Series X, Xbox Series S, and OFF for this runner."
+            : "This runner has no console selection.");
+    }
+
+    private void Console_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Selected is not { SupportsConsole: true } profile) return;
+        _config.ConsoleMode[profile.Id] = SelectedConsoleMode switch
+        {
+            "x" => "s",
+            "s" => "off",
+            _ => "x"
+        };
+        _configService.Save(_config);
+        UpdateConsoleState();
+    }
+
+    /// <summary>The short revision this runner was last built from, or null if the launcher does not know.</summary>
+    private string? BuiltVersion(RunnerProfile profile) =>
+        _config.InstalledVersions.TryGetValue(profile.Id, out var v) && !string.IsNullOrWhiteSpace(v) ? v : null;
+
+    /// <summary>Shows whether the selected runner is installed. On the Mac nothing is checked upstream
+    /// (no git calls) until Mac runners exist.</summary>
+    private void RefreshVersion()
+    {
+        if (Selected is not { } profile)
+        {
+            VersionText.Text = "Emulator version: -";
+            SetStatus("", Brushes.Gray);
+            return;
+        }
+
+        if (_runners.IsInstalled(profile))
+        {
+            VersionText.Text = "Emulator version: " + (BuiltVersion(profile) ?? "unknown");
+            SetStatus("Installed", Brushes.LimeGreen);
+        }
+        else
+        {
+            VersionText.Text = "Emulator version: not installed";
+            SetStatus("Not installed", Brushes.LightSlateGray);
+        }
+    }
+
+    private void UpdateRunnerLegendAndButtons(RunnerProfile? profile)
+    {
+        if (profile == null)
+        {
+            RunnerColorLegendText.Text = "Please select a runner";
+            UpdateSourceButton.IsEnabled = false;
+            InstallButton.IsEnabled = false;
+            return;
+        }
+
+        var review = _config.ReviewBeforeBuild;
+        RunnerColorLegendText.Text = profile.HealthState switch
+        {
+            RunnerHealthState.UpToDate => "Green: Runner is installed and up to date.",
+            RunnerHealthState.Broken => "Red: Runner repository was deleted or is no longer working.",
+            RunnerHealthState.UpdateAvailable => review
+                ? "Yellow: New source upstream (Update Source), or downloaded but not built yet (Build)."
+                : "Yellow: Runner is installed, but an update is available.",
+            _ => review ? "Black: Runner is not built yet." : "Black: Runner is not installed yet."
+        };
+
+        var missingCustom = IsMissingCustomUrl(profile);
+        var enabled = profile.HealthState != RunnerHealthState.Broken && !Progress.IsIndeterminate && !missingCustom;
+        UpdateSourceButton.IsEnabled = enabled;
+        InstallButton.IsEnabled = enabled;
+        LaunchButton.IsEnabled = !Progress.IsIndeterminate && !missingCustom;
+    }
+
+    // ---- Actions (Windows-only for now) -----------------------------------------------------------------------
+
+    private void UpdateSource_Click(object? sender, RoutedEventArgs e) => Log(MacPlatform.NotAvailableMessage);
+
+    private void Install_Click(object? sender, RoutedEventArgs e) => Log(MacPlatform.NotAvailableMessage);
+
+    private void Launch_Click(object? sender, RoutedEventArgs e) => Log(MacPlatform.NotAvailableMessage);
+
+    /// <summary>A card's gear: opens Settings at that runner's launch options.</summary>
+    private void OpenRunnerSettings_Click(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.Tag is not RunnerProfile profile) return;
+        e.Handled = true;   // the click must not also select the card
+        _launchOptionsTarget = profile;
+        ShowPage("SettingsView");
+    }
+
+    // ---- Log input (typing to the running game) ---------------------------------------------------------------
+    private Action<string>? _sendLogInput;
+
+    private void LogInputBox_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            SendCurrentLogInput();
+        }
+    }
+
+    private void LogInputSend_Click(object? sender, RoutedEventArgs e) => SendCurrentLogInput();
+
+    private void SendCurrentLogInput()
+    {
+        var text = LogInputBox.Text ?? "";
+        LogInputBox.Text = "";
+        Log($"> {text}");
+        if (_sendLogInput != null) _sendLogInput(text);
+        else Log("(Nothing is running that can receive this.)");
+    }
+}

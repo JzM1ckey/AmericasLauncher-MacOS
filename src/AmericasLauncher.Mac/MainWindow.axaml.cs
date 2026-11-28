@@ -13,7 +13,10 @@ namespace AmericasLauncher;
 public partial class MainWindow : Window
 {
     private readonly ConfigService _configService = new();
+    private readonly RunnerService _runners = new();
     private readonly AppConfig _config;
+    private readonly List<RunnerProfile> _profiles;
+    private readonly List<RunnerProfile> _launchProfiles;   // _profiles without the Nvidia runner
 
     public MainWindow()
     {
@@ -25,6 +28,10 @@ public partial class MainWindow : Window
         SidebarVersionText.Text = $"v{version}";
 
         _config = _configService.Load();
+        _profiles = ConfigService.LoadProfiles();
+        _launchProfiles = _profiles.Where(p => !IsNvidiaProfile(p)).ToList();
+
+        InitLaunchPage();
     }
 
     /// <summary>Opens a page by its view name (e.g. "SettingsView").</summary>
