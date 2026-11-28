@@ -1,5 +1,7 @@
 # Americas Launcher for macOS
 
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=4EY3D7LH6EV3A)
+
 **macOS (Apple Silicon) only** · Windows: use the original [Americas Launcher](https://github.com/isaac-btw/AmericasLauncher) · Linux: not supported
 
 A Mac version of [Americas Launcher](https://github.com/isaac-btw/AmericasLauncher) by isaac-btw: a launcher
@@ -117,6 +119,12 @@ More in [src/AmericasLauncher.Mac/README.md](src/AmericasLauncher.Mac/README.md)
 
 Americas Launcher was created by [isaac-btw](https://github.com/isaac-btw/AmericasLauncher). This fork only adds
 the macOS version. Mac runner progress comes from the runners' own READMEs and tester reports.
+
+## Support development
+
+The launcher is free and will stay free. If it helps you, you can support the Mac version's development:
+
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=4EY3D7LH6EV3A)
 
 ## License
 
