@@ -295,6 +295,62 @@
         <Setter Property="Background" Value="#1E3A8A"/>
     </Style>
 
+    <!-- Cards on the Settings page (inline values in the WPF file, repeated on every card there) -->
+    <Style Selector="Border.settings-card">
+        <Setter Property="Background" Value="#212838"/>
+        <Setter Property="BorderBrush" Value="#2E3A52"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="12"/>
+    </Style>
+    <Style Selector="Border.inner-card">
+        <Setter Property="Background" Value="#182030"/>
+        <Setter Property="BorderBrush" Value="#2B364D"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Padding" Value="14,10"/>
+    </Style>
+
+    <!-- Custom Runner URL boxes and the read-only Recommended Settings text -->
+    <Style Selector="TextBox.url-box, TextBox.url-box:pointerover, TextBox.url-box:focus">
+        <Setter Property="Foreground" Value="#F8FAFC"/>
+        <Setter Property="CaretBrush" Value="#F8FAFC"/>
+        <Setter Property="Padding" Value="10,8"/>
+        <Setter Property="FontSize" Value="12.5"/>
+    </Style>
+    <Style Selector="TextBox.code-box, TextBox.code-box:pointerover, TextBox.code-box:focus">
+        <Setter Property="Foreground" Value="#CBD5E1"/>
+    </Style>
+    <Style Selector="TextBox.url-box /template/ Border#PART_BorderElement,
+                     TextBox.url-box:pointerover /template/ Border#PART_BorderElement,
+                     TextBox.url-box:focus /template/ Border#PART_BorderElement,
+                     TextBox.code-box /template/ Border#PART_BorderElement,
+                     TextBox.code-box:pointerover /template/ Border#PART_BorderElement,
+                     TextBox.code-box:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="#131823"/>
+        <Setter Property="BorderBrush" Value="#2E3A52"/>
+        <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+
+    <!-- A runner row on the Runners page: the whole card is a button that opens its repository -->
+    <Style Selector="Button.runner-link">
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Background" Value="#212838"/>
+        <Setter Property="BorderBrush" Value="#2E3A52"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="4"/>
+        <Setter Property="Padding" Value="16,12"/>
+        <Setter Property="Margin" Value="0,0,0,10"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.runner-link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#273044"/>
+        <Setter Property="BorderBrush" Value="#475B80"/>
+    </Style>
+    <Style Selector="Button.runner-link:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#24304A"/>
+    </Style>
+
     <!-- Runner list: transparent, only dimmed (never turned white) while disabled -->
     <Style Selector="ListBox.runner-list">
         <Setter Property="Background" Value="Transparent"/>

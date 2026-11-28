@@ -21,7 +21,7 @@ public partial class MainWindow
     /// RunnerProfile.PresetFor falls back to the "both" preset when a runner has no "apple" one.</summary>
     public string GpuKey => "apple";
 
-    /// <summary>The runner whose launch options a card's gear asked for; shown when Settings opens.</summary>
+    /// <summary>The runner whose launch options a card's gear asked for; shown when the editor next loads.</summary>
     private RunnerProfile? _launchOptionsTarget;
 
     private RunnerProfile? Selected => RunnerBox.SelectedItem as RunnerProfile;
@@ -238,17 +238,35 @@ public partial class MainWindow
 
     private void Launch_Click(object? sender, RoutedEventArgs e) => Log(MacPlatform.NotAvailableMessage);
 
-    /// <summary>A card's gear: opens Settings at that runner's launch options.</summary>
+    /// <summary>A card's gear: opens Settings at that runner's launch options (or at Custom Runners).</summary>
     private void OpenRunnerSettings_Click(object? sender, RoutedEventArgs e)
     {
         if ((sender as Button)?.Tag is not RunnerProfile profile) return;
         e.Handled = true;   // the click must not also select the card
-        _launchOptionsTarget = profile;
-        ShowPage("SettingsView");
+
+        if (IsCustomId(profile.Id))
+        {
+            ShowPage("SettingsView");
+            Dispatcher.UIThread.Post(() => CustomRunnerCard.BringIntoView(), DispatcherPriority.Loaded);
+            return;
+        }
+
+        if (!_runners.IsInstalled(profile))
+        {
+            Log($"{profile.Name} is not installed yet. Install it to give it launch options.");
+            return;
+        }
+
+        FlushLaunchOptionsSave();
+        _launchOptionsTarget = profile;   // the editor switches to it when it next loads
+        if (SettingsNavButton.IsChecked == true) LoadLaunchOptionsEditor();
+        else ShowPage("SettingsView");   // Nav_Checked loads the editor
+        Dispatcher.UIThread.Post(() => LaunchOptionsCard.BringIntoView(), DispatcherPriority.Loaded);
     }
 
     // ---- Log input (typing to the running game) ---------------------------------------------------------------
-    private Action<string>? _sendLogInput;
+    // Set while a running game reads typed input; nothing runs on the Mac yet (stage 2).
+    private Action<string>? _sendLogInput = null;
 
     private void LogInputBox_KeyDown(object? sender, KeyEventArgs e)
     {

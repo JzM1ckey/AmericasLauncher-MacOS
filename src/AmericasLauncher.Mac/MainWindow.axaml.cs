@@ -32,6 +32,7 @@ public partial class MainWindow : Window
         _launchProfiles = _profiles.Where(p => !IsNvidiaProfile(p)).ToList();
 
         InitLaunchPage();
+        InitSettingsPage();
         ShowPendingUpdateNotes();
     }
 
@@ -56,6 +57,7 @@ public partial class MainWindow : Window
         // previous button is still checked at this moment, so the page follows the sender.
         if (sender is not RadioButton { IsChecked: true } checkedButton) return;
         if (LaunchView == null || HomeView == null || PortStatusView == null || RunnersView == null || SettingsView == null) return;
+        FlushLaunchOptionsSave();   // an edit made just before leaving Settings is saved
 
         HomeView.IsVisible = checkedButton == HomeNavButton;
         LaunchView.IsVisible = checkedButton == LaunchNavButton;
@@ -68,6 +70,11 @@ public partial class MainWindow : Window
         {
             _portLoadedOnce = true;
             await LoadPortStatusAsync();
+        }
+        if (checkedButton == SettingsNavButton)
+        {
+            LoadLaunchOptionsEditor();
+            await RefreshStorageAsync();
         }
     }
 }

@@ -1,0 +1,664 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Text;
+using Avalonia.Controls;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using AmericasLauncher.Dialogs;
+using AmericasLauncher.Models;
+using AmericasLauncher.Services;
+
+namespace AmericasLauncher;
+
+/// <summary>Settings and Runners pages.</summary>
+public partial class MainWindow
+{
+    // ---- Pickers --------------------------------------------------------------------------------------------
+    // Seams for tests: each returns the chosen path, or null when the picker was cancelled.
+
+    /// <summary>Shows a folder picker with the given title.</summary>
+    internal Func<string, Task<string?>> PickFolderPath { get; set; } = null!;   // set in InitSettingsPage
+
+    /// <summary>Shows a file picker with the given title, starting in the given folder (or null).</summary>
+    internal Func<string, string?, Task<string?>> PickFilePath { get; set; } = null!;   // set in InitSettingsPage
+
+    private async Task<string?> ShowFolderPickerAsync(string title)
+    {
+        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = title });
+        return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
+    }
+
+    private async Task<string?> ShowFilePickerAsync(string title, string? startFolder)
+    {
+        var options = new FilePickerOpenOptions { Title = title, AllowMultiple = false };
+        if (startFolder != null)
+            options.SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(new Uri(startFolder));
+        var files = await StorageProvider.OpenFilePickerAsync(options);
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
+
+    private void InitSettingsPage()
+    {
+        PickFolderPath = ShowFolderPickerAsync;
+        PickFilePath = ShowFilePickerAsync;
+
+        RunnersDirectoryList.ItemsSource = _launchProfiles;
+        foreach (var id in CustomIds)
+        {
+            var (box, _) = CustomUi(id);
+            box.Text = CustomUrl(id);
+        }
+
+        GameFolderBox.Text = _config.GameFolder;
+        GameExeBox.Text = _config.GameExe;
+        LauncherUpdateStatusText.Text = $"Current version: v{LauncherUpdateService.CurrentVersionString}";
+        _loadingSettings = true;
+        UseRecommendedToggle.IsChecked = _config.UseRecommended;
+        ReviewBeforeBuildToggle.IsChecked = _config.ReviewBeforeBuild;
+        _loadingSettings = false;
+        UseRecommendedToggle.Content = _config.UseRecommended ? "Recommended settings: ON" : "Recommended settings: OFF";
+        ApplyReviewBeforeBuild();
+        UpdateCustomDirBoxes();
+        UpdateRecommendedText();
+
+        LaunchEnvRows.ItemsSource = _envRows;
+        if (_launchStore.LoadProblem != null) Log("[!] " + _launchStore.LoadProblem);
+        RunnerBox.SelectionChanged += (_, _) => UpdateRecommendedText();
+        Closing += (_, _) => FlushLaunchOptionsSave();   // a launch-options edit made just before closing is saved
+    }
+
+    private bool _loadingSettings;
+
+    // ---- Game folder / executable ---------------------------------------------------------------------------
+
+    internal void SetGameFolder(string path)
+    {
+        GameFolderBox.Text = _config.GameFolder = path;
+        _configService.Save(_config);
+        UpdateMissingPathsBanner();
+    }
+
+    internal void SetGameExe(string path)
+    {
+        GameExeBox.Text = _config.GameExe = path;
+        // Convenience: if no folder was chosen yet, use the exe's folder.
+        if (string.IsNullOrWhiteSpace(_config.GameFolder))
+            GameFolderBox.Text = _config.GameFolder = Path.GetDirectoryName(path) ?? "";
+        _configService.Save(_config);
+        UpdateMissingPathsBanner();
+    }
+
+    internal async Task PickGameFolderAsync()
+    {
+        if (await PickFolderPath("Select the game folder") is { } folder)
+            SetGameFolder(folder);
+    }
+
+    internal async Task PickGameExeAsync()
+    {
+        var start = !string.IsNullOrWhiteSpace(_config.GameFolder) && Directory.Exists(_config.GameFolder) ? _config.GameFolder : null;
+        // No *.exe filter: a Mac has no .exe file type, and the game's executable is picked like any file.
+        if (await PickFilePath("Select the game exe (Game.exe)", start) is { } file)
+            SetGameExe(file);
+    }
+
+    private async void BrowseFolder_Click(object? sender, RoutedEventArgs e) => await PickGameFolderAsync();
+
+    private async void BrowseExe_Click(object? sender, RoutedEventArgs e) => await PickGameExeAsync();
+
+    // ---- Launcher updates (off on the Mac) --------------------------------------------------------------------
+
+    private void CheckLauncherUpdate_Click(object? sender, RoutedEventArgs e) =>
+        LauncherUpdateStatusText.Text = MacPlatform.NotAvailableMessage;
+
+    private void OpenRelease_Click(object? sender, RoutedEventArgs e) =>
+        LauncherUpdateStatusText.Text = MacPlatform.NotAvailableMessage;
+
+    // ---- Recommended settings ---------------------------------------------------------------------------------
+
+    private void UseRecommended_Changed(object? sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _config.UseRecommended = UseRecommendedToggle.IsChecked == true;
+        UseRecommendedToggle.Content = _config.UseRecommended ? "Recommended settings: ON" : "Recommended settings: OFF";
+        _configService.Save(_config);
+    }
+
+    /// <summary>What the selected runner's project recommends for Apple Silicon, and what each setting does.</summary>
+    private void UpdateRecommendedText()
+    {
+        if (Selected is not { } profile)
+        {
+            RecommendedTitleText.Text = "";
+            RecommendedBodyText.Text = "";
+            return;
+        }
+
+        RecommendedTitleText.Text = $"{profile.Name} — Apple Silicon";
+        var preset = profile.PresetFor(GpuKey);
+        if (preset == null)
+        {
+            RecommendedBodyText.Text = "This runner has no recommended settings.";
+            return;
+        }
+
+        var sb = new StringBuilder();
+        sb.AppendLine(preset.Summary);
+        if (!string.IsNullOrWhiteSpace(preset.Args)) sb.AppendLine().AppendLine($"Arguments: {preset.Args}");
+        if (preset.Env.Count == 0)
+        {
+            sb.AppendLine().Append("Environment variables: none.");
+        }
+        else
+        {
+            sb.AppendLine().AppendLine("Environment variables:");
+            foreach (var env in preset.Env)
+                sb.AppendLine($"  {env.Name} = {env.Value}").AppendLine($"      {env.Description}");
+        }
+        RecommendedBodyText.Text = sb.ToString().TrimEnd();
+    }
+
+    // ---- Custom runners ---------------------------------------------------------------------------------------
+
+    private void SetCustomUrl(string id, string url)
+    {
+        switch (id.ToLowerInvariant())
+        {
+            case "custom2": _config.CustomRunner2GitUrl = url; break;
+            case "custom3": _config.CustomRunner3GitUrl = url; break;
+            default: _config.CustomRunnerGitUrl = url; break;
+        }
+    }
+
+    private (TextBox Box, TextBlock Status) CustomUi(string id) => id.ToLowerInvariant() switch
+    {
+        "custom2" => (CustomRunner2UrlBox, CustomRunner2UrlStatusText),
+        "custom3" => (CustomRunner3UrlBox, CustomRunner3UrlStatusText),
+        _ => (CustomRunnerUrlBox, CustomRunnerUrlStatusText)
+    };
+
+    private void CustomRunnerUrlSave_Click(object? sender, RoutedEventArgs e)
+    {
+        var id = (sender as Control)?.Tag as string ?? "custom";
+        var (box, status) = CustomUi(id);
+        var url = (box.Text ?? "").Trim().TrimEnd('/');
+        if (url.EndsWith(".git", StringComparison.OrdinalIgnoreCase))
+            url = url[..^4];
+
+        SetCustomUrl(id, url);
+        _configService.Save(_config);
+
+        var custom = _profiles.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
+        if (custom != null) custom.GitUrl = url;
+
+        status.Text = string.IsNullOrWhiteSpace(url)
+            ? "Cleared. This Custom Runner's buttons are disabled until a GitHub URL is set."
+            : $"Saved: {url}";
+        status.Foreground = string.IsNullOrWhiteSpace(url) ? Brushes.Orange : Brushes.LimeGreen;
+
+        UpdateRunnerLegendAndButtons(Selected);
+    }
+
+    // ---- Runner builds ----------------------------------------------------------------------------------------
+
+    private void ReviewBeforeBuild_Changed(object? sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        var enabled = ReviewBeforeBuildToggle.IsChecked == true;
+        if (_config.ReviewBeforeBuild == enabled) return;
+        _config.ReviewBeforeBuild = enabled;
+        _configService.Save(_config);
+        ApplyReviewBeforeBuild();
+        RefreshVersion();
+    }
+
+    /// <summary>Off: one "Install / Update" button. On: "Update Source" (download only) and "Build".</summary>
+    private void ApplyReviewBeforeBuild()
+    {
+        var review = _config.ReviewBeforeBuild;
+        ReviewBeforeBuildToggle.Content = review ? "Review Before Build: ON" : "Review Before Build: OFF";
+        UpdateSourceButton.IsVisible = review;
+        InstallButton.Content = review ? "⚙  Build" : "Install / Update";
+        ToolTip.SetTip(InstallButton, review ? "Build the source that is already downloaded. The source is not updated." : null);
+        UpdateRunnerLegendAndButtons(Selected);
+    }
+
+    // ---- Launch options editor ---------------------------------------------------------------------------------
+    private readonly LaunchOptionsStore _launchStore = LaunchOptionsStore.Load();   // never throws
+    private RunnerProfile? _launchOptionsRunner;   // the runner whose rows the editor shows
+    private readonly ObservableCollection<EnvVarRow> _envRows = new();
+    private bool _loadingLaunchOptions;
+    private DispatcherTimer? _launchOptionsSaveTimer;
+
+    /// <summary>
+    /// Fills the runner dropdown with the installed runners and shows one runner's settings: the one a card's
+    /// gear asked for, else the one already shown, else the runner selected on Launch, else the first installed.
+    /// </summary>
+    private void LoadLaunchOptionsEditor()
+    {
+        FlushLaunchOptionsSave();
+
+        var installed = _launchProfiles.Where(p => _runners.IsInstalled(p)).ToList();
+        var requested = _launchOptionsTarget;
+        _launchOptionsTarget = null;
+        var target = installed.FirstOrDefault(p => p.Id == requested?.Id)
+                     ?? installed.FirstOrDefault(p => p.Id == _launchOptionsRunner?.Id)
+                     ?? installed.FirstOrDefault(p => p.Id == Selected?.Id)
+                     ?? installed.FirstOrDefault();
+
+        _loadingLaunchOptions = true;
+        LaunchOptionsRunnerBox.ItemsSource = installed;
+        LaunchOptionsRunnerBox.SelectedItem = target;
+        _loadingLaunchOptions = false;
+
+        var enabled = target != null;
+        LaunchOptionsRunnerBox.IsEnabled = LaunchOptionsArgsBox.IsEnabled = enabled;
+        AddEnvRowButton.IsEnabled = PasteEnvListButton.IsEnabled = RemoveAllEnvRowsButton.IsEnabled = enabled;
+
+        if (target == null)
+        {
+            _launchOptionsRunner = null;
+            _loadingLaunchOptions = true;
+            ClearEnvRows();
+            LaunchOptionsArgsBox.Text = "";
+            _loadingLaunchOptions = false;
+            UpdateEnvRowsEmptyText();
+            SetLaunchOptionsStatus("No runners are installed yet. Install one on the Launch page first.", Brushes.LightSlateGray);
+            return;
+        }
+
+        ShowLaunchOptions(target);
+    }
+
+    /// <summary>Loads one runner's saved launch options into the editor.</summary>
+    private void ShowLaunchOptions(RunnerProfile profile)
+    {
+        _launchOptionsRunner = profile;
+        var options = _launchStore.Get(profile.Id);
+
+        _loadingLaunchOptions = true;
+        ClearEnvRows();
+        if (options != null)
+            foreach (var (name, value) in options.Env) AddEnvRow(name, value);
+        LaunchOptionsArgsBox.Text = options?.ExtraArgs ?? "";
+        _loadingLaunchOptions = false;
+
+        UpdateEnvRowsEmptyText();
+        if (_launchStore.LoadProblem is { } problem)
+            SetLaunchOptionsStatus(problem, Brushes.Orange);
+        else
+            SetLaunchOptionsStatus(DescribeLaunchOptions(options), Brushes.LightSlateGray);
+    }
+
+    private void LaunchOptionsRunner_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingLaunchOptions || LaunchOptionsRunnerBox.SelectedItem is not RunnerProfile profile) return;
+        if (profile.Id == _launchOptionsRunner?.Id) return;
+        FlushLaunchOptionsSave();   // the previous runner's last edit is saved before switching
+        ShowLaunchOptions(profile);
+    }
+
+    private EnvVarRow AddEnvRow(string name = "", string value = "")
+    {
+        var row = new EnvVarRow { Name = name, Value = value };
+        row.PropertyChanged += EnvRow_PropertyChanged;
+        _envRows.Add(row);
+        UpdateEnvRowsEmptyText();
+        return row;
+    }
+
+    private void ClearEnvRows()
+    {
+        foreach (var row in _envRows) row.PropertyChanged -= EnvRow_PropertyChanged;
+        _envRows.Clear();
+    }
+
+    private void UpdateEnvRowsEmptyText()
+    {
+        var empty = _envRows.Count == 0;
+        LaunchEnvEmptyText.IsVisible = empty;
+        LaunchEnvHeader.IsVisible = !empty;
+    }
+
+    private void EnvRow_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(EnvVarRow.Name) or nameof(EnvVarRow.Value)) ScheduleLaunchOptionsSave();
+    }
+
+    private void LaunchOptionsArgs_TextChanged(object? sender, TextChangedEventArgs e) => ScheduleLaunchOptionsSave();
+
+    private void AddEnvRow_Click(object? sender, RoutedEventArgs e) => AddEnvRow();
+
+    private void RemoveEnvRow_Click(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.Tag is not EnvVarRow row) return;
+        row.PropertyChanged -= EnvRow_PropertyChanged;
+        _envRows.Remove(row);
+        UpdateEnvRowsEmptyText();
+        ScheduleLaunchOptionsSave();
+    }
+
+    private async void RemoveAllEnvRows_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_launchOptionsRunner is not { } profile || _envRows.Count == 0) return;
+        var yes = await MessageDialog.ShowAsync(this, "Remove all variables",
+            $"Remove all {_envRows.Count} environment variable(s) for {profile.Name}?", yesNo: true);
+        if (!yes) return;
+        ClearEnvRows();
+        UpdateEnvRowsEmptyText();
+        ScheduleLaunchOptionsSave();
+    }
+
+    /// <summary>Adds NAME=value lines from the clipboard; a name that already has a row gets the new value.</summary>
+    private async void PasteEnvList_Click(object? sender, RoutedEventArgs e)
+    {
+        string text;
+        try { text = Clipboard is { } clipboard ? await clipboard.TryGetTextAsync() ?? "" : ""; }
+        catch { text = ""; }
+
+        var env = LaunchOptionsService.ParseEnv(text, out var errors);
+        if (env.Count == 0)
+        {
+            SetLaunchOptionsStatus("Nothing to paste: copy lines like NAME=value first.", Brushes.IndianRed);
+            return;
+        }
+
+        // Drop empty rows left from "Add variable" so the pasted list is not split by blanks.
+        foreach (var blank in _envRows.Where(r => r.Name.Trim() == "" && r.Value.Trim() == "").ToList())
+        {
+            blank.PropertyChanged -= EnvRow_PropertyChanged;
+            _envRows.Remove(blank);
+        }
+
+        foreach (var (name, value) in env)
+        {
+            var existing = _envRows.FirstOrDefault(r => string.Equals(r.Name.Trim(), name, StringComparison.OrdinalIgnoreCase));
+            if (existing != null) existing.Value = value;
+            else AddEnvRow(name, value);
+        }
+
+        UpdateEnvRowsEmptyText();
+        FlushLaunchOptionsSave(force: true);
+        if (errors.Count > 0)
+            SetLaunchOptionsStatus(LaunchOptionsStatusText.Text + $" Skipped {errors.Count} line(s). {errors[0]}", Brushes.Orange);
+    }
+
+    /// <summary>Copies the variables as NAME=value lines (what Paste list reads), plus the extra arguments as a comment.</summary>
+    private async void CopyEnvList_Click(object? sender, RoutedEventArgs e)
+    {
+        var rows = _envRows.Where(r => r.Name.Trim() != "").ToList();
+        var args = (LaunchOptionsArgsBox.Text ?? "").Trim();
+        if (rows.Count == 0 && args == "")
+        {
+            SetLaunchOptionsStatus("Nothing to copy yet.", Brushes.LightSlateGray);
+            return;
+        }
+
+        var sb = new StringBuilder();
+        if (_launchOptionsRunner != null) sb.Append("# ").Append(_launchOptionsRunner.Name).AppendLine(" launch options");
+        if (args != "") sb.Append("# Extra arguments: ").AppendLine(args);
+        foreach (var row in rows) sb.Append(row.Name.Trim()).Append('=').AppendLine(row.Value);
+
+        try
+        {
+            if (Clipboard is { } clipboard) await clipboard.SetTextAsync(sb.ToString());
+            SetLaunchOptionsStatus($"Copied {rows.Count} variable(s) to the clipboard.", Brushes.LimeGreen);
+        }
+        catch (Exception ex)
+        {
+            SetLaunchOptionsStatus("Could not copy: " + ex.Message, Brushes.IndianRed);
+        }
+    }
+
+    /// <summary>Saves shortly after the last change, so typing does not write the file on every key.</summary>
+    private void ScheduleLaunchOptionsSave()
+    {
+        if (_loadingLaunchOptions || _launchOptionsRunner == null) return;
+        if (_launchOptionsSaveTimer == null)
+        {
+            _launchOptionsSaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+            _launchOptionsSaveTimer.Tick += (_, _) => FlushLaunchOptionsSave(force: true);
+        }
+        _launchOptionsSaveTimer.Stop();
+        _launchOptionsSaveTimer.Start();
+    }
+
+    /// <summary>Saves now if a save is waiting (or always, with <paramref name="force"/>).</summary>
+    private void FlushLaunchOptionsSave(bool force = false)
+    {
+        var pending = _launchOptionsSaveTimer?.IsEnabled == true;
+        _launchOptionsSaveTimer?.Stop();
+        if (pending || force) SaveLaunchOptions();
+    }
+
+    /// <summary>
+    /// Saves the rows that are valid. A row with a missing, invalid or repeated name is marked and left out,
+    /// and the status line says why. A fully empty row is ignored.
+    /// </summary>
+    private void SaveLaunchOptions()
+    {
+        if (_launchOptionsRunner is not { } profile) return;
+
+        var env = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var problems = 0;
+        string? firstProblem = null;
+        for (var i = 0; i < _envRows.Count; i++)
+        {
+            var row = _envRows[i];
+            var name = row.Name.Trim();
+            var value = row.Value;   // used exactly as typed: spaces can matter in a value
+
+            if (name == "" && value.Trim() == "") { row.Error = null; continue; }
+            if (name == "") row.Error = "Add a name.";
+            else if (!LaunchOptionsService.IsValidName(name)) row.Error = "A name cannot contain =.";
+            else if (env.ContainsKey(name)) row.Error = "This name is already in a row above.";
+            else if (LaunchOptionsService.CheckValue(value) is { } valueProblem) row.Error = valueProblem;
+            else { env[name] = value; row.Error = null; continue; }
+
+            problems++;
+            firstProblem ??= $"Row {i + 1}: {row.Error}";
+        }
+
+        var options = new RunnerLaunchOptions { Env = env, ExtraArgs = (LaunchOptionsArgsBox.Text ?? "").Trim() };
+        _launchStore.Set(profile.Id, options);
+        if (_launchStore.Save() is { } saveError)
+        {
+            SetLaunchOptionsStatus("Not saved: " + saveError, Brushes.IndianRed);
+            return;
+        }
+
+        var saved = "Saved. " + DescribeLaunchOptions(options);
+        if (_launchStore.TakeNotice() is { } notice)
+            SetLaunchOptionsStatus($"{saved} {notice}", Brushes.Orange);
+        else if (problems > 0)
+            SetLaunchOptionsStatus($"{saved} {problems} row(s) skipped. {firstProblem}", Brushes.Orange);
+        else
+            SetLaunchOptionsStatus(saved, Brushes.LimeGreen);
+    }
+
+    private static string DescribeLaunchOptions(RunnerLaunchOptions? options)
+    {
+        if (options is not { IsEmpty: false }) return "No launch options. It starts normally.";
+        var text = $"{options.Env.Count} variable(s)";
+        if (!string.IsNullOrWhiteSpace(options.ExtraArgs)) text += $", arguments: {options.ExtraArgs.Trim()}";
+        return text + ".";
+    }
+
+    private void SetLaunchOptionsStatus(string text, IBrush color)
+    {
+        LaunchOptionsStatusText.Text = text;
+        LaunchOptionsStatusText.Foreground = color;
+    }
+
+    // ---- Storage & cache --------------------------------------------------------------------------------------
+
+    private sealed record RunnerStorageItem(RunnerProfile Profile, string Name, string SizeText, bool CanDelete);
+
+    private void UpdateCustomDirBoxes()
+    {
+        CustomRunnersDirBox.Text = string.IsNullOrWhiteSpace(_config.CustomRunnersDir) ? Paths.Root : _config.CustomRunnersDir;
+        CustomCacheDirBox.Text = string.IsNullOrWhiteSpace(_config.CustomCacheDir) ? RunnerService.PipelineCacheDir : _config.CustomCacheDir;
+    }
+
+    private async void RefreshStorage_Click(object? sender, RoutedEventArgs e) => await RefreshStorageAsync();
+
+    internal async Task RefreshStorageAsync()
+    {
+        var cacheDir = RunnerService.PipelineCacheDir;
+        PipelineCachePathText.Text = cacheDir;
+
+        var (cacheBytes, items) = await Task.Run(() =>
+        {
+            var cBytes = RunnerService.GetDirectorySize(cacheDir);
+            var list = _launchProfiles.Select(p =>
+            {
+                var dir = RunnerService.SourceDir(p);
+                var bytes = RunnerService.GetDirectorySize(dir);
+                var exists = Directory.Exists(dir);
+                return new RunnerStorageItem(p, p.Name, exists ? RunnerService.FormatBytes(bytes) : "Not installed", exists);
+            }).ToList();
+            return (cBytes, list);
+        });
+
+        PipelineCacheSizeText.Text = Directory.Exists(cacheDir) ? RunnerService.FormatBytes(cacheBytes) : "0 B";
+        DeletePipelineCacheButton.IsEnabled = Directory.Exists(cacheDir);
+        RunnerStorageList.ItemsSource = items;
+    }
+
+    private async void DeletePipelineCache_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await Task.Run(() => RunnerService.DeleteDirectorySafe(RunnerService.PipelineCacheDir));
+            await RefreshStorageAsync();
+        }
+        catch (Exception ex)
+        {
+            await MessageDialog.ShowAsync(this, "Error", "Failed to delete pipeline cache: " + ex.Message);
+        }
+    }
+
+    private async void DeleteRunner_Click(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.Tag is not RunnerProfile profile) return;
+        try
+        {
+            await Task.Run(() => RunnerService.DeleteDirectorySafe(RunnerService.SourceDir(profile)));
+            _config.InstalledVersions.Remove(profile.Id);
+            _configService.Save(_config);
+            profile.HealthState = RunnerHealthState.NotInstalled;
+            if (Selected?.Id == profile.Id) UpdateRunnerLegendAndButtons(profile);
+            LoadLaunchOptionsEditor();
+            await RefreshStorageAsync();
+            RefreshVersion();
+        }
+        catch (Exception ex)
+        {
+            await MessageDialog.ShowAsync(this, "Error", $"Failed to delete {profile.Name}: {ex.Message}");
+        }
+    }
+
+    private async void BrowseCustomRunnersDir_Click(object? sender, RoutedEventArgs e)
+    {
+        if (await PickFolderPath("Select Custom Runners Directory") is not { } folder) return;
+        _config.CustomRunnersDir = folder;
+        RunnerService.CustomRunnersRoot = folder;
+        _configService.Save(_config);
+        AfterRunnersRootChanged();
+    }
+
+    private void ResetCustomRunnersDir_Click(object? sender, RoutedEventArgs e)
+    {
+        _config.CustomRunnersDir = "";
+        RunnerService.CustomRunnersRoot = "";
+        _configService.Save(_config);
+        AfterRunnersRootChanged();
+    }
+
+    private void AfterRunnersRootChanged()
+    {
+        UpdateCustomDirBoxes();
+        _ = RefreshStorageAsync();
+        foreach (var p in _launchProfiles)
+            p.HealthState = _runners.IsInstalled(p) ? RunnerHealthState.UpToDate : RunnerHealthState.NotInstalled;
+        UpdateRunnerLegendAndButtons(Selected);
+        RefreshVersion();
+    }
+
+    private async void BrowseCustomCacheDir_Click(object? sender, RoutedEventArgs e)
+    {
+        if (await PickFolderPath("Select Custom Pipeline / Shader Cache Directory") is not { } folder) return;
+        _config.CustomCacheDir = folder;
+        RunnerService.CustomCacheRoot = folder;
+        _configService.Save(_config);
+        UpdateCustomDirBoxes();
+        await RefreshStorageAsync();
+    }
+
+    private async void ResetCustomCacheDir_Click(object? sender, RoutedEventArgs e)
+    {
+        _config.CustomCacheDir = "";
+        RunnerService.CustomCacheRoot = "";
+        _configService.Save(_config);
+        UpdateCustomDirBoxes();
+        await RefreshStorageAsync();
+    }
+
+    private async void CoolStart_Click(object? sender, RoutedEventArgs e)
+    {
+        var yes = await MessageDialog.ShowAsync(this, "Cool Start (Clean Reset)",
+            "Cool Start will delete all installed runners (Victory / XCL), pipeline/shader cache, and reset Americas Launcher local files.\n\nAre you sure you want to start fresh?",
+            yesNo: true);
+        if (!yes) return;
+
+        try
+        {
+            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string[] dirsToDelete =
+            [
+                Paths.Root,
+                RunnerService.EffectiveRunnersRoot,
+                RunnerService.PipelineCacheDir,
+                Path.Combine(localAppData, "victory"),
+                Path.Combine(localAppData, "xcl")
+            ];
+            foreach (var dir in dirsToDelete.Distinct(StringComparer.Ordinal))
+                if (Directory.Exists(dir)) RunnerService.DeleteDirectorySafe(dir);
+
+            _config.InstalledVersions.Clear();
+            _config.CustomRunnersDir = "";
+            _config.CustomCacheDir = "";
+            RunnerService.CustomRunnersRoot = "";
+            RunnerService.CustomCacheRoot = "";
+            _configService.Save(_config);
+
+            AfterRunnersRootChanged();
+            await MessageDialog.ShowAsync(this, "Cool Start", "Cool Start complete. All runners and local files have been reset.");
+        }
+        catch (Exception ex)
+        {
+            await MessageDialog.ShowAsync(this, "Error", "Cool Start failed: " + ex.Message);
+        }
+    }
+
+    // ---- Runners page ----------------------------------------------------------------------------------------
+
+    private async void OpenRunnerGithub_Click(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.Tag is not RunnerProfile profile) return;
+        var url = (profile.GitUrl ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            await MessageDialog.ShowAsync(this, "Runners", "No GitHub URL is set for this runner yet.");
+            return;
+        }
+        if (url.EndsWith(".git", StringComparison.OrdinalIgnoreCase))
+            url = url[..^4];
+        if (!await Launcher.LaunchUriAsync(new Uri(url)))
+            await MessageDialog.ShowAsync(this, "Error", "Could not open the browser for " + url);
+    }
+}

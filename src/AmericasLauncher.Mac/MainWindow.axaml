@@ -394,8 +394,304 @@
                         </Grid>
                     </Border>
                 </Grid>
-                <Grid x:Name="RunnersView" IsVisible="False"/>
-                <ScrollViewer x:Name="SettingsView" IsVisible="False" VerticalScrollBarVisibility="Auto"/>
+                <!-- VIEW: RUNNERS (links to each runner's repository) -->
+                <Grid x:Name="RunnersView" IsVisible="False" RowDefinitions="Auto,*">
+                    <StackPanel Grid.Row="0" Margin="0,0,0,16">
+                        <TextBlock Text="Runners" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
+                        <TextBlock Text="Click any runner to open its GitHub repository in your browser."
+                                   FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="RunnersDirectoryList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Classes="runner-link" Tag="{Binding}" Click="OpenRunnerGithub_Click">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                                <TextBlock Text="{Binding Notes}" FontSize="12" Foreground="#94A3B8" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="Open GitHub ↗" FontSize="12.5" Foreground="#60A5FA"
+                                                       VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- VIEW: SETTINGS -->
+                <ScrollViewer x:Name="SettingsView" IsVisible="False" VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="820" Width="820" HorizontalAlignment="Left" Margin="0,0,0,16">
+                        <TextBlock Text="Settings" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
+                        <TextBlock Text="Configure your game directory, executable path, storage, and launcher updates."
+                                   FontSize="13" Foreground="#94A3B8" Margin="0,4,0,20"/>
+
+                        <!-- Launcher updates (off on the Mac: the author's releases are Windows builds) -->
+                        <Border Classes="settings-card" Padding="20" Margin="0,0,0,16">
+                            <Grid ColumnDefinitions="210,Auto,*,Auto">
+                                <Button x:Name="CheckLauncherUpdateButton" Grid.Column="0" Classes="patriot-blue-button"
+                                        Content="Check for Updates" HorizontalAlignment="Stretch"
+                                        Click="CheckLauncherUpdate_Click"/>
+                                <ToggleButton x:Name="AutoUpdateToggle" Grid.Column="1" Classes="switch-toggle"
+                                              Content="Auto Update: OFF" IsChecked="False" IsEnabled="False"
+                                              Margin="12,0,0,0" ToolTip.Tip="Launcher updates are not available on macOS yet."/>
+                                <TextBlock x:Name="LauncherUpdateStatusText" Grid.Column="2" Margin="16,0,12,0"
+                                           VerticalAlignment="Center" FontSize="13" Foreground="#CBD5E1"
+                                           Text="Current version" TextWrapping="Wrap"/>
+                                <Button x:Name="OpenReleaseButton" Grid.Column="3" Classes="patriot-blue-button patriot-red-button"
+                                        Content="Update Now" IsVisible="False" Click="OpenRelease_Click"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Game folder and executable -->
+                        <Border Classes="settings-card" Padding="20" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="Game Folder" FontSize="13" FontWeight="SemiBold" Foreground="#CBD5E1" Margin="0,0,0,8"/>
+                                <Grid Margin="0,0,0,18" ColumnDefinitions="210,*">
+                                    <Button Grid.Column="0" Classes="patriot-blue-button" Content="Select Game Folder"
+                                            HorizontalAlignment="Stretch" Click="BrowseFolder_Click"/>
+                                    <TextBox x:Name="GameFolderBox" Grid.Column="1" Classes="modern-text-box" IsReadOnly="True"
+                                             Margin="12,0,0,0"/>
+                                </Grid>
+                                <TextBlock Text="Game Executable" FontSize="13" FontWeight="SemiBold" Foreground="#CBD5E1" Margin="0,0,0,8"/>
+                                <Grid ColumnDefinitions="210,*">
+                                    <Button Grid.Column="0" Classes="patriot-blue-button secondary-button" Content="Select Game Exe"
+                                            HorizontalAlignment="Stretch" Click="BrowseExe_Click"/>
+                                    <TextBox x:Name="GameExeBox" Grid.Column="1" Classes="modern-text-box" IsReadOnly="True"
+                                             Margin="12,0,0,0"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Custom Runners 1-3: GitHub URL without .git -->
+                        <Border x:Name="CustomRunnerCard" Classes="settings-card" Margin="0,0,0,16">
+                            <StackPanel Margin="20,16,20,20">
+                                <TextBlock Text="Custom Runners" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                <TextBlock Text="Three slots for your own runners. Enter the GitHub repository URL without .git at the end. Example: https://github.com/Marvisak/VIctory"
+                                           FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,14"/>
+
+                                <TextBlock Text="1. Custom Runner 1" FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                <Grid Margin="0,8,0,0" ColumnDefinitions="*,Auto">
+                                    <TextBox x:Name="CustomRunnerUrlBox" Grid.Column="0" Classes="url-box"/>
+                                    <Button x:Name="CustomRunner1SaveButton" Grid.Column="1" Content="Save" Tag="custom"
+                                            Classes="patriot-blue-button" Margin="10,0,0,0" Padding="18,8"
+                                            Click="CustomRunnerUrlSave_Click"/>
+                                </Grid>
+                                <TextBlock x:Name="CustomRunnerUrlStatusText" FontSize="12" Foreground="#94A3B8" Margin="0,6,0,0"/>
+
+                                <TextBlock Text="2. Custom Runner 2" FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,18,0,0"/>
+                                <Grid Margin="0,8,0,0" ColumnDefinitions="*,Auto">
+                                    <TextBox x:Name="CustomRunner2UrlBox" Grid.Column="0" Classes="url-box"/>
+                                    <Button x:Name="CustomRunner2SaveButton" Grid.Column="1" Content="Save" Tag="custom2"
+                                            Classes="patriot-blue-button" Margin="10,0,0,0" Padding="18,8"
+                                            Click="CustomRunnerUrlSave_Click"/>
+                                </Grid>
+                                <TextBlock x:Name="CustomRunner2UrlStatusText" FontSize="12" Foreground="#94A3B8" Margin="0,6,0,0"/>
+
+                                <TextBlock Text="3. Custom Runner 3" FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,18,0,0"/>
+                                <Grid Margin="0,8,0,0" ColumnDefinitions="*,Auto">
+                                    <TextBox x:Name="CustomRunner3UrlBox" Grid.Column="0" Classes="url-box"/>
+                                    <Button x:Name="CustomRunner3SaveButton" Grid.Column="1" Content="Save" Tag="custom3"
+                                            Classes="patriot-blue-button" Margin="10,0,0,0" Padding="18,8"
+                                            Click="CustomRunnerUrlSave_Click"/>
+                                </Grid>
+                                <TextBlock x:Name="CustomRunner3UrlStatusText" FontSize="12" Foreground="#94A3B8" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Recommended settings: what each runner's own project recommends -->
+                        <Border Classes="settings-card" Margin="0,0,0,16">
+                            <StackPanel Margin="20,16,20,20">
+                                <TextBlock Text="Recommended Settings" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                <TextBlock Text="Each runner's own project recommends settings for how to run the game. They are applied every time you launch. Your own Launch Options below win over them. On Apple Silicon a runner's general recommendations are used."
+                                           FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                                <ToggleButton x:Name="UseRecommendedToggle" Classes="switch-toggle"
+                                              Content="Recommended settings: ON" HorizontalAlignment="Left"
+                                              Height="34" Padding="14,0" IsCheckedChanged="UseRecommended_Changed"/>
+                                <TextBlock x:Name="RecommendedTitleText" FontSize="13" FontWeight="SemiBold" Foreground="#F8FAFC"
+                                           Margin="0,14,0,6"/>
+                                <TextBox x:Name="RecommendedBodyText" Classes="code-box" IsReadOnly="True" TextWrapping="Wrap"
+                                         FontFamily="Menlo" FontSize="11.5" Padding="10,8" MaxHeight="260"
+                                         ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Launch Options: per-runner environment variables and extra arguments, saved automatically -->
+                        <Border x:Name="LaunchOptionsCard" Classes="settings-card" Margin="0,0,0,16" ClipToBounds="True">
+                            <StackPanel>
+                                <Border Height="3" CornerRadius="12,12,0,0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                                            <GradientStop Color="#B91C1C" Offset="0.0"/>
+                                            <GradientStop Color="#F8FAFC" Offset="0.5"/>
+                                            <GradientStop Color="#1D4ED8" Offset="1.0"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <StackPanel Margin="20,16,20,20">
+                                    <TextBlock Text="Launch Options" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                    <TextBlock Text="Extra settings for each runner. Used every time it starts. Saved automatically."
+                                               FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,16"/>
+
+                                    <TextBlock Text="RUNNER" Classes="field-label"/>
+                                    <ComboBox x:Name="LaunchOptionsRunnerBox" Classes="modern-combo-box"
+                                              AutomationProperties.Name="Runner" Margin="0,0,0,16"
+                                              SelectionChanged="LaunchOptionsRunner_SelectionChanged">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Name}"/>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+
+                                    <TextBlock Text="EXTRA ARGUMENTS" Classes="field-label"/>
+                                    <TextBox x:Name="LaunchOptionsArgsBox" Classes="modern-text-box" FontFamily="Menlo"
+                                             AutomationProperties.Name="Extra arguments"
+                                             ToolTip.Tip="Added after the runner's own arguments, e.g. --console series-s"
+                                             Margin="0,0,0,16" TextChanged="LaunchOptionsArgs_TextChanged"/>
+
+                                    <TextBlock Text="ENVIRONMENT VARIABLES" Classes="field-label"/>
+                                    <Grid x:Name="LaunchEnvHeader" Margin="0,0,0,4" ColumnDefinitions="3*,22,2*,44">
+                                        <TextBlock Grid.Column="0" Text="Name" FontSize="11.5" Foreground="#64748B" Margin="4,0,0,0"/>
+                                        <TextBlock Grid.Column="2" Text="Value" FontSize="11.5" Foreground="#64748B" Margin="4,0,0,0"/>
+                                    </Grid>
+
+                                    <ItemsControl x:Name="LaunchEnvRows">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,4" ColumnDefinitions="3*,22,2*,44" ToolTip.Tip="{Binding Error}">
+                                                    <TextBox Grid.Column="0" Classes="modern-text-box env-row-box"
+                                                             Classes.error="{Binding HasError}"
+                                                             AutomationProperties.Name="Variable name"
+                                                             Text="{Binding Name, Mode=TwoWay}"/>
+                                                    <TextBlock Grid.Column="1" Text="=" FontFamily="Menlo" FontSize="14"
+                                                               Foreground="#64748B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    <TextBox Grid.Column="2" Classes="modern-text-box env-row-box"
+                                                             Classes.error="{Binding HasError}"
+                                                             AutomationProperties.Name="Variable value"
+                                                             Text="{Binding Value, Mode=TwoWay}"/>
+                                                    <Button Grid.Column="3" Classes="patriot-blue-button secondary-button" Content="✕"
+                                                            FontSize="12" Padding="0,4" Margin="8,0,0,0" HorizontalAlignment="Stretch"
+                                                            ToolTip.Tip="Remove" AutomationProperties.Name="Remove variable"
+                                                            Tag="{Binding}" Click="RemoveEnvRow_Click"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock x:Name="LaunchEnvEmptyText" Text="None yet. Add one, or paste a list of NAME=value lines."
+                                               FontSize="12" Foreground="#64748B" Margin="2,2,0,10"/>
+
+                                    <WrapPanel Margin="0,6,0,12">
+                                        <Button x:Name="AddEnvRowButton" Classes="patriot-blue-button" Content="+ Add"
+                                                Padding="14,6" Margin="0,0,8,6" ToolTip.Tip="Add a variable" Click="AddEnvRow_Click"/>
+                                        <Button x:Name="PasteEnvListButton" Classes="patriot-blue-button secondary-button"
+                                                Content="Paste list" Padding="14,6" Margin="0,0,8,6"
+                                                ToolTip.Tip="Add NAME=value lines from the clipboard" Click="PasteEnvList_Click"/>
+                                        <Button x:Name="CopyEnvListButton" Classes="patriot-blue-button secondary-button"
+                                                Content="Copy list" Padding="14,6" Margin="0,0,8,6"
+                                                ToolTip.Tip="Copy these variables as NAME=value lines" Click="CopyEnvList_Click"/>
+                                        <Button x:Name="RemoveAllEnvRowsButton" Classes="patriot-blue-button patriot-red-button"
+                                                Content="Remove all" Padding="14,6" Margin="0,0,0,6"
+                                                ToolTip.Tip="Remove every variable for this runner" Click="RemoveAllEnvRows_Click"/>
+                                    </WrapPanel>
+
+                                    <TextBlock x:Name="LaunchOptionsStatusText" FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Storage: runners and pipeline cache -->
+                        <Border Classes="settings-card" Padding="20" Margin="0,0,0,16">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,12" ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Text="Storage &amp; Cache" FontSize="15" FontWeight="Bold"
+                                               Foreground="#F8FAFC" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                        <Button Classes="patriot-blue-button patriot-red-button" Content="Cool Start (Reset)"
+                                                Padding="12,6" Margin="0,0,8,0"
+                                                ToolTip.Tip="Delete all runners, cache, and Americas Launcher local files to start fresh"
+                                                Click="CoolStart_Click"/>
+                                        <Button Classes="patriot-blue-button secondary-button" Content="Refresh Sizes"
+                                                Padding="12,6" Click="RefreshStorage_Click"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Border Classes="inner-card" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="Custom Directories" FontSize="13" FontWeight="SemiBold" Foreground="#F8FAFC" Margin="0,0,0,8"/>
+                                        <Grid Margin="0,0,0,8" ColumnDefinitions="130,*,Auto,Auto">
+                                            <TextBlock Grid.Column="0" Text="Runners Folder" FontSize="12" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                            <TextBox x:Name="CustomRunnersDirBox" Grid.Column="1" Classes="modern-text-box" IsReadOnly="True"
+                                                     Height="44" FontSize="12.5" Padding="10,8" Margin="0,0,8,0"/>
+                                            <Button Grid.Column="2" Classes="patriot-blue-button secondary-button" Content="Browse..."
+                                                    Padding="10,4" Margin="0,0,6,0" Click="BrowseCustomRunnersDir_Click"/>
+                                            <Button Grid.Column="3" Classes="patriot-blue-button secondary-button" Content="Reset"
+                                                    Padding="10,4" Click="ResetCustomRunnersDir_Click"/>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="130,*,Auto,Auto">
+                                            <TextBlock Grid.Column="0" Text="Pipeline Cache" FontSize="12" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                            <TextBox x:Name="CustomCacheDirBox" Grid.Column="1" Classes="modern-text-box" IsReadOnly="True"
+                                                     Height="44" FontSize="12.5" Padding="10,8" Margin="0,0,8,0"/>
+                                            <Button Grid.Column="2" Classes="patriot-blue-button secondary-button" Content="Browse..."
+                                                    Padding="10,4" Margin="0,0,6,0" Click="BrowseCustomCacheDir_Click"/>
+                                            <Button Grid.Column="3" Classes="patriot-blue-button secondary-button" Content="Reset"
+                                                    Padding="10,4" Click="ResetCustomCacheDir_Click"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Classes="inner-card" Margin="0,0,0,12">
+                                    <Grid ColumnDefinitions="*,Auto,Auto">
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock Text="Pipeline / Shader Cache" FontSize="13" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                                            <TextBlock x:Name="PipelineCachePathText" Text="" FontSize="11" Foreground="#94A3B8"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="PipelineCacheSizeText" Grid.Column="1" Text="0 B" FontSize="13"
+                                                   FontWeight="SemiBold" Foreground="#CBD5E1" VerticalAlignment="Center" Margin="16,0"/>
+                                        <Button x:Name="DeletePipelineCacheButton" Grid.Column="2"
+                                                Classes="patriot-blue-button patriot-red-button" Content="Delete Cache"
+                                                Padding="12,6" Click="DeletePipelineCache_Click"/>
+                                    </Grid>
+                                </Border>
+
+                                <TextBlock Text="Installed Runners" FontSize="13" FontWeight="SemiBold" Foreground="#CBD5E1" Margin="0,0,0,8"/>
+                                <ItemsControl x:Name="RunnerStorageList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Classes="inner-card" Margin="0,0,0,8">
+                                                <Grid ColumnDefinitions="*,Auto,Auto">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                                               Foreground="#F8FAFC" VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding SizeText}" FontSize="13" FontWeight="SemiBold"
+                                                               Foreground="#CBD5E1" VerticalAlignment="Center" Margin="16,0"/>
+                                                    <Button Grid.Column="2" Classes="patriot-blue-button patriot-red-button" Content="Delete"
+                                                            Padding="12,6" IsEnabled="{Binding CanDelete}" Tag="{Binding Profile}"
+                                                            Click="DeleteRunner_Click"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Runner builds: optional review step between downloading and building -->
+                        <Border Classes="settings-card" Padding="20" Margin="0,0,0,16">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <ToggleButton x:Name="ReviewBeforeBuildToggle" Grid.Column="0" Classes="switch-toggle"
+                                              Content="Review Before Build: OFF" IsChecked="False"
+                                              IsCheckedChanged="ReviewBeforeBuild_Changed"/>
+                                <TextBlock Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" FontSize="12.5"
+                                           Foreground="#94A3B8" TextWrapping="Wrap"
+                                           Text="Splits Install / Update into Update Source (downloads the runner with git, builds and runs nothing) and Build (builds the downloaded source without updating it), so a runner's new code can be checked before it is built."/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
             </Grid>
         </Grid>
 
