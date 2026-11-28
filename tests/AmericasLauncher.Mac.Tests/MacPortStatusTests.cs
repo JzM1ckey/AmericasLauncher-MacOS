@@ -37,7 +37,7 @@ public class MacPortStatusTests
     [Fact]
     public async Task Downloaded_File_Picks_Leader_And_Milestones()
     {
-        var report = await Service(new() { [Raw] = Status }).FetchAsync();
+        var report = await Service(new() { [Raw] = Status }).FetchAsync(TestContext.Current.CancellationToken);
         Assert.Equal("Leader", report.LeaderName);
         Assert.Equal("b/lead", report.LeaderRepo);
         Assert.Equal(45, report.LeaderScore);
@@ -52,7 +52,7 @@ public class MacPortStatusTests
     [Fact]
     public async Task Offline_Uses_Built_In_Data()
     {
-        var report = await Service(new()).FetchAsync();
+        var report = await Service(new()).FetchAsync(TestContext.Current.CancellationToken);
         Assert.Equal("Leader", report.LeaderName);
         Assert.Equal("2026-12-01 (built-in data)", report.UpdatedAt);
         Assert.Single(report.Changes);   // no GitHub items either
@@ -68,7 +68,7 @@ public class MacPortStatusTests
                 """[ { "commit": { "message": "Faster shaders\n\nlong text", "committer": { "date": "2026-11-30T10:00:00Z" } } } ]""",
             ["https://api.github.com/repos/c/mid/commits?per_page=1"] =
                 """[ { "commit": { "message": "Menu fix", "committer": { "date": "2026-11-28T09:00:00Z" } } } ]""",
-        }).FetchAsync();
+        }).FetchAsync(TestContext.Current.CancellationToken);
         Assert.Equal(
             [("2026-11-30", "COMMIT", "Leader: Faster shaders"), ("2026-11-28", "COMMIT", "Middle: Menu fix"), ("2026-11-27", "MILESTONE", "Leader: player control")],
             report.Changes.Select(c => (c.Date, c.Kind, c.Text)));
@@ -81,14 +81,14 @@ public class MacPortStatusTests
         {
             [Raw] = Status,
             ["https://api.github.com/repos/b/lead/commits?per_page=1"] = """{ "message": "API rate limit exceeded" }""",
-        }).FetchAsync();
+        }).FetchAsync(TestContext.Current.CancellationToken);
         Assert.Single(report.Changes);
     }
 
     [Fact]
     public async Task Shipped_Data_File_Is_Valid()
     {
-        var report = await new MacPortStatusService(new HttpClient(new FakeHttp(new())), MacPortStatusService.BuiltInJson).FetchAsync();
+        var report = await new MacPortStatusService(new HttpClient(new FakeHttp(new())), MacPortStatusService.BuiltInJson).FetchAsync(TestContext.Current.CancellationToken);
         Assert.Equal("VIctory-macOS", report.LeaderName);
         Assert.Equal("pragyaangaur/VIctory-macOS", report.LeaderRepo);
         Assert.NotEmpty(report.Changes);

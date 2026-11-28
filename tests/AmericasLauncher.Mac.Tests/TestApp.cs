@@ -4,6 +4,8 @@ using Avalonia.Headless;
 using AmericasLauncher.Tests;
 
 [assembly: AvaloniaTestApplication(typeof(TestAppBuilder))]
+// The tests drive the macOS build (zsh, git, file modes), so they run on macOS only.
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("macos")]
 // Tests share one config file in the scratch home, so they run one at a time.
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 
