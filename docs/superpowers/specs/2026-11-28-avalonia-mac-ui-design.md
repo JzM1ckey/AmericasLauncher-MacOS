@@ -24,8 +24,11 @@ make the features work.** This document covers stage 1 only.
 - It looks like the original: same dark navy/crimson theme, layout, sizes (1280×720, min 1024×620),
   sidebar, cards, custom title bar.
 - Things that do not depend on Windows already work: navigation, the config file (saved and
-  loaded), release notes, Port Status (HTTP fetch of Portwatch VI), the launcher update *check*,
-  file/folder pickers, opening links in the browser.
+  loaded), release notes, Port Status (HTTP fetch of Portwatch VI), file/folder pickers, opening links in the
+  browser. The launcher update check is off on the Mac: it reads the original author's Windows
+  releases.
+- The GitHub repository describes the Mac fork: Mac README, translated Windows READMEs removed,
+  CI builds and tests on macOS, the Windows release workflow removed, topics set.
 
 ## Non-goals (stage 1)
 
