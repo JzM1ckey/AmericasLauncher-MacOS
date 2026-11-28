@@ -32,11 +32,11 @@ public class HomeAndPortStatusTests
         var w = Open();
         w.ShowPage("HomeView");
         var expected = typeof(MainWindow).Assembly.GetManifestResourceNames().Count(n => n.StartsWith("relnotes/"));
-        Assert.Equal(19, expected);
+        Assert.Equal(20, expected);
         var titles = w.FindControl<StackPanel>("ReleaseNotesPanel")!.Children
             .OfType<TextBlock>().Where(t => t.Classes.Contains("release-title")).Select(t => t.Text).ToList();
         Assert.Equal(expected, titles.Count);
-        Assert.Equal("v1.9.2", titles[0]);
+        Assert.Equal("v1.9.3", titles[0]);
         Assert.Equal("v1.5.3", titles[^1]);
         w.Close();
     }

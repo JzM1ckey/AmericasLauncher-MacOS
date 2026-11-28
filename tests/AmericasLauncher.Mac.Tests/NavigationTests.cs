@@ -60,7 +60,7 @@ public class NavigationTests
     public void Sidebar_Shows_Assembly_Version()
     {
         var w = Open();
-        Assert.Equal("v1.9.2", w.FindControl<TextBlock>("SidebarVersionText")!.Text);
+        Assert.Equal("v1.9.3", w.FindControl<TextBlock>("SidebarVersionText")!.Text);
         w.Close();
     }
 }
