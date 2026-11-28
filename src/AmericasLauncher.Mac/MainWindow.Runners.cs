@@ -23,7 +23,14 @@ public partial class MainWindow
     /// <summary>The install, update or launch that is running, if any (tests wait for it).</summary>
     internal Task? CurrentOperation { get; private set; }
 
-    private MacRunnerInstaller Installer => new(_catalog, Prerequisites);
+    private MacRunnerInstaller Installer
+    {
+        get
+        {
+            Prerequisites.ToolkitDmg = _macSettings.ToolkitDmg;
+            return new(_catalog, Prerequisites, _macSettings.ToolkitDmg);
+        }
+    }
     private MacLaunchService GameLauncher => new(_catalog);
 
     private CancellationTokenSource? _installCts;

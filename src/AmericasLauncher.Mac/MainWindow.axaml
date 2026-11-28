@@ -667,6 +667,17 @@
                                             <Button x:Name="ResetFidelityFxDirButton" Grid.Column="3" Classes="patriot-blue-button secondary-button"
                                                     Content="Reset" Padding="10,4" Click="ResetFidelityFxDir_Click"/>
                                         </Grid>
+                                        <!-- Apple's Game Porting Toolkit image, when it is not kept in Downloads -->
+                                        <Grid Margin="0,8,0,0" ColumnDefinitions="130,*,Auto,Auto">
+                                            <TextBlock Grid.Column="0" Text="Game Porting Toolkit" FontSize="12" Foreground="#94A3B8" VerticalAlignment="Center"
+                                                       ToolTip.Tip="Apple's Game Porting Toolkit .dmg, needed for the first setup of a Mac runner"/>
+                                            <TextBox x:Name="ToolkitDmgBox" Grid.Column="1" Classes="modern-text-box" IsReadOnly="True"
+                                                     Height="44" FontSize="12.5" Padding="10,8" Margin="0,0,8,0"/>
+                                            <Button Grid.Column="2" Classes="patriot-blue-button secondary-button" Content="Browse..."
+                                                    Padding="10,4" Margin="0,0,6,0" Click="BrowseToolkitDmg_Click"/>
+                                            <Button x:Name="ResetToolkitDmgButton" Grid.Column="3" Classes="patriot-blue-button secondary-button"
+                                                    Content="Reset" Padding="10,4" Click="ResetToolkitDmg_Click"/>
+                                        </Grid>
                                     </StackPanel>
                                 </Border>
 

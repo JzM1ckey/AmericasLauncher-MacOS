@@ -16,6 +16,9 @@ public sealed class MacPrerequisites(
     string downloadsDir,
     Func<string, long> freeBytes)
 {
+    /// <summary>The toolkit .dmg the user chose in Settings ("" or null: look in Downloads).</summary>
+    public string? ToolkitDmg { get; set; }
+
     private const long FirstSetupBytes = 15L * 1024 * 1024 * 1024;
 
     public static MacPrerequisites ForThisMac()
@@ -61,10 +64,15 @@ public sealed class MacPrerequisites(
             case "gptk":
                 // setup.sh only needs the image until D3DMetal is added to its Wine.
                 if (Directory.Exists(Path.Combine(sourceDir, "target", "wine-cx", "lib", "external", "D3DMetal.framework"))) return null;
+                if (!string.IsNullOrWhiteSpace(ToolkitDmg))
+                    return File.Exists(ToolkitDmg)
+                        ? null
+                        : $"The Game Porting Toolkit image chosen in Settings is no longer there: {ToolkitDmg}. Choose it again, or press Reset to use Downloads.";
                 return HasToolkitImage()
                     ? null
                     : "Apple's Game Porting Toolkit is missing. Sign in at https://developer.apple.com/download/all/?q=game%20porting%20toolkit " +
-                      "(a free Apple account works), download the newest Game Porting Toolkit .dmg (4.0 beta 3 or newer) and leave it unopened in Downloads.";
+                      "(a free Apple account works), download the newest Game Porting Toolkit .dmg (4.0 beta 3 or newer) and leave it unopened in Downloads, " +
+                      "or choose where it is in Settings > Custom Directories.";
             case "disk15":
                 // Only the first setup builds Wine; later runs reuse it.
                 if (File.Exists(Path.Combine(sourceDir, "target", "wine-cx", "bin", "wine"))) return null;

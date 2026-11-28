@@ -33,6 +33,7 @@ public sealed class FakeRunner
             #!/bin/zsh
             echo "fake setup"
             echo "setup PATH=$PATH"
+            echo "setup GPTK_DMG=$GPTK_DMG"
             echo $$ > "{{fake.Control}}/setup-pid"
             [[ -f "{{fake.Control}}/setup-sleep" ]] && sleep $(cat "{{fake.Control}}/setup-sleep")
             if [[ -f "{{fake.Control}}/setup-exit-code" ]]; then exit $(cat "{{fake.Control}}/setup-exit-code"); fi

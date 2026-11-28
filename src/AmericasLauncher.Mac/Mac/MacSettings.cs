@@ -18,6 +18,9 @@ public sealed class MacSettings
     /// <summary>The folder with amd_fidelityfx_upscaler_dx12.dll, or "" when not set.</summary>
     public string FidelityFxDir { get; set; } = "";
 
+    /// <summary>Apple's Game Porting Toolkit .dmg when the user keeps it outside Downloads, or "".</summary>
+    public string ToolkitDmg { get; set; } = "";
+
     /// <summary>Never throws: a missing or unreadable file gives the defaults.</summary>
     public static MacSettings Load()
     {
@@ -28,6 +31,7 @@ public sealed class MacSettings
                 var s = JsonSerializer.Deserialize<MacSettings>(File.ReadAllText(MacPaths.SettingsFile)) ?? new();
                 s.Upscaler = new Dictionary<string, string>(s.Upscaler ?? new(), StringComparer.OrdinalIgnoreCase);
                 s.FidelityFxDir ??= "";
+                s.ToolkitDmg ??= "";
                 return s;
             }
         }

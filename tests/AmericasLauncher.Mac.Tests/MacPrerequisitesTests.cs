@@ -58,7 +58,7 @@ public class MacPrerequisitesTests
     {
         var (checks, source) = Mac(gptk: false);
         var problem = Assert.Single(await checks.ProblemsAsync(AllChecks, source));
-        Assert.Equal("Apple's Game Porting Toolkit is missing. Sign in at https://developer.apple.com/download/all/?q=game%20porting%20toolkit (a free Apple account works), download the newest Game Porting Toolkit .dmg (4.0 beta 3 or newer) and leave it unopened in Downloads.", problem);
+        Assert.Equal("Apple's Game Porting Toolkit is missing. Sign in at https://developer.apple.com/download/all/?q=game%20porting%20toolkit (a free Apple account works), download the newest Game Porting Toolkit .dmg (4.0 beta 3 or newer) and leave it unopened in Downloads, or choose where it is in Settings > Custom Directories.", problem);
     }
 
     [Fact]

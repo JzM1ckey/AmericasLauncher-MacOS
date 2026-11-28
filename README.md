@@ -61,8 +61,9 @@ Rosetta 2 and Apple's D3DMetal (Game Porting Toolkit). All of them are **experim
 
 Before installing VIctory-macOS, download Apple's **Game Porting Toolkit** yourself: sign in at
 [developer.apple.com](https://developer.apple.com/download/all/?q=game%20porting%20toolkit) (a free Apple account
-works), download the newest Game Porting Toolkit `.dmg` (4.0 beta 3 or newer) and leave it unopened in Downloads.
-Apple does not allow anyone else to download it for you.
+works), download the newest Game Porting Toolkit `.dmg` (4.0 beta 3 or newer) and leave it unopened in Downloads,
+or keep it anywhere and choose it in Settings > Custom Directories > Game Porting Toolkit. Once the runner is set
+up, the `.dmg` is no longer needed. Apple does not allow it to be shared, so it cannot come with the launcher.
 
 Runners are third-party projects built from source on your Mac. Review a runner's code before you run it.
 

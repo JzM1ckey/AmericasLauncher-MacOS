@@ -8,7 +8,9 @@ namespace AmericasLauncher.Mac;
 /// Installs and updates a Mac runner with its own scripts: checks the Mac, downloads or updates the source with
 /// git (the shared code), then runs the runner's build commands (its setup script) in /bin/zsh.
 /// </summary>
-public sealed class MacRunnerInstaller(MacRunnerCatalog catalog, MacPrerequisites prerequisites)
+/// <param name="toolkitDmg">Apple's Game Porting Toolkit .dmg chosen in Settings, passed to the setup as GPTK_DMG
+/// (VIctory-macOS's setup.sh reads it); null or "" lets the setup look in Downloads.</param>
+public sealed class MacRunnerInstaller(MacRunnerCatalog catalog, MacPrerequisites prerequisites, string? toolkitDmg = null)
 {
     private readonly RunnerService _git = new();
 
@@ -54,8 +56,9 @@ public sealed class MacRunnerInstaller(MacRunnerCatalog catalog, MacPrerequisite
             foreach (var command in p.BuildCommands)
             {
                 log($"> {command}");
-                var code = await ProcessRunner.RunAsync("/bin/zsh", $"-c \"{Escape(command)}\"", dir, log, ct,
-                    new Dictionary<string, string?> { ["PATH"] = MacShell.CurrentPath() });
+                var env = new Dictionary<string, string?> { ["PATH"] = MacShell.CurrentPath() };
+                if (!string.IsNullOrWhiteSpace(toolkitDmg)) env["GPTK_DMG"] = toolkitDmg;
+                var code = await ProcessRunner.RunAsync("/bin/zsh", $"-c \"{Escape(command)}\"", dir, log, ct, env);
                 if (code != 0)
                 {
                     log($"[!!] Setup failed (exit code {code}). Fix what it says above and press Install again.");

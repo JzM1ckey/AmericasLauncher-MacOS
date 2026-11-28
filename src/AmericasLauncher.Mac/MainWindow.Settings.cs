@@ -65,6 +65,7 @@ public partial class MainWindow
         ApplyReviewBeforeBuild();
         UpdateCustomDirBoxes();
         UpdateFidelityFxDirBox();
+        UpdateToolkitDmgBox();
         UpdateRecommendedText();
 
         LaunchEnvRows.ItemsSource = _envRows;
@@ -616,6 +617,35 @@ public partial class MainWindow
         UpdateFidelityFxDirBox();
     }
 
+    private void UpdateToolkitDmgBox()
+    {
+        ToolkitDmgBox.Text = string.IsNullOrWhiteSpace(_macSettings.ToolkitDmg) ? "Downloads (default)" : _macSettings.ToolkitDmg;
+        Prerequisites.ToolkitDmg = _macSettings.ToolkitDmg;
+    }
+
+    internal async Task PickToolkitDmgAsync()
+    {
+        var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        if (await PickFilePath("Select Apple's Game Porting Toolkit .dmg", Directory.Exists(downloads) ? downloads : null) is not { } file) return;
+        if (!file.EndsWith(".dmg", StringComparison.OrdinalIgnoreCase))
+        {
+            Log("[!] Choose Apple's Game Porting Toolkit .dmg file.");
+            return;
+        }
+        _macSettings.ToolkitDmg = file;
+        _macSettings.Save();
+        UpdateToolkitDmgBox();
+    }
+
+    private async void BrowseToolkitDmg_Click(object? sender, RoutedEventArgs e) => await PickToolkitDmgAsync();
+
+    private void ResetToolkitDmg_Click(object? sender, RoutedEventArgs e)
+    {
+        _macSettings.ToolkitDmg = "";
+        _macSettings.Save();
+        UpdateToolkitDmgBox();
+    }
+
     private async void BrowseCustomCacheDir_Click(object? sender, RoutedEventArgs e)
     {
         if (await PickFolderPath("Select Custom Pipeline / Shader Cache Directory") is not { } folder) return;
@@ -684,8 +714,10 @@ public partial class MainWindow
         // mac-settings.json was in the deleted folder; forget what this window still holds of it.
         _macSettings.Upscaler.Clear();
         _macSettings.FidelityFxDir = "";
+        _macSettings.ToolkitDmg = "";
         UpdateUpscalerState();
         UpdateFidelityFxDirBox();
+        UpdateToolkitDmgBox();
 
         AfterRunnersRootChanged();
     }
