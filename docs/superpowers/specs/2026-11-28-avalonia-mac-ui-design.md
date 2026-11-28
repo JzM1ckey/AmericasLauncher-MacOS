@@ -12,7 +12,15 @@ make the features work.** This document covers stage 1 only.
 
 - `dotnet run` on an Apple Silicon Mac opens the launcher window.
 - Every screen of the original is there and can be navigated: Home (with release notes), Launch
-  (runner cards, runner settings, launch options, log), the Nvidia page, Port Status, Settings.
+  (runner cards, runner settings, launch options, log), Port Status, Settings.
+- The app is for **Apple Silicon only** (owner's decision). Everything tied to PC graphics cards is
+  left out of the Mac UI:
+  - the **Nvidia - VIctory page** (sidebar entry, page, download/play code) is removed;
+  - the `nvidia` runner card is hidden;
+  - the **GPU: AMD / Nvidia** button in Runner Settings is removed. Recommended settings are looked up
+    with the card key `"apple"`; `RunnerProfile.PresetFor` falls back to the `"both"` preset, so the
+    shared model needs no change. Stage 2's Mac runners can add an `"apple"` preset.
+  - D3D12 Agility SDK handling (`AgilityService`, Windows 10 only) is never called.
 - It looks like the original: same dark navy/crimson theme, layout, sizes (1280×720, min 1024×620),
   sidebar, cards, custom title bar.
 - Things that do not depend on Windows already work: navigation, the config file (saved and
@@ -78,8 +86,7 @@ The owner picked approach 1.
   `Avalonia.Threading`, `OpenFileDialog`/`OpenFolderDialog` → `StorageProvider`, `MessageBox` → a
   small reusable dialog, `Process.Start(url)` → `open` via `Launcher.LaunchUriAsync`,
   `Hyperlink.RequestNavigate` → same via `Launcher`.
-- Windows-only actions (dependency install, runner install/update/build, launch, Nvidia download/play,
-  self-update install) are guarded by one check (`OperatingSystem.IsWindows()`); on macOS they write
+- Windows-only actions (dependency install, runner install/update/build, launch, self-update install) are guarded by one check (`OperatingSystem.IsWindows()`); on macOS they write
   "[!!] Not available on macOS yet" to the log and do nothing else. No shared service is changed.
 - Config path: `LocalApplicationData` on macOS resolves to `~/Library/Application Support`, so the
   shared `ConfigService` already works there.
