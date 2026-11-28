@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using Avalonia.Headless.XUnit;
+using AmericasLauncher.Mac;
+using AmericasLauncher.Services;
+
+namespace AmericasLauncher.Tests;
+
+public class MacRunnerCatalogTests
+{
+    [AvaloniaFact]
+    public void Catalog_Lists_VictoryMacOS_And_Three_Custom_Slots()
+    {
+        var catalog = MacRunnerCatalog.Load();
+        Assert.Equal(["custom", "custom2", "custom3", "victory-macos"], catalog.Profiles.Select(p => p.Id));
+        var victory = catalog.Profiles.Single(p => p.Id == "victory-macos");
+        Assert.Equal("https://github.com/pragyaangaur/VIctory-macOS", victory.GitUrl);
+        Assert.Equal(["./setup.sh"], victory.BuildCommands);
+        Assert.Equal("tools/macos/victory.sh", victory.Exe);
+        Assert.True(victory.SupportsConsole);
+        var extras = catalog.Extras(victory);
+        Assert.Equal("target/x86_64-pc-windows-gnullvm/release/victory.exe", extras.BuiltFile);
+        Assert.Equal("target/wineprefix-play", extras.WinePrefix);
+        Assert.Equal(["game", "fsr"], extras.Upscalers);
+        Assert.Contains("gptk", extras.Checks);
+    }
+
+    [AvaloniaFact]
+    public void Victory_Apple_Preset_Sets_16gb()
+    {
+        var victory = MacRunnerCatalog.Load().Profiles.Single(p => p.Id == "victory-macos");
+        var preset = victory.PresetFor("apple")!;
+        Assert.Contains(preset.Env, e => e.Name == "VICTORY_SET" && e.Value == "16gb");
+    }
+
+    [AvaloniaFact]
+    public void Cloned_But_Not_Built_Is_Not_Installed()
+    {
+        TestAppBuilder.ResetConfig();
+        RunnerService.CustomRunnersRoot = Path.Combine(TestAppBuilder.Home, "catalog-test");
+        try
+        {
+            var catalog = MacRunnerCatalog.Load();
+            var victory = catalog.Profiles.Single(p => p.Id == "victory-macos");
+            var src = RunnerService.SourceDir(victory);
+            Directory.CreateDirectory(Path.Combine(src, "tools", "macos"));
+            File.WriteAllText(Path.Combine(src, "tools", "macos", "victory.sh"), "#!/bin/zsh");
+            Assert.False(catalog.IsInstalled(victory));
+
+            var built = Path.Combine(src, catalog.Extras(victory).BuiltFile);
+            Directory.CreateDirectory(Path.GetDirectoryName(built)!);
+            File.WriteAllText(built, "exe");
+            Assert.True(catalog.IsInstalled(victory));
+        }
+        finally { RunnerService.CustomRunnersRoot = ""; }
+    }
+
+    [AvaloniaFact]
+    public void Default_Runners_Root_Has_No_Spaces_And_Is_Used()
+    {
+        Assert.DoesNotContain(' ', MacPaths.DefaultRunnersRoot);
+        Assert.EndsWith("AmericasLauncher/runners", MacPaths.DefaultRunnersRoot);
+        Assert.StartsWith(TestAppBuilder.Home, MacPaths.DefaultRunnersRoot);
+
+        TestAppBuilder.ResetConfig();
+        var w = new MainWindow();
+        w.Show();
+        Assert.Equal(MacPaths.DefaultRunnersRoot, RunnerService.EffectiveRunnersRoot);
+        w.Close();
+    }
+
+    [AvaloniaFact]
+    public void Window_Shows_The_Mac_Runners()
+    {
+        TestAppBuilder.ResetConfig();
+        var w = new MainWindow();
+        w.Show();
+        Assert.Equal(MacRunnerCatalog.Load().Profiles.Select(p => p.Id), w.VisibleRunners.Select(p => p.Id));
+        w.Close();
+    }
+}

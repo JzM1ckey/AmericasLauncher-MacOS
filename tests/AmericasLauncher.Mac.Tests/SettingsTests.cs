@@ -60,17 +60,18 @@ public class SettingsTests
     }
 
     [AvaloniaFact]
-    public void Recommended_Uses_Apple_Key_With_Both_Fallback()
+    public void Recommended_Uses_Apple_Key()
     {
         var w = Open();
         var box = w.FindControl<ListBox>("RunnerBox")!;
-        var xcl = w.VisibleRunners.First(p => p.Id == "xcl");
-        box.SelectedItem = xcl;
+        var victory = w.VisibleRunners.First(p => p.Id == "victory-macos");
+        box.SelectedItem = victory;
         w.ShowPage("SettingsView");
-        Assert.Equal($"{xcl.Name} — Apple Silicon", w.FindControl<TextBlock>("RecommendedTitleText")!.Text);
-        Assert.StartsWith(xcl.PresetFor("both")!.Summary, w.FindControl<TextBox>("RecommendedBodyText")!.Text);
+        Assert.Equal($"{victory.Name} — Apple Silicon", w.FindControl<TextBlock>("RecommendedTitleText")!.Text);
+        Assert.StartsWith(victory.PresetFor("apple")!.Summary, w.FindControl<TextBox>("RecommendedBodyText")!.Text);
+        Assert.Contains("VICTORY_SET = 16gb", w.FindControl<TextBox>("RecommendedBodyText")!.Text);
 
-        box.SelectedItem = w.VisibleRunners.First(p => p.Id == "Dexnom");   // only "amd" / "nvidia" presets
+        box.SelectedItem = w.VisibleRunners.First(p => p.Id == "custom");   // no preset
         Assert.Equal("This runner has no recommended settings.", w.FindControl<TextBox>("RecommendedBodyText")!.Text);
         w.Close();
     }
@@ -115,7 +116,7 @@ public class SettingsTests
         w.ShowPage("SettingsView");
         await w.RefreshStorageAsync();
         var list = w.FindControl<ItemsControl>("RunnerStorageList")!;
-        Assert.Equal(ConfigService.LoadProfiles().Count - 1, list.ItemCount);
+        Assert.Equal(AmericasLauncher.Mac.MacRunnerCatalog.Load().Profiles.Count, list.ItemCount);
         w.Close();
     }
 

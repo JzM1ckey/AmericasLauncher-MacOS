@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using AmericasLauncher.Mac;
 using AmericasLauncher.Models;
 using AmericasLauncher.Services;
 
@@ -14,7 +15,7 @@ namespace AmericasLauncher;
 /// <summary>Launch page: runner cards, runner settings, the action bar and the log.</summary>
 public partial class MainWindow
 {
-    /// <summary>The runner cards: every runner in runners.json except the Nvidia one (PC graphics only).</summary>
+    /// <summary>The runner cards: the Mac runners from runners.mac.json.</summary>
     public IReadOnlyList<RunnerProfile> VisibleRunners => _launchProfiles;
 
     /// <summary>Card key for recommended settings. Apple Silicon only, so always "apple";
@@ -25,8 +26,6 @@ public partial class MainWindow
     private RunnerProfile? _launchOptionsTarget;
 
     private RunnerProfile? Selected => RunnerBox.SelectedItem as RunnerProfile;
-
-    private static bool IsNvidiaProfile(RunnerProfile p) => string.Equals(p.Id, "nvidia", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The three Custom Runners (Settings has one section for each).</summary>
     private static readonly string[] CustomIds = { "custom", "custom2", "custom3" };
@@ -40,6 +39,10 @@ public partial class MainWindow
         "custom3" => _config.CustomRunner3GitUrl,
         _ => _config.CustomRunnerGitUrl
     };
+
+    /// <summary>The folder runners are installed in: the one picked in Settings, else the Mac default.</summary>
+    private static string RunnersRoot(string configured) =>
+        string.IsNullOrWhiteSpace(configured) ? MacPaths.DefaultRunnersRoot : configured;
 
     private bool IsMissingCustomUrl(RunnerProfile? profile) =>
         profile != null && IsCustomId(profile.Id) && string.IsNullOrWhiteSpace(CustomUrl(profile.Id));
@@ -56,12 +59,12 @@ public partial class MainWindow
         }
 
         RunnerBox.ItemsSource = _launchProfiles;
-        RunnerService.CustomRunnersRoot = _config.CustomRunnersDir;
+        RunnerService.CustomRunnersRoot = RunnersRoot(_config.CustomRunnersDir);
         RunnerService.CustomCacheRoot = _config.CustomCacheDir;
         RunnerBox.SelectedItem = _launchProfiles.FirstOrDefault(p => p.Id == _config.SelectedRunnerId) ?? _launchProfiles.FirstOrDefault();
 
         foreach (var p in _launchProfiles)
-            p.HealthState = _runners.IsInstalled(p) ? RunnerHealthState.UpToDate : RunnerHealthState.NotInstalled;
+            p.HealthState = _catalog.IsInstalled(p) ? RunnerHealthState.UpToDate : RunnerHealthState.NotInstalled;
 
         UpdateMissingPathsBanner();
         UpdateConsoleState();
@@ -190,7 +193,7 @@ public partial class MainWindow
             return;
         }
 
-        if (_runners.IsInstalled(profile))
+        if (_catalog.IsInstalled(profile))
         {
             VersionText.Text = "Emulator version: " + (BuiltVersion(profile) ?? "unknown");
             SetStatus("Installed", Brushes.LimeGreen);
@@ -260,7 +263,7 @@ public partial class MainWindow
             return;
         }
 
-        if (!_runners.IsInstalled(profile))
+        if (!_catalog.IsInstalled(profile))
         {
             Log($"{profile.Name} is not installed yet. Install it to give it launch options.");
             return;

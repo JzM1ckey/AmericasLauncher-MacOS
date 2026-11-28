@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using System.Text.Json;
+using AmericasLauncher.Models;
+using AmericasLauncher.Services;
+
+namespace AmericasLauncher.Mac;
+
+/// <summary>What the Mac build needs to know about a runner beyond the shared runner fields
+/// (the "mac" block of runners.mac.json). Paths are relative to the runner's source folder.</summary>
+public sealed record MacRunnerExtras(
+    string BuiltFile,
+    IReadOnlyList<string> Checks,
+    IReadOnlyList<string> Upscalers,
+    string WinePrefix)
+{
+    public static readonly MacRunnerExtras None = new("", [], [], "");
+}
+
+/// <summary>The runners for Apple Silicon (Data/runners.mac.json): the shared runner fields plus Mac extras.</summary>
+public sealed class MacRunnerCatalog
+{
+    private readonly Dictionary<string, MacRunnerExtras> _extras;
+
+    public IReadOnlyList<RunnerProfile> Profiles { get; }
+
+    private MacRunnerCatalog(List<RunnerProfile> profiles, Dictionary<string, MacRunnerExtras> extras)
+    {
+        Profiles = profiles;
+        _extras = extras;
+    }
+
+    public static string FilePath => Path.Combine(AppContext.BaseDirectory, "Data", "runners.mac.json");
+
+    public static MacRunnerCatalog Load()
+    {
+        var json = File.ReadAllText(FilePath);
+        var profiles = JsonSerializer.Deserialize<List<RunnerProfile>>(json) ?? new();
+
+        // The shared RunnerProfile ignores the "mac" block, so it is read in a second pass.
+        var extras = new Dictionary<string, MacRunnerExtras>(StringComparer.OrdinalIgnoreCase);
+        using var doc = JsonDocument.Parse(json);
+        foreach (var item in doc.RootElement.EnumerateArray())
+        {
+            if (!item.TryGetProperty("id", out var id) || !item.TryGetProperty("mac", out var mac)) continue;
+            extras[id.GetString() ?? ""] = new MacRunnerExtras(
+                Str(mac, "builtFile"), List(mac, "checks"), List(mac, "upscalers"), Str(mac, "winePrefix"));
+        }
+        return new MacRunnerCatalog(profiles, extras);
+    }
+
+    public MacRunnerExtras Extras(RunnerProfile p) =>
+        _extras.TryGetValue(p.Id, out var e) ? e : MacRunnerExtras.None;
+
+    /// <summary>True once the runner's setup has built it. Its launch script already exists right after
+    /// cloning, so the built file is what counts.</summary>
+    public bool IsInstalled(RunnerProfile p)
+    {
+        var built = Extras(p).BuiltFile;
+        return built != "" && File.Exists(Path.Combine(RunnerService.SourceDir(p), built));
+    }
+
+    private static string Str(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+
+    private static IReadOnlyList<string> List(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Array
+            ? v.EnumerateArray().Select(x => x.GetString() ?? "").Where(s => s != "").ToList()
+            : [];
+}

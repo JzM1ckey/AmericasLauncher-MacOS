@@ -56,7 +56,7 @@ public class GuardTests
     {
         var w = Open();
         // A runner with a repository (Custom Runners without a URL keep their buttons disabled, as on Windows).
-        w.FindControl<ListBox>("RunnerBox")!.SelectedItem = w.VisibleRunners.First(p => p.Id == "xcl");
+        w.FindControl<ListBox>("RunnerBox")!.SelectedItem = w.VisibleRunners.First(p => p.Id == "victory-macos");
         var launch = w.FindControl<Button>("LaunchButton")!;
         for (var i = 0; i < 3; i++) Click(launch);
         w.FlushLog();

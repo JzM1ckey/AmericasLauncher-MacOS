@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using AmericasLauncher.Mac;
 using AmericasLauncher.Models;
 using AmericasLauncher.Services;
 
@@ -16,7 +17,8 @@ public partial class MainWindow : Window
     private readonly RunnerService _runners = new();
     private readonly AppConfig _config;
     private readonly List<RunnerProfile> _profiles;
-    private readonly List<RunnerProfile> _launchProfiles;   // _profiles without the Nvidia runner
+    private readonly List<RunnerProfile> _launchProfiles;   // the runner cards (all Mac runners)
+    private readonly MacRunnerCatalog _catalog;
 
     public MainWindow()
     {
@@ -28,8 +30,9 @@ public partial class MainWindow : Window
         SidebarVersionText.Text = $"v{version}";
 
         _config = _configService.Load();
-        _profiles = ConfigService.LoadProfiles();
-        _launchProfiles = _profiles.Where(p => !IsNvidiaProfile(p)).ToList();
+        _catalog = MacRunnerCatalog.Load();
+        _profiles = _catalog.Profiles.ToList();
+        _launchProfiles = _profiles;   // every Mac runner gets a card
 
         InitLaunchPage();
         InitSettingsPage();

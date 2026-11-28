@@ -1,0 +1,133 @@
+[
+  {
+    "id": "custom",
+    "name": "Custom Runner 1",
+    "gitUrl": "",
+    "dependencies": [],
+    "buildCommands": [
+      "./setup.sh"
+    ],
+    "exe": "tools/macos/victory.sh",
+    "launchArgs": "run --execute \"{gameExe}\"",
+    "notes": "Custom GitHub Repository",
+    "recommended": {},
+    "mac": {
+      "builtFile": "target/x86_64-pc-windows-gnullvm/release/victory.exe",
+      "checks": [
+        "arm64",
+        "macos15",
+        "rosetta",
+        "xcode",
+        "brew",
+        "gptk",
+        "disk15"
+      ],
+      "upscalers": [
+        "game",
+        "fsr"
+      ],
+      "winePrefix": "target/wineprefix-play"
+    }
+  },
+  {
+    "id": "custom2",
+    "name": "Custom Runner 2",
+    "gitUrl": "",
+    "dependencies": [],
+    "buildCommands": [
+      "./setup.sh"
+    ],
+    "exe": "tools/macos/victory.sh",
+    "launchArgs": "run --execute \"{gameExe}\"",
+    "notes": "Custom GitHub Repository",
+    "recommended": {},
+    "mac": {
+      "builtFile": "target/x86_64-pc-windows-gnullvm/release/victory.exe",
+      "checks": [
+        "arm64",
+        "macos15",
+        "rosetta",
+        "xcode",
+        "brew",
+        "gptk",
+        "disk15"
+      ],
+      "upscalers": [
+        "game",
+        "fsr"
+      ],
+      "winePrefix": "target/wineprefix-play"
+    }
+  },
+  {
+    "id": "custom3",
+    "name": "Custom Runner 3",
+    "gitUrl": "",
+    "dependencies": [],
+    "buildCommands": [
+      "./setup.sh"
+    ],
+    "exe": "tools/macos/victory.sh",
+    "launchArgs": "run --execute \"{gameExe}\"",
+    "notes": "Custom GitHub Repository",
+    "recommended": {},
+    "mac": {
+      "builtFile": "target/x86_64-pc-windows-gnullvm/release/victory.exe",
+      "checks": [
+        "arm64",
+        "macos15",
+        "rosetta",
+        "xcode",
+        "brew",
+        "gptk",
+        "disk15"
+      ],
+      "upscalers": [
+        "game",
+        "fsr"
+      ],
+      "winePrefix": "target/wineprefix-play"
+    }
+  },
+  {
+    "id": "victory-macos",
+    "name": "VIctory-macOS",
+    "gitUrl": "https://github.com/pragyaangaur/VIctory-macOS",
+    "dependencies": [],
+    "buildCommands": [
+      "./setup.sh"
+    ],
+    "exe": "tools/macos/victory.sh",
+    "launchArgs": "run --execute \"{gameExe}\"",
+    "notes": "Best with Apple Silicon",
+    "recommended": {
+      "apple": {
+        "summary": "Macs with 32 GB or less: smaller memory set (the runner's own advice).",
+        "env": [
+          {
+            "name": "VICTORY_SET",
+            "value": "16gb",
+            "desc": "Fits the game into 16-32 GB of memory."
+          }
+        ]
+      }
+    },
+    "mac": {
+      "builtFile": "target/x86_64-pc-windows-gnullvm/release/victory.exe",
+      "checks": [
+        "arm64",
+        "macos15",
+        "rosetta",
+        "xcode",
+        "brew",
+        "gptk",
+        "disk15"
+      ],
+      "upscalers": [
+        "game",
+        "fsr"
+      ],
+      "winePrefix": "target/wineprefix-play"
+    }
+  }
+]

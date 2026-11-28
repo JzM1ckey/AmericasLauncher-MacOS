@@ -26,7 +26,8 @@
   <ItemGroup>
     <Compile Include="..\AmericasLauncher\Services\**\*.cs" LinkBase="Shared\Services" />
     <Compile Include="..\AmericasLauncher\Models\**\*.cs" LinkBase="Shared\Models" />
-    <Content Include="..\AmericasLauncher\Data\runners.json" Link="Data\runners.json">
+    <!-- The Mac runner list replaces the Windows one (runners.json). -->
+    <Content Include="Data\runners.mac.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <AvaloniaResource Include="..\AmericasLauncher\assets\logo.png" Link="assets\logo.png" />

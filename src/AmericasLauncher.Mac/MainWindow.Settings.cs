@@ -9,6 +9,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using AmericasLauncher.Dialogs;
+using AmericasLauncher.Mac;
 using AmericasLauncher.Models;
 using AmericasLauncher.Services;
 
@@ -246,7 +247,7 @@ public partial class MainWindow
     {
         FlushLaunchOptionsSave();
 
-        var installed = _launchProfiles.Where(p => _runners.IsInstalled(p)).ToList();
+        var installed = _launchProfiles.Where(p => _catalog.IsInstalled(p)).ToList();
         var requested = _launchOptionsTarget;
         _launchOptionsTarget = null;
         var target = installed.FirstOrDefault(p => p.Id == requested?.Id)
@@ -504,7 +505,7 @@ public partial class MainWindow
 
     private void UpdateCustomDirBoxes()
     {
-        CustomRunnersDirBox.Text = string.IsNullOrWhiteSpace(_config.CustomRunnersDir) ? Paths.Root : _config.CustomRunnersDir;
+        CustomRunnersDirBox.Text = RunnersRoot(_config.CustomRunnersDir);
         CustomCacheDirBox.Text = string.IsNullOrWhiteSpace(_config.CustomCacheDir) ? RunnerService.PipelineCacheDir : _config.CustomCacheDir;
     }
 
@@ -570,7 +571,7 @@ public partial class MainWindow
     {
         if (await PickFolderPath("Select Custom Runners Directory") is not { } folder) return;
         _config.CustomRunnersDir = folder;
-        RunnerService.CustomRunnersRoot = folder;
+        RunnerService.CustomRunnersRoot = RunnersRoot(folder);
         _configService.Save(_config);
         AfterRunnersRootChanged();
     }
@@ -578,7 +579,7 @@ public partial class MainWindow
     private void ResetCustomRunnersDir_Click(object? sender, RoutedEventArgs e)
     {
         _config.CustomRunnersDir = "";
-        RunnerService.CustomRunnersRoot = "";
+        RunnerService.CustomRunnersRoot = RunnersRoot("");
         _configService.Save(_config);
         AfterRunnersRootChanged();
     }
@@ -588,7 +589,7 @@ public partial class MainWindow
         UpdateCustomDirBoxes();
         _ = RefreshStorageAsync();
         foreach (var p in _launchProfiles)
-            p.HealthState = _runners.IsInstalled(p) ? RunnerHealthState.UpToDate : RunnerHealthState.NotInstalled;
+            p.HealthState = _catalog.IsInstalled(p) ? RunnerHealthState.UpToDate : RunnerHealthState.NotInstalled;
         UpdateRunnerLegendAndButtons(Selected);
         RefreshVersion();
     }
@@ -641,6 +642,7 @@ public partial class MainWindow
         var dirsToDelete = new List<string>
         {
             Paths.Root,
+            MacPaths.DefaultRunnersRoot,             // the launcher's own runners folder
             Path.Combine(localAppData, "victory"),   // default pipeline cache (victory/cache) and its settings
             Path.Combine(localAppData, "xcl")
         };
@@ -653,7 +655,7 @@ public partial class MainWindow
         _config.InstalledVersions.Clear();
         _config.CustomRunnersDir = "";
         _config.CustomCacheDir = "";
-        RunnerService.CustomRunnersRoot = "";
+        RunnerService.CustomRunnersRoot = RunnersRoot("");
         RunnerService.CustomCacheRoot = "";
         _configService.Save(_config);
 

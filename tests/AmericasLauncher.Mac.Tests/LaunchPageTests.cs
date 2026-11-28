@@ -27,7 +27,7 @@ public class LaunchPageTests
         var w = Open();
         var ids = RunnerBox(w).Items.Cast<RunnerProfile>().Select(p => p.Id).ToList();
         Assert.DoesNotContain("nvidia", ids, StringComparer.OrdinalIgnoreCase);
-        Assert.Equal(ConfigService.LoadProfiles().Count - 1, ids.Count);
+        Assert.Equal(AmericasLauncher.Mac.MacRunnerCatalog.Load().Profiles.Count, ids.Count);
         Assert.Equal(ids, w.VisibleRunners.Select(p => p.Id));
         w.Close();
     }
