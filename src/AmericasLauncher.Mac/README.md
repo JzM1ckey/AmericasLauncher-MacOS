@@ -23,14 +23,17 @@ Render every page to PNG files for a visual check:
 dotnet test tests/AmericasLauncher.Mac.Tests -e SCREENSHOT_DIR=/tmp/al-shots
 ```
 
-## What works (stage 1)
+## What works
 
 - The whole interface: Home with release notes, Launch, Port Status, Runners, Settings.
-- Settings are saved in `~/Library/Application Support/AmericasLauncher`.
-- Port Status loads live data from Portwatch VI.
-- Game folder / executable pickers, Custom Runner URLs, launch options, storage sizes, opening links.
+- Mac runners (`Data/runners.mac.json`, first VIctory-macOS): prerequisite checks with fix instructions,
+  install / update / build through the runner's own `setup.sh` (cancellable), launch and stop through its
+  `tools/macos/victory.sh`, recommended settings for Apple Silicon, upscaler choice.
+- Port Status from `data/mac-status.json` (repository root) plus each runner's latest GitHub commit; offline it
+  uses the copy built into the app.
+- Settings are saved in `~/Library/Application Support/AmericasLauncher` (`config.json`, `mac-settings.json`);
+  runners are installed in `~/AmericasLauncher/runners`.
 
-Not yet: installing, building and launching runners, and launcher updates. Those buttons write
-`[!!] Not available on macOS yet.` Stage 2 adds runners made for the Mac.
+Not yet: launcher self-updates (they write `[!!] Not available on macOS yet.`).
 
 Apple Silicon only: there is no Nvidia page and no AMD / Nvidia graphics card choice.

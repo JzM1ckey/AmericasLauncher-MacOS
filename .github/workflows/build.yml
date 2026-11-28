@@ -1,7 +1,9 @@
 name: Build (macOS)
 
-# Runs on pull requests and by hand only: macOS minutes count 10x on a private repository.
+# The repository is public, so macOS runner minutes are free.
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -10,10 +12,10 @@ jobs:
     runs-on: macos-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
@@ -27,7 +29,7 @@ jobs:
           -o publish
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AmericasLauncher-osx-arm64
           path: publish/

@@ -6,8 +6,8 @@ A Mac version of [Americas Launcher](https://github.com/isaac-btw/AmericasLaunch
 that sets up, updates and starts Xbox Series X|S (GDK) compatibility layers ("runners"). This fork rebuilds its
 interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple Silicon Macs (M1 and newer).
 
-> **Work in progress.** The interface is done. Installing and launching runners on the Mac is not, yet.
-> No runner is playable on a Mac today; see [Mac runners](#mac-runners).
+> **Work in progress.** The launcher installs and starts VIctory-macOS, but no runner is playable on a Mac
+> yet; see [Mac runners](#mac-runners).
 
 > This project is intended **only for games you legally own**, unpacked on your own computer. Americas Launcher does
 > **not** include, download, or distribute games, keys, or console SDK files.
@@ -19,36 +19,50 @@ interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple 
 | Stage | What | State |
 |---|---|---|
 | 1 | The full interface on macOS: Home, Launch, Port Status, Runners, Settings | ✅ Done |
-| 2 | Installing and starting runners made for the Mac (Wine / CrossOver + D3DMetal) | 🚧 Planned |
-| 3 | A `.app` you can download and open | 🚧 Planned |
+| 2 | Installing, updating, starting and stopping Mac runners (VIctory-macOS) through their own scripts | ✅ Done |
+| 2 | Port Status for Mac runners | ✅ Done |
+| 3 | More Mac runners (ScarlettMac, XCL Mac), a `.app` you can download | 🚧 Planned |
 
-What already works on the Mac:
+What works on the Mac:
 
-- **Port Status:** live progress of the port efforts from [Portwatch VI](https://portwatch-vi.xyz/).
-- **Settings:** game folder and executable, three Custom Runner slots (GitHub URLs), launch options per runner
-  (environment variables and extra arguments), storage sizes and clean-up. Saved in
+- **Install / Update** a Mac runner: the launcher first checks your Mac (Apple Silicon, macOS 15+, Rosetta 2,
+  Xcode command line tools, Homebrew, Apple's Game Porting Toolkit `.dmg` in Downloads, 15 GB free) and tells you
+  exactly what to install. Then it downloads the runner with git and runs its own setup, with the output in the
+  launcher's log. The first setup builds Wine and takes about an hour; it can be cancelled and resumed.
+- **Launch / Stop Game:** starts the runner with your game folder and executable, Xbox Series X or S, the
+  runner's recommended settings for Apple Silicon (for example `VICTORY_SET=16gb` for Macs with 32 GB or less)
+  and your own Launch Options. Stop also shuts down the runner's Wine.
+- **Upscaler** per runner in Runner Settings: the game's own, AMD FSR (pick the folder with
+  `amd_fidelityfx_upscaler_dx12.dll` in Settings), or Off. MetalFX is not offered yet: no Mac runner supports it.
+- **Port Status:** progress of the Apple Silicon runners from [`data/mac-status.json`](data/mac-status.json)
+  (kept by hand from the runners' tester reports) plus each runner's latest commit from GitHub. Portwatch VI
+  tracks only Windows runners, so it is not used on the Mac.
+- **Settings:** game folder and executable, Custom Runner 1–3 (forks of Mac runners), launch options, storage.
+  Runners are installed in `~/AmericasLauncher/runners` (a path without spaces, which Wine needs); settings in
   `~/Library/Application Support/AmericasLauncher`.
-- **Release notes** of the original launcher on the Home page, and links to every runner's repository.
 
-Buttons that install, build or launch a runner, and launcher self-updates, write
-`[!!] Not available on macOS yet.` in the log for now.
+Launcher self-updates are not available on the Mac yet.
 
-This fork leaves out what only makes sense on a Windows PC: the Nvidia - VIctory page, the AMD / Nvidia
-graphics card choice, `winget`, Visual Studio Build Tools and the D3D12 Agility SDK.
+This fork leaves out what only makes sense on a Windows PC: the Windows runners, the Nvidia - VIctory page, the
+AMD / Nvidia graphics card choice, `winget`, Visual Studio Build Tools and the D3D12 Agility SDK.
 
 ![Settings](docs/images/mac/settings.png)
 
 ## Mac runners
 
-Runners for Apple Silicon exist as separate community projects. They run the Windows runners through
-CrossOver Wine, Rosetta 2 and Apple's D3DMetal (Game Porting Toolkit). All of them are **experimental and not
-playable yet**. Stage 2 of this fork will install and start them.
+Runners for Apple Silicon are separate community projects. They run the console build through CrossOver Wine,
+Rosetta 2 and Apple's D3DMetal (Game Porting Toolkit). All of them are **experimental and not playable yet**.
 
-| Runner | Based on | Repository |
-|---|---|---|
-| VIctory-macOS | VIctory | [pragyaangaur/VIctory-macOS](https://github.com/pragyaangaur/VIctory-macOS) |
-| ScarlettMac | XCL | [paveledits/ScarlettMac](https://github.com/paveledits/ScarlettMac) |
-| XCL Mac | XCL | [utkarshxdev/xcl-mac](https://github.com/utkarshxdev/xcl-mac) |
+| Runner | Based on | In the launcher | Repository |
+|---|---|---|---|
+| VIctory-macOS | VIctory | ✅ Install, update, launch | [pragyaangaur/VIctory-macOS](https://github.com/pragyaangaur/VIctory-macOS) |
+| ScarlettMac | XCL | Planned (needs a hand-made CrossOver bottle) | [paveledits/ScarlettMac](https://github.com/paveledits/ScarlettMac) |
+| XCL Mac | XCL | Planned | [utkarshxdev/xcl-mac](https://github.com/utkarshxdev/xcl-mac) |
+
+Before installing VIctory-macOS, download Apple's **Game Porting Toolkit** yourself: sign in at
+[developer.apple.com](https://developer.apple.com/download/all/?q=game%20porting%20toolkit) (a free Apple account
+works), download the newest Game Porting Toolkit `.dmg` (4.0 beta 3 or newer) and leave it unopened in Downloads.
+Apple does not allow anyone else to download it for you.
 
 Runners are third-party projects built from source on your Mac. Review a runner's code before you run it.
 
@@ -79,14 +93,15 @@ More in [src/AmericasLauncher.Mac/README.md](src/AmericasLauncher.Mac/README.md)
 |---|---|
 | `src/AmericasLauncher.Mac` | The macOS app (Avalonia): windows, pages, styles |
 | `src/AmericasLauncher` | The original Windows app (WPF). Its `Services/` and `Models/` are shared with the Mac app; the folder is kept unchanged so updates from the original project merge cleanly |
-| `tests/AmericasLauncher.Mac.Tests` | Tests for the Mac app (headless, no network) |
+| `src/AmericasLauncher.Mac/Mac` | Mac runner support: runner list, Mac checks, installer, launcher, Port Status data |
+| `data/mac-status.json` | Progress of the Mac runners shown in Port Status |
+| `tests/AmericasLauncher.Mac.Tests` | Tests for the Mac app (headless, no network; a fake runner stands in for the real one) |
 | `release-notes` | Release notes of the original launcher, shown on the Home page |
 
 ## Credits
 
 Americas Launcher was created by [isaac-btw](https://github.com/isaac-btw/AmericasLauncher). This fork only adds
-the macOS version. Port Status data comes from [Portwatch VI](https://portwatch-vi.xyz/)
-([`4lwayz/portwatch-vi`](https://github.com/4lwayz/portwatch-vi)).
+the macOS version. Mac runner progress comes from the runners' own READMEs and tester reports.
 
 ## License
 

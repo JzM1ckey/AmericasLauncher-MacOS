@@ -13,7 +13,7 @@ namespace AmericasLauncher.Tests;
 public class ScreenshotTests
 {
     [AvaloniaFact]
-    public void Render_Every_Page()
+    public async Task Render_Every_Page()
     {
         var dir = Environment.GetEnvironmentVariable("SCREENSHOT_DIR");
         if (string.IsNullOrEmpty(dir)) return;
@@ -26,6 +26,15 @@ public class ScreenshotTests
         {
             w.ShowPage(page);
             if (page == "HomeView") w.FindControl<Expander>("ReleaseNotesExpander")!.IsExpanded = true;
+            if (page == "PortStatusView")   // wait for its data (built-in in tests) before taking the picture
+            {
+                var end = DateTime.UtcNow.AddSeconds(15);
+                while (w.FindControl<TextBlock>("PortUpdatedText")!.Text == "Loading..." && DateTime.UtcNow < end)
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    await Task.Delay(20);
+                }
+            }
             for (var i = 0; i < 5; i++) Dispatcher.UIThread.RunJobs();
             using var png = File.Create(Path.Combine(dir, page + ".png"));
 #pragma warning disable CS0618   // Save(Stream): the new overload only adds encoder options, PNG defaults are fine
