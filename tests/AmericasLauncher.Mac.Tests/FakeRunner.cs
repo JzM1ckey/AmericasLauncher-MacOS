@@ -32,6 +32,8 @@ public sealed class FakeRunner
         Write(Path.Combine(fake.Repo, "setup.sh"), $$"""
             #!/bin/zsh
             echo "fake setup"
+            echo "setup PATH=$PATH"
+            echo $$ > "{{fake.Control}}/setup-pid"
             [[ -f "{{fake.Control}}/setup-sleep" ]] && sleep $(cat "{{fake.Control}}/setup-sleep")
             if [[ -f "{{fake.Control}}/setup-exit-code" ]]; then exit $(cat "{{fake.Control}}/setup-exit-code"); fi
             mkdir -p "$(dirname {{built}})" target/wine-cx/bin

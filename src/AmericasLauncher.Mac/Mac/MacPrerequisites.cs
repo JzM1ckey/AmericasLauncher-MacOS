@@ -55,10 +55,12 @@ public sealed class MacPrerequisites(
                 return (await run("xcode-select", "-p")).Code == 0
                     ? null : "The Xcode command line tools are missing. Install them with: xcode-select --install";
             case "brew":
-                // A login shell, so Homebrew's own PATH setup (/opt/homebrew) is seen like in Terminal.
-                return (await run("/bin/zsh", "-lc \"command -v brew\"")).Code == 0
+                // Looked up with the PATH the setup gets (Homebrew's folders added, see MacShell).
+                return (await run("/bin/zsh", "-c \"command -v brew\"")).Code == 0
                     ? null : "Homebrew is missing. Install it from https://brew.sh, then press Install again.";
             case "gptk":
+                // setup.sh only needs the image until D3DMetal is added to its Wine.
+                if (Directory.Exists(Path.Combine(sourceDir, "target", "wine-cx", "lib", "external", "D3DMetal.framework"))) return null;
                 return HasToolkitImage()
                     ? null
                     : "Apple's Game Porting Toolkit is missing. Sign in at https://developer.apple.com/download/all/?q=game%20porting%20toolkit " +
@@ -97,6 +99,7 @@ public sealed class MacPrerequisites(
                 UseShellExecute = false,
                 CreateNoWindow = true
             };
+            psi.Environment["PATH"] = MacShell.CurrentPath();   // the same PATH the runner's setup will get
             using var p = Process.Start(psi)!;
             var output = await p.StandardOutput.ReadToEndAsync();
             await p.WaitForExitAsync();

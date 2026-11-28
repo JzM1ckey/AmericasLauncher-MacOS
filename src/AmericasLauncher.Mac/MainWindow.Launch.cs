@@ -66,7 +66,7 @@ public partial class MainWindow
         foreach (var p in _launchProfiles)
             p.HealthState = _catalog.IsInstalled(p) ? RunnerHealthState.UpToDate : RunnerHealthState.NotInstalled;
         Opened += (_, _) => _ = CheckAllRunnersHealthAsync();   // update colours need git and the network
-        Closing += (_, _) => StopRunningGame();
+        Closing += OnClosingStopWork;
 
         UpdateMissingPathsBanner();
         UpdateConsoleState();

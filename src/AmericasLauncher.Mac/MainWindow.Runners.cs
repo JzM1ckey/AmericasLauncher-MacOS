@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using System.Diagnostics;
+using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -231,6 +232,27 @@ public partial class MainWindow
         else
             Log("Stopped.");
         EndLaunch(cts);
+    }
+
+    private bool _closeWhenInstallEnds;
+
+    /// <summary>
+    /// Closing the window stops the game, and cancels an install: the window stays open until the cancelled
+    /// setup has really ended (its processes are killed), then closes, so no Wine build keeps running unseen.
+    /// </summary>
+    private void OnClosingStopWork(object? sender, WindowClosingEventArgs e)
+    {
+        if (_installCts != null && CurrentOperation is { IsCompleted: false } running)
+        {
+            e.Cancel = true;
+            if (_closeWhenInstallEnds) return;
+            _closeWhenInstallEnds = true;
+            Log("Closing: cancelling the install first...");
+            _installCts.Cancel();
+            running.ContinueWith(_ => Dispatcher.UIThread.Post(Close));
+            return;
+        }
+        StopGame();
     }
 
     /// <summary>Stops a running game (window closing, tests).</summary>

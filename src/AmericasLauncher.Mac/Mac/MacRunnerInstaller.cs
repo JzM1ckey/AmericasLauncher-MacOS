@@ -54,7 +54,8 @@ public sealed class MacRunnerInstaller(MacRunnerCatalog catalog, MacPrerequisite
             foreach (var command in p.BuildCommands)
             {
                 log($"> {command}");
-                var code = await ProcessRunner.RunAsync("/bin/zsh", $"-c \"{Escape(command)}\"", dir, log, ct);
+                var code = await ProcessRunner.RunAsync("/bin/zsh", $"-c \"{Escape(command)}\"", dir, log, ct,
+                    new Dictionary<string, string?> { ["PATH"] = MacShell.CurrentPath() });
                 if (code != 0)
                 {
                     log($"[!!] Setup failed (exit code {code}). Fix what it says above and press Install again.");

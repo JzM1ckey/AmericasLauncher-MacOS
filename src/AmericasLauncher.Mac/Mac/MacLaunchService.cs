@@ -94,6 +94,7 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
         psi.ArgumentList.Add("exec \"$0\" \"$@\" >>\"$AL_LOG\" 2>&1");
         psi.ArgumentList.Add(script);
         foreach (var a in args) psi.ArgumentList.Add(a);
+        psi.Environment["PATH"] = MacShell.CurrentPath();   // Finder gives apps no Homebrew on PATH
         LaunchOptionsService.Apply(psi.Environment, env);
         psi.Environment["AL_LOG"] = gameLog;
 
