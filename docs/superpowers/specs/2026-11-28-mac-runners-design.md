@@ -45,6 +45,21 @@ Considered and rejected:
   longer shown. Custom Runner 1–3 stay, with VIctory-macOS-style commands (`./setup.sh`,
   `tools/macos/victory.sh`), for forks of Mac runners.
 
+- **Port Status shows the Mac runners, not Portwatch VI.** Portwatch VI tracks 45 efforts and none of them
+  is a Mac one, so on the Mac the page is fed from two sources (owner's choice):
+  1. **`data/mac-status.json` in this repository**, kept by hand from the runners' tester tables: per runner
+     the milestone reached on the existing scale (Groundwork → Exe runs → First frame → Main menu → In the
+     world → Playable → Complete), the best tester result (FPS, which Mac, memory), the four quality tracks
+     (Story progress, Rendering, Performance, Stability) and dated "What changed" lines. The app downloads it
+     from `https://raw.githubusercontent.com/JzM1ckey/AmericasLauncher-MacOS/main/data/mac-status.json`
+     (the repository is public now), and falls back to the copy built into the app when offline.
+  2. **Live GitHub data** for each runner repository listed in that file: last push, latest commit message
+     and latest release (unauthenticated GitHub API, a handful of calls per refresh).
+  The page keeps its layout: the leading Mac runner on top with its score and milestones, then the quality
+  tracks, then "What changed" (the file's lines and each runner's latest commit, newest first). The source
+  line under the title names this file and GitHub instead of Portwatch VI. The first version of the file
+  covers VIctory-macOS, ScarlettMac, xcl-mac and MacBox with what their READMEs say on 2026-11-28.
+
 ## Non-goals
 
 - ScarlettMac and xcl-mac (need hand-made CrossOver bottles / manual steps) — a later step.
