@@ -621,26 +621,7 @@ public partial class MainWindow
 
         try
         {
-            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            string[] dirsToDelete =
-            [
-                Paths.Root,
-                RunnerService.EffectiveRunnersRoot,
-                RunnerService.PipelineCacheDir,
-                Path.Combine(localAppData, "victory"),
-                Path.Combine(localAppData, "xcl")
-            ];
-            foreach (var dir in dirsToDelete.Distinct(StringComparer.Ordinal))
-                if (Directory.Exists(dir)) RunnerService.DeleteDirectorySafe(dir);
-
-            _config.InstalledVersions.Clear();
-            _config.CustomRunnersDir = "";
-            _config.CustomCacheDir = "";
-            RunnerService.CustomRunnersRoot = "";
-            RunnerService.CustomCacheRoot = "";
-            _configService.Save(_config);
-
-            AfterRunnersRootChanged();
+            CoolStartReset();
             await MessageDialog.ShowAsync(this, "Cool Start", "Cool Start complete. All runners and local files have been reset.");
         }
         catch (Exception ex)
@@ -649,20 +630,72 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// Deletes the launcher's own folders, the runners it installed and the default shader cache, and resets
+    /// the folder settings. Folders the user picked (custom runners / cache folder) are kept: only the
+    /// "sources" folder the launcher created inside a custom runners folder is deleted.
+    /// </summary>
+    internal void CoolStartReset()
+    {
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var dirsToDelete = new List<string>
+        {
+            Paths.Root,
+            Path.Combine(localAppData, "victory"),   // default pipeline cache (victory/cache) and its settings
+            Path.Combine(localAppData, "xcl")
+        };
+        if (!string.IsNullOrWhiteSpace(_config.CustomRunnersDir))
+            dirsToDelete.Add(Path.Combine(_config.CustomRunnersDir, "sources"));
+
+        foreach (var dir in dirsToDelete.Distinct(StringComparer.Ordinal))
+            if (Directory.Exists(dir)) RunnerService.DeleteDirectorySafe(dir);
+
+        _config.InstalledVersions.Clear();
+        _config.CustomRunnersDir = "";
+        _config.CustomCacheDir = "";
+        RunnerService.CustomRunnersRoot = "";
+        RunnerService.CustomCacheRoot = "";
+        _configService.Save(_config);
+
+        AfterRunnersRootChanged();
+    }
+
     // ---- Runners page ----------------------------------------------------------------------------------------
+
+    /// <summary>The runner's repository as a web address (without ".git"), or null if it is not a valid
+    /// http(s) address, e.g. a Custom Runner URL saved without "https://".</summary>
+    internal static Uri? RunnerRepoUri(string? gitUrl)
+    {
+        var url = (gitUrl ?? "").Trim();
+        if (url.EndsWith(".git", StringComparison.OrdinalIgnoreCase))
+            url = url[..^4];
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+            ? uri
+            : null;
+    }
 
     private async void OpenRunnerGithub_Click(object? sender, RoutedEventArgs e)
     {
         if ((sender as Control)?.Tag is not RunnerProfile profile) return;
-        var url = (profile.GitUrl ?? "").Trim();
-        if (string.IsNullOrWhiteSpace(url))
+        if (string.IsNullOrWhiteSpace(profile.GitUrl))
         {
             await MessageDialog.ShowAsync(this, "Runners", "No GitHub URL is set for this runner yet.");
             return;
         }
-        if (url.EndsWith(".git", StringComparison.OrdinalIgnoreCase))
-            url = url[..^4];
-        if (!await Launcher.LaunchUriAsync(new Uri(url)))
-            await MessageDialog.ShowAsync(this, "Error", "Could not open the browser for " + url);
+        if (RunnerRepoUri(profile.GitUrl) is not { } uri)
+        {
+            await MessageDialog.ShowAsync(this, "Runners",
+                $"\"{profile.GitUrl}\" is not a web address. Set it in Settings > Custom Runners, starting with https://");
+            return;
+        }
+        try
+        {
+            if (!await Launcher.LaunchUriAsync(uri))
+                await MessageDialog.ShowAsync(this, "Error", "Could not open the browser for " + uri);
+        }
+        catch (Exception ex)
+        {
+            await MessageDialog.ShowAsync(this, "Error", "Could not open browser: " + ex.Message);
+        }
     }
 }

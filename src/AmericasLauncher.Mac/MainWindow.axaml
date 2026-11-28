@@ -14,10 +14,10 @@
 
     <Grid x:Name="RootGrid" RowDefinitions="36,3,*">
 
-        <!-- Title bar. macOS draws its own window buttons at the top left, so the text starts
-             after them and the Windows minimize/maximize/close buttons are not ported. -->
-        <Border Grid.Row="0" Background="#141822" BorderBrush="#252E42" BorderThickness="0,0,0,1"
-                IsHitTestVisible="False">
+        <!-- Title bar: dragging it moves the window. macOS draws its own window buttons at the top
+             left, so the text starts after them and the Windows minimize/maximize/close buttons are not ported. -->
+        <Border x:Name="TitleBarBorder" Grid.Row="0" Background="#141822" BorderBrush="#252E42"
+                BorderThickness="0,0,0,1" WindowDecorationProperties.ElementRole="TitleBar">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="78,0,0,0">
                 <Image Source="/assets/logo.png" Width="18" Height="18" Stretch="Uniform" Margin="0,0,10,0"/>
                 <TextBlock x:Name="TitleBarText" Text="Americas Launcher" FontSize="12.5" FontWeight="SemiBold"
