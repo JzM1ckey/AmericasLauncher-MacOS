@@ -68,6 +68,7 @@ public partial class MainWindow
 
         UpdateMissingPathsBanner();
         UpdateConsoleState();
+        UpdateUpscalerState();
         UpdateRunnerLegendAndButtons(Selected);
         RefreshVersion();
         EnsureLogTimer();
@@ -81,6 +82,7 @@ public partial class MainWindow
                 _configService.Save(_config);
             }
             UpdateConsoleState();
+            UpdateUpscalerState();
             UpdateRunnerLegendAndButtons(Selected);
             RefreshVersion();
         };
@@ -163,6 +165,34 @@ public partial class MainWindow
         ToolTip.SetTip(ConsoleButton, supported
             ? "Click to cycle between Xbox Series X, Xbox Series S, and OFF for this runner."
             : "This runner has no console selection.");
+    }
+
+    // ---- Upscaler (Mac settings) -------------------------------------------------------------------------------
+    private readonly MacSettings _macSettings = MacSettings.Load();
+
+    private string SelectedUpscaler => Selected is { } p ? _macSettings.UpscalerFor(p, _catalog.Extras(p)) : "off";
+
+    private void UpdateUpscalerState()
+    {
+        var supported = Selected is { } p && _catalog.Extras(p).Upscalers.Count > 0;
+        UpscalerButton.IsEnabled = supported;
+        UpscalerButton.Content = supported ? MacSettings.Label(SelectedUpscaler) : "Upscaler: N/A";
+        ToolTip.SetTip(UpscalerButton, supported
+            ? "Click to cycle the upscaler this runner offers: the game's own, AMD FSR, or Off. MetalFX is not offered by any Mac runner yet."
+            : "This runner has no upscaler choice.");
+    }
+
+    private void Upscaler_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Selected is not { } profile) return;
+        var choices = _catalog.Extras(profile).Upscalers.Append("off").ToList();
+        if (choices.Count < 2) return;
+        var next = choices[(choices.IndexOf(SelectedUpscaler) + 1) % choices.Count];
+        _macSettings.Upscaler[profile.Id] = next;
+        _macSettings.Save();
+        UpdateUpscalerState();
+        if (next == "fsr" && string.IsNullOrWhiteSpace(_macSettings.FidelityFxDir))
+            Log("[!] FSR needs the folder with amd_fidelityfx_upscaler_dx12.dll (Settings > Custom Directories).");
     }
 
     private void Console_Click(object? sender, RoutedEventArgs e)

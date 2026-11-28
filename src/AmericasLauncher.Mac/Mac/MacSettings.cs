@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using System.Text.Json;
+using AmericasLauncher.Models;
+
+namespace AmericasLauncher.Mac;
+
+/// <summary>
+/// Settings only the Mac build has, kept in mac-settings.json next to the shared config.json (the shared
+/// AppConfig is not changed): the upscaler per runner and the AMD FidelityFX (FSR) folder.
+/// </summary>
+public sealed class MacSettings
+{
+    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+
+    /// <summary>Runner id -> "game", "fsr" or "off".</summary>
+    public Dictionary<string, string> Upscaler { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The folder with amd_fidelityfx_upscaler_dx12.dll, or "" when not set.</summary>
+    public string FidelityFxDir { get; set; } = "";
+
+    /// <summary>Never throws: a missing or unreadable file gives the defaults.</summary>
+    public static MacSettings Load()
+    {
+        try
+        {
+            if (File.Exists(MacPaths.SettingsFile))
+            {
+                var s = JsonSerializer.Deserialize<MacSettings>(File.ReadAllText(MacPaths.SettingsFile)) ?? new();
+                s.Upscaler = new Dictionary<string, string>(s.Upscaler ?? new(), StringComparer.OrdinalIgnoreCase);
+                s.FidelityFxDir ??= "";
+                return s;
+            }
+        }
+        catch (Exception) { /* unreadable: defaults */ }
+        return new MacSettings();
+    }
+
+    public void Save()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(MacPaths.SettingsFile)!);
+        File.WriteAllText(MacPaths.SettingsFile, JsonSerializer.Serialize(this, Options));
+    }
+
+    /// <summary>The runner's upscaler: the saved choice if the runner supports it, else its first supported one,
+    /// else "off".</summary>
+    public string UpscalerFor(RunnerProfile p, MacRunnerExtras extras)
+    {
+        if (Upscaler.TryGetValue(p.Id, out var saved) && (saved == "off" || extras.Upscalers.Contains(saved)))
+            return extras.Upscalers.Count == 0 ? "off" : saved;
+        return extras.Upscalers.Count > 0 ? extras.Upscalers[0] : "off";
+    }
+
+    public static string Label(string upscaler) => upscaler switch
+    {
+        "game" => "Upscaler: Game",
+        "fsr" => "Upscaler: FSR",
+        _ => "Upscaler: Off"
+    };
+}

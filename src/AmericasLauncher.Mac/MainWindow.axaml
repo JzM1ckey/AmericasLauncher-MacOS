@@ -173,6 +173,9 @@
                                     <Button x:Name="ConsoleButton" Classes="patriot-blue-button" Content="Xbox Series X"
                                             Height="30" FontSize="11" Padding="6,0" Margin="0,0,0,6"
                                             HorizontalAlignment="Stretch" Click="Console_Click"/>
+                                    <Button x:Name="UpscalerButton" Classes="patriot-blue-button" Content="Upscaler: Game"
+                                            Height="30" FontSize="11" Padding="6,0" Margin="0,0,0,6"
+                                            HorizontalAlignment="Stretch" Click="Upscaler_Click"/>
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -651,6 +654,17 @@
                                                     Padding="10,4" Margin="0,0,6,0" Click="BrowseCustomCacheDir_Click"/>
                                             <Button Grid.Column="3" Classes="patriot-blue-button secondary-button" Content="Reset"
                                                     Padding="10,4" Click="ResetCustomCacheDir_Click"/>
+                                        </Grid>
+                                        <!-- AMD FidelityFX (FSR) for the "Upscaler: FSR" choice -->
+                                        <Grid Margin="0,8,0,0" ColumnDefinitions="130,*,Auto,Auto">
+                                            <TextBlock Grid.Column="0" Text="FidelityFX (FSR)" FontSize="12" Foreground="#94A3B8" VerticalAlignment="Center"
+                                                       ToolTip.Tip="The folder with amd_fidelityfx_upscaler_dx12.dll (AMD FidelityFX SDK, Kits/FidelityFX/signedbin)"/>
+                                            <TextBox x:Name="FidelityFxDirBox" Grid.Column="1" Classes="modern-text-box" IsReadOnly="True"
+                                                     Height="44" FontSize="12.5" Padding="10,8" Margin="0,0,8,0"/>
+                                            <Button Grid.Column="2" Classes="patriot-blue-button secondary-button" Content="Browse..."
+                                                    Padding="10,4" Margin="0,0,6,0" Click="BrowseFidelityFxDir_Click"/>
+                                            <Button x:Name="ResetFidelityFxDirButton" Grid.Column="3" Classes="patriot-blue-button secondary-button"
+                                                    Content="Reset" Padding="10,4" Click="ResetFidelityFxDir_Click"/>
                                         </Grid>
                                     </StackPanel>
                                 </Border>

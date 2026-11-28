@@ -64,6 +64,7 @@ public partial class MainWindow
         UseRecommendedToggle.Content = _config.UseRecommended ? "Recommended settings: ON" : "Recommended settings: OFF";
         ApplyReviewBeforeBuild();
         UpdateCustomDirBoxes();
+        UpdateFidelityFxDirBox();
         UpdateRecommendedText();
 
         LaunchEnvRows.ItemsSource = _envRows;
@@ -594,6 +595,26 @@ public partial class MainWindow
         RefreshVersion();
     }
 
+    private void UpdateFidelityFxDirBox() =>
+        FidelityFxDirBox.Text = string.IsNullOrWhiteSpace(_macSettings.FidelityFxDir) ? "Not set" : _macSettings.FidelityFxDir;
+
+    internal async Task PickFidelityFxFolderAsync()
+    {
+        if (await PickFolderPath("Select the folder with amd_fidelityfx_upscaler_dx12.dll") is not { } folder) return;
+        _macSettings.FidelityFxDir = folder;
+        _macSettings.Save();
+        UpdateFidelityFxDirBox();
+    }
+
+    private async void BrowseFidelityFxDir_Click(object? sender, RoutedEventArgs e) => await PickFidelityFxFolderAsync();
+
+    private void ResetFidelityFxDir_Click(object? sender, RoutedEventArgs e)
+    {
+        _macSettings.FidelityFxDir = "";
+        _macSettings.Save();
+        UpdateFidelityFxDirBox();
+    }
+
     private async void BrowseCustomCacheDir_Click(object? sender, RoutedEventArgs e)
     {
         if (await PickFolderPath("Select Custom Pipeline / Shader Cache Directory") is not { } folder) return;
@@ -658,6 +679,12 @@ public partial class MainWindow
         RunnerService.CustomRunnersRoot = RunnersRoot("");
         RunnerService.CustomCacheRoot = "";
         _configService.Save(_config);
+
+        // mac-settings.json was in the deleted folder; forget what this window still holds of it.
+        _macSettings.Upscaler.Clear();
+        _macSettings.FidelityFxDir = "";
+        UpdateUpscalerState();
+        UpdateFidelityFxDirBox();
 
         AfterRunnersRootChanged();
     }
