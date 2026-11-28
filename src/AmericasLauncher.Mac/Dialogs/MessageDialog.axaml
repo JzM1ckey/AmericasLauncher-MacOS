@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AmericasLauncher.Dialogs.MessageDialog"
+        Width="460" SizeToContent="Height" MaxHeight="600"
+        CanResize="False" WindowStartupLocation="CenterOwner"
+        Background="#191E29" Foreground="#F8FAFC">
+    <StackPanel Margin="20" Spacing="16">
+        <ScrollViewer MaxHeight="440">
+            <SelectableTextBlock x:Name="MessageText" TextWrapping="Wrap" FontSize="13" />
+        </ScrollViewer>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button x:Name="NoButton" Content="No" IsVisible="False" MinWidth="80" />
+            <Button x:Name="OkButton" Content="OK" MinWidth="80" IsDefault="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

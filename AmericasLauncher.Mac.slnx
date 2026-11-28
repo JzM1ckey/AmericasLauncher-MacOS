@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AmericasLauncher.Mac/AmericasLauncher.Mac.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AmericasLauncher.Mac.Tests/AmericasLauncher.Mac.Tests.csproj" />
+  </Folder>
+</Solution>

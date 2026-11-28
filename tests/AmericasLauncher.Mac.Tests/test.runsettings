@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tests run with HOME in a scratch folder, and CFFIXED_USER_HOME (what macOS uses for ~/Library) in a scratch folder, so the launcher's config, logs and crash.log
+     (under $HOME/Library/Application Support/AmericasLauncher) never touch the real ones. -->
+<RunSettings>
+  <RunConfiguration>
+    <EnvironmentVariables>
+      <HOME>/tmp/americaslauncher-mac-tests-home</HOME>
+      <CFFIXED_USER_HOME>/tmp/americaslauncher-mac-tests-home</CFFIXED_USER_HOME>
+    </EnvironmentVariables>
+  </RunConfiguration>
+</RunSettings>
