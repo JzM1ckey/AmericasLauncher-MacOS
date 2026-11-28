@@ -112,11 +112,15 @@ public partial class MainWindow
 
     // ---- Launcher updates (off on the Mac) --------------------------------------------------------------------
 
-    private void CheckLauncherUpdate_Click(object? sender, RoutedEventArgs e) =>
-        LauncherUpdateStatusText.Text = MacPlatform.NotAvailableMessage;
+    private void CheckLauncherUpdate_Click(object? sender, RoutedEventArgs e)
+    {
+        if (MacPlatform.Block(msg => LauncherUpdateStatusText.Text = msg)) return;
+    }
 
-    private void OpenRelease_Click(object? sender, RoutedEventArgs e) =>
-        LauncherUpdateStatusText.Text = MacPlatform.NotAvailableMessage;
+    private void OpenRelease_Click(object? sender, RoutedEventArgs e)
+    {
+        if (MacPlatform.Block(msg => LauncherUpdateStatusText.Text = msg)) return;
+    }
 
     // ---- Recommended settings ---------------------------------------------------------------------------------
 

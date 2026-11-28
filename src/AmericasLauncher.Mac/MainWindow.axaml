@@ -250,6 +250,18 @@
                         <Border Background="#212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="14,8">
                             <Expander x:Name="ReleaseNotesExpander" IsExpanded="False" Foreground="#F8FAFC"
                                       HorizontalAlignment="Stretch" Classes="release-notes">
+                                <!-- Fluent draws the header and body on grey panels; the WPF card shows through instead. -->
+                                <Expander.Resources>
+                                    <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="Transparent"/>
+                                    <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="Transparent"/>
+                                    <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="Transparent"/>
+                                    <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="Transparent"/>
+                                    <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="Transparent"/>
+                                    <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="Transparent"/>
+                                    <SolidColorBrush x:Key="ExpanderContentBackground" Color="Transparent"/>
+                                    <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="Transparent"/>
+                                    <SolidColorBrush x:Key="ExpanderChevronForeground" Color="#F8FAFC"/>
+                                </Expander.Resources>
                                 <Expander.Header>
                                     <TextBlock Text="Release Notes" FontSize="16" FontWeight="Bold" Foreground="#F8FAFC"/>
                                 </Expander.Header>

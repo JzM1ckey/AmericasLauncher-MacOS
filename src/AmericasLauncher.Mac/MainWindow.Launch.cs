@@ -232,11 +232,20 @@ public partial class MainWindow
 
     // ---- Actions (Windows-only for now) -----------------------------------------------------------------------
 
-    private void UpdateSource_Click(object? sender, RoutedEventArgs e) => Log(MacPlatform.NotAvailableMessage);
+    private void UpdateSource_Click(object? sender, RoutedEventArgs e)
+    {
+        if (MacPlatform.Block(Log)) return;
+    }
 
-    private void Install_Click(object? sender, RoutedEventArgs e) => Log(MacPlatform.NotAvailableMessage);
+    private void Install_Click(object? sender, RoutedEventArgs e)
+    {
+        if (MacPlatform.Block(Log)) return;
+    }
 
-    private void Launch_Click(object? sender, RoutedEventArgs e) => Log(MacPlatform.NotAvailableMessage);
+    private void Launch_Click(object? sender, RoutedEventArgs e)
+    {
+        if (MacPlatform.Block(Log)) return;
+    }
 
     /// <summary>A card's gear: opens Settings at that runner's launch options (or at Custom Runners).</summary>
     private void OpenRunnerSettings_Click(object? sender, RoutedEventArgs e)
