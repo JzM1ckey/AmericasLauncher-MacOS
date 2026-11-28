@@ -21,7 +21,8 @@ interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple 
 | 1 | The full interface on macOS: Home, Launch, Port Status, Runners, Settings | ✅ Done |
 | 2 | Installing, updating, starting and stopping Mac runners (VIctory-macOS) through their own scripts | ✅ Done |
 | 2 | Port Status for Mac runners | ✅ Done |
-| 3 | More Mac runners (ScarlettMac, XCL Mac), a `.app` you can download | 🚧 Planned |
+| 3 | A `.app` you can download ([Releases](https://github.com/JzM1ckey/AmericasLauncher-MacOS/releases)) | ✅ Preview |
+| 4 | More Mac runners (ScarlettMac, XCL Mac), notarized app | 🚧 Planned |
 
 What works on the Mac:
 
@@ -67,10 +68,23 @@ up, the `.dmg` is no longer needed. Apple does not allow it to be shared, so it 
 
 Runners are third-party projects built from source on your Mac. Review a runner's code before you run it.
 
+## Download
+
+Get the latest **`AmericasLauncher-macOS-<version>-arm64.zip`** from
+[Releases](https://github.com/JzM1ckey/AmericasLauncher-MacOS/releases), open it and drag **Americas Launcher**
+into **Applications**. .NET is included.
+
+The app is not notarized by Apple, so the first time **right-click it → Open → Open**. If macOS says the app
+"is damaged", run this once in Terminal and open it again:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Americas Launcher.app"
+```
+
 ## Requirements
 
 - An Apple Silicon Mac (M1 or newer). Intel Macs are not supported.
-- [.NET 10 SDK](https://dotnet.microsoft.com/download) to build and run the launcher from source.
+- [.NET 10 SDK](https://dotnet.microsoft.com/download) only to build and run the launcher from source (the download includes .NET).
 
 ## Build and run
 
