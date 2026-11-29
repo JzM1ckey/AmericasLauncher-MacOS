@@ -35,6 +35,9 @@ public class MacMemoryTests
             Assert.Equal("16gb", Value(p, "VICTORY_SET"));
             Assert.Equal("1", Value(p, "VICTORY_HALVES_FIRST_MEET"));
             Assert.Equal("activate,shadow", Value(p, "VICTORY_RAY_SKIP"));
+            // Its slot index costs hundreds of ms a frame where one resource fills thousands of slots: on a 16 GB
+            // M1 Pro a frame at ~2,600 draws took 2,620 ms with it and 1,748 ms without (VIctory-macOS 8e1c08e).
+            Assert.DoesNotContain(p.Env, e => e.Name == "VICTORY_EVICT_INDEX");
         }
     }
 

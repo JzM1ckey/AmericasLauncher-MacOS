@@ -161,11 +161,6 @@
             "name": "VICTORY_RAY_SKIP",
             "value": "activate,shadow",
             "desc": "Leaves out ray passes Macs cannot build anyway: a 32 GB M1 Max went from 731 to 607 ms a frame."
-          },
-          {
-            "name": "VICTORY_EVICT_INDEX",
-            "value": "1",
-            "desc": "Makes giving up unused textures cheaper, about 9-14 ms a frame in the world."
           }
         ]
       },
@@ -226,11 +221,6 @@
             "name": "VICTORY_RAY_SKIP",
             "value": "activate,shadow",
             "desc": "Leaves out ray passes Macs cannot build anyway: a 32 GB M1 Max went from 731 to 607 ms a frame."
-          },
-          {
-            "name": "VICTORY_EVICT_INDEX",
-            "value": "1",
-            "desc": "Makes giving up unused textures cheaper, about 9-14 ms a frame in the world."
           },
           {
             "name": "VICTORY_RAM_LOW",
