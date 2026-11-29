@@ -31,12 +31,13 @@ public class HomeAndPortStatusTests
     {
         var w = Open();
         w.ShowPage("HomeView");
-        var expected = typeof(MainWindow).Assembly.GetManifestResourceNames().Count(n => n.StartsWith("relnotes/"));
-        Assert.Equal(20, expected);
+        var versions = typeof(MainWindow).Assembly.GetManifestResourceNames()
+            .Where(n => n.StartsWith("relnotes/")).Select(n => Version.Parse(n["relnotes/v".Length..^".md".Length])).ToList();
+        Assert.True(versions.Count >= 21);   // the original's notes, one more with each of its releases
         var titles = w.FindControl<StackPanel>("ReleaseNotesPanel")!.Children
             .OfType<TextBlock>().Where(t => t.Classes.Contains("release-title")).Select(t => t.Text).ToList();
-        Assert.Equal(expected, titles.Count);
-        Assert.Equal("v1.9.3", titles[0]);
+        Assert.Equal(versions.Count, titles.Count);
+        Assert.Equal("v" + versions.Max(), titles[0]);
         Assert.Equal("v1.5.3", titles[^1]);
         w.Close();
     }

@@ -26,6 +26,8 @@
 
   <ItemGroup>
     <Compile Include="..\AmericasLauncher\Services\**\*.cs" LinkBase="Shared\Services" />
+    <!-- WPF colours; the Mac build has its own TerminalText (Mac/TerminalText.cs) with what ProcessRunner needs. -->
+    <Compile Remove="..\AmericasLauncher\Services\TerminalText.cs" />
     <Compile Include="..\AmericasLauncher\Models\**\*.cs" LinkBase="Shared\Models" />
     <!-- The Mac runner list replaces the Windows one (runners.json). -->
     <Content Include="Data\runners.mac.json">
