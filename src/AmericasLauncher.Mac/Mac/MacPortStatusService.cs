@@ -32,7 +32,15 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
         return reader.ReadToEnd();
     }
 
-    private sealed record Runner(string Name, string Repo, double Score, string Reached, string Story, string Render, double Fps, string Stability);
+    /// <summary>One Mac runner's progress, as data/mac-status.json gives it.</summary>
+    public sealed record RunnerStatus(string Name, string Repo, double Score, string Reached, string Story, string Render, double Fps, string Stability)
+    {
+        public string ScoreLabel => $"{Score:0}%";
+        public string FpsLabel => Fps > 0 ? $"{Fps:0.#} FPS" : "-";
+    }
+
+    /// <summary>Every runner from the last <see cref="FetchAsync"/>, best score first.</summary>
+    public IReadOnlyList<RunnerStatus> Runners { get; private set; } = [];
 
     public async Task<PortStatusReport> FetchAsync(CancellationToken ct = default)
     {
@@ -53,13 +61,14 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
         var root = doc.RootElement;
         var updated = Str(root, "updated");
 
-        var runners = new List<Runner>();
+        var runners = new List<RunnerStatus>();
         if (root.TryGetProperty("runners", out var list) && list.ValueKind == JsonValueKind.Array)
             foreach (var r in list.EnumerateArray())
-                runners.Add(new Runner(Str(r, "name"), Str(r, "repo"), Num(r, "score"), Str(r, "reached"),
+                runners.Add(new RunnerStatus(Str(r, "name"), Str(r, "repo"), Num(r, "score"), Str(r, "reached"),
                     Str(r, "story"), Str(r, "render"), Num(r, "fps"), Str(r, "stability")));
         runners.Sort((a, b) => b.Score.CompareTo(a.Score));
-        var leader = runners.FirstOrDefault() ?? new Runner("-", "-", 0, "-", "-", "-", 0, "-");
+        Runners = runners;
+        var leader = runners.FirstOrDefault() ?? new RunnerStatus("-", "-", 0, "-", "-", "-", 0, "-");
         var top3 = runners.Count > 0 ? Math.Round(runners.Take(3).Average(r => r.Score), 1) : 0;
 
         // Same scale and labels as the Windows Port Status.
@@ -100,7 +109,7 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
             Changes: changes);
     }
 
-    private async Task<PortChangeItem?> LatestCommitAsync(Runner r, CancellationToken ct)
+    private async Task<PortChangeItem?> LatestCommitAsync(RunnerStatus r, CancellationToken ct)
     {
         try
         {

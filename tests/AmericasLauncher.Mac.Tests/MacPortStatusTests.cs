@@ -50,6 +50,16 @@ public class MacPortStatusTests
     }
 
     [Fact]
+    public async Task Every_Runner_Is_Listed_Best_First()
+    {
+        var service = Service(new() { [Raw] = Status });
+        await service.FetchAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(["Leader", "Middle", "Slow One"], service.Runners.Select(r => r.Name));
+        var middle = service.Runners[1];
+        Assert.Equal(("c/mid", 32.0, "Main menu", 30.0, "Runs"), (middle.Repo, middle.Score, middle.Reached, middle.Fps, middle.Stability));
+    }
+
+    [Fact]
     public async Task Offline_Uses_Built_In_Data()
     {
         var report = await Service(new()).FetchAsync(TestContext.Current.CancellationToken);
@@ -110,6 +120,9 @@ public class MacPortStatusTests
         Assert.Equal("VIctory-macOS", w.FindControl<TextBlock>("PortLeaderNameText")!.Text);
         Assert.Equal("Data: Mac runner status (this repository) and GitHub", w.FindControl<TextBlock>("PortSourceText")!.Text);
         Assert.EndsWith("(built-in data)", w.FindControl<TextBlock>("PortUpdatedText")!.Text);   // tests are offline
+        var runners = w.FindControl<ItemsControl>("PortRunnersList")!.ItemsSource!.Cast<MacPortStatusService.RunnerStatus>().ToList();
+        Assert.Equal("VIctory-macOS", runners[0].Name);
+        Assert.Contains(runners, r => r.Name == "Native VIctory for macOS");
         w.Close();
     }
 }

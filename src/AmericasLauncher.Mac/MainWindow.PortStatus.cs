@@ -31,6 +31,7 @@ public partial class MainWindow
             PortPerfText.Text = $"{report.Fps:0.#} FPS";
             PortStabilityText.Text = report.StabilityLabel;
             PortChangesList.ItemsSource = report.Changes;
+            PortRunnersList.ItemsSource = _portStatus.Runners;
         }
         catch (Exception ex)
         {
