@@ -43,10 +43,16 @@ public sealed class FakeRunner
             chmod +x target/wine-cx/bin/wineserver
             echo "fake setup done"
             """);
+        Write(Path.Combine(fake.Repo, "tools", "macos", "bench", "stand-still.json"), "{\"from\":0,\"to\":1000000}\n");
         Write(Path.Combine(fake.Repo, "tools", "macos", "victory.sh"), $$"""
             #!/bin/zsh
             { echo "ARGS: $*"; env | sort; } > "{{fake.Control}}/last-launch.txt"
             echo "fake game started"
+            if [[ -n "$VICTORY_BENCH_OUT" ]]; then
+              frames=180; [[ -f "{{fake.Control}}/bench-frames" ]] && frames=$(cat "{{fake.Control}}/bench-frames")
+              print '{"world_frames": '$frames', "warmup_frames": 150, "frame_ms": {"avg": 1520.0, "median": 1480.5, "p95": 2100.0, "p99": 2600.0, "low_5pct_fps": 0.5, "low_1pct_fps": 0.41}, "draws": {"avg": 4321.5, "min": 3900, "max": 5100}, "zero_draw_world_frames": 0, "black_frames": 0, "device_removed": false, "vram_used_peak_mb": 3500.0, "vram_budget_mb": 4096.0, "ram_private_commit_peak_mb": 9000.0, "ram_working_set_peak_mb": 9830.4, "input_script_sha256": null}' > "$VICTORY_BENCH_OUT"
+              exit 0
+            fi
             while IFS= read -r -t 30 line; do echo "game got: $line"; done
             """);
         Git(fake.Repo, "init -q -b main");
@@ -84,6 +90,7 @@ public sealed class FakeRunner
 
     private static void Write(string path, string text)
     {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, text.Replace("\r", "") + "\n");
         File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }

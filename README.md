@@ -39,6 +39,11 @@ What works on the Mac:
   24 GB or more an 8 GB cap, both with the runner's speed switches. While the game runs, the status shows its frame
   rate, the shaders still compiling and the Mac's free memory and swap, turning amber and then red before the
   game would slow to a crawl. Stop also shuts down the runner's Wine.
+- **Benchmark** (VIctory runners): the runner's own benchmark mode in one click. The game passes its menus by
+  itself, the character stands still, 120 world frames are measured after 60 warm-up frames, and the launcher
+  shows the median frame time, p95, 1% low, draws and peak memory. Each result is saved with the settings it was
+  made with in `~/Library/Application Support/AmericasLauncher/bench`, ready to compare or send to the runner's
+  developers. A 16 GB M1 Pro measured 1.6 s a frame (0.62 fps) at about 1,800 draws.
 - **Game controllers:** Xbox pads work as they are. DualSense and DualShock 4 pads are set up to reach the game as
   Xbox pads (Wine's `DisableHidraw`), which the launcher does in the runner's Wine prefix before a launch.
 - **Upscaler** per runner in Runner Settings: the game's own, AMD FSR (pick the folder with

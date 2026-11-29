@@ -48,6 +48,20 @@ public static partial class MacMemory
         return (text, level);
     }
 
+    /// <summary>A text sysctl such as hw.model ("MacBookPro18,3"), or "" where there is none.</summary>
+    public static string SysctlString(string name)
+    {
+        try
+        {
+            nint size = 0;
+            if (sysctlbyname(name, null, ref size, 0, 0) != 0 || size <= 0) return "";
+            var buffer = new byte[size];
+            if (sysctlbyname(name, buffer, ref size, 0, 0) != 0) return "";
+            return System.Text.Encoding.UTF8.GetString(buffer, 0, (int)size).TrimEnd('\0');
+        }
+        catch { return ""; }
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     private struct XswUsage
     {
@@ -58,6 +72,9 @@ public static partial class MacMemory
 
     [LibraryImport("libc", StringMarshalling = StringMarshalling.Utf8)]
     private static partial int sysctlbyname(string name, ref int value, ref nint size, nint newValue, nint newSize);
+
+    [LibraryImport("libc", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int sysctlbyname(string name, byte[]? value, ref nint size, nint newValue, nint newSize);
 
     [LibraryImport("libc", StringMarshalling = StringMarshalling.Utf8)]
     private static partial int sysctlbyname(string name, ref XswUsage value, ref nint size, nint newValue, nint newSize);

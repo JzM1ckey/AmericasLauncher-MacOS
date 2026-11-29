@@ -123,6 +123,8 @@ public partial class MainWindow
         InstallButton.IsEnabled = busy || (!isBroken && !missingCustom);   // busy: it is the Cancel button
         InstallButton.Content = busy ? "■  Cancel" : _config.ReviewBeforeBuild ? "⚙  Build" : "Install / Update";
         LaunchButton.IsEnabled = !busy && !missingCustom;
+        BenchButton.IsEnabled = !busy && !missingCustom;
+        if (!busy) UpdateBenchButton();   // an install may have just made the runner benchmarkable
         RunnerBox.IsEnabled = !busy;
         Progress.IsIndeterminate = busy;
     }
@@ -140,7 +142,20 @@ public partial class MainWindow
         CurrentOperation = LaunchAsync();
     }
 
-    private async Task LaunchAsync()
+    /// <summary>The report a running benchmark writes, or null when the game runs normally.</summary>
+    private string? _benchReport;
+
+    private void Bench_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_launchCts != null) return;
+        CurrentOperation = LaunchAsync(benchmark: true);
+    }
+
+    /// <summary>Shows the Benchmark button for runners that have VIctory's benchmark mode.</summary>
+    private void UpdateBenchButton() =>
+        BenchButton.IsVisible = Selected is { } p && _catalog.IsInstalled(p) && MacBenchmark.Supported(RunnerService.SourceDir(p));
+
+    private async Task LaunchAsync(bool benchmark = false)
     {
         if (Selected is not { } profile) return;
         FlushLaunchOptionsSave();
@@ -164,6 +179,28 @@ public partial class MainWindow
         }
         if (!await ConfirmLaunchAsync()) return;
 
+        Dictionary<string, string>? benchEnv = null;
+        if (benchmark)
+        {
+            var report = MacBenchmark.NewReportPath(DateTime.Now);
+            benchEnv = MacBenchmark.Env(RunnerService.SourceDir(profile), report);
+            var options = _launchStore.Get(profile.Id);
+            MacBenchmark.SaveSettings(report, new Dictionary<string, string>
+            {
+                ["date"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
+                ["mac"] = $"{MacMemory.SysctlString("hw.model")}, {MacMemory.SysctlString("machdep.cpu.brand_string")}, {MacMemory.PhysicalBytes >> 30} GB",
+                ["macos"] = Environment.OSVersion.VersionString,
+                ["runner"] = $"{profile.Name} {(_config.InstalledVersions.TryGetValue(profile.Id, out var v) ? v : "?")}",
+                ["console"] = SelectedConsoleMode,
+                ["recommended"] = _config.UseRecommended ? GpuKey : "off",
+                ["launch options"] = options == null ? "" : string.Join(' ', options.Env.Select(kv => $"{kv.Key}={kv.Value}")),
+                ["benchmark"] = string.Join(' ', benchEnv.Where(kv => kv.Key != "VICTORY_BENCH_OUT").Select(kv => $"{kv.Key}={kv.Value}"))
+            });
+            _benchReport = report;
+            Log($"Benchmark: the game passes its menus by itself and stands still; {MacBenchmark.WarmupFrames} warm-up and " +
+                $"{MacBenchmark.MeasuredFrames} measured world frames, then it closes. Leave the Mac alone meanwhile.");
+        }
+
         var cts = new CancellationTokenSource();
         _launchCts = cts;
         _memoryWarned = 0;
@@ -181,7 +218,8 @@ public partial class MainWindow
                 status: text => Dispatcher.UIThread.Post(() =>
                 {
                     if (ReferenceEquals(_launchCts, cts)) ShowGameStatus(text);
-                }));
+                }),
+                extraEnv: benchEnv);
 
             if (!ReferenceEquals(_launchCts, cts))   // Stop was clicked while it was starting
             {
@@ -237,6 +275,7 @@ public partial class MainWindow
         var missingCustom = IsMissingCustomUrl(Selected);
         LaunchButton.Content = active ? "■  Stop Game" : "▶  Launch Game";
         LaunchButton.IsEnabled = active || !missingCustom;
+        BenchButton.IsEnabled = !active && !missingCustom;
         UpdateSourceButton.IsEnabled = !active && !isBroken && !missingCustom;
         InstallButton.IsEnabled = !active && !isBroken && !missingCustom;
         RunnerBox.IsEnabled = !active;
@@ -253,6 +292,21 @@ public partial class MainWindow
         cts.Dispose();
         SetLaunchUi(false);
         _ = RefreshVersionAsync();   // the status box showed the game's fps; back to the runner's state
+        if (_benchReport is { } report)
+        {
+            _benchReport = null;
+            try
+            {
+                if (!File.Exists(report))
+                    Log("No benchmark result: the game closed before it started measuring.");
+                else if (MacBenchmark.Read(report) is { Complete: false } part)
+                    Log($"[!] Benchmark incomplete: the game closed after {part.WorldFrames} of {MacBenchmark.MeasuredFrames} measured " +
+                        $"frames (see the log above for a crash). What it measured: {part.Summary} (saved in {report})");
+                else
+                    Log("Benchmark result: " + MacBenchmark.Read(report).Summary + $" (saved in {report})");
+            }
+            catch (Exception ex) { Log("[!] The benchmark report could not be read: " + ex.Message); }
+        }
     }
 
     /// <summary>Stop Game: ends the game and its Wine.</summary>

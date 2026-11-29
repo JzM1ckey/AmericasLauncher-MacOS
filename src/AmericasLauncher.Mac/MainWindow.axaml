@@ -193,6 +193,9 @@
                                     Click="Install_Click"/>
                             <Button x:Name="LaunchButton" Classes="patriot-blue-button patriot-red-button"
                                     Content="▶  Launch Game" Margin="10,0,0,0" Click="Launch_Click"/>
+                            <Button x:Name="BenchButton" Classes="patriot-blue-button" Content="⏱  Benchmark"
+                                    Margin="10,0,0,0" IsVisible="False" Click="Bench_Click"
+                                    ToolTip.Tip="Runs the runner's own benchmark: the game passes its menus by itself, stands still, measures 120 world frames after 60 warm-up frames and closes. About 7 minutes on a 16 GB M1 Pro. Results are saved in Application Support/AmericasLauncher/bench."/>
                         </StackPanel>
 
                         <TextBlock x:Name="VersionText" Grid.Column="1" Margin="18,0,12,0" VerticalAlignment="Center"

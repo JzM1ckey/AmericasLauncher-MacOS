@@ -71,6 +71,7 @@ public partial class MainWindow
         UpdateMissingPathsBanner();
         UpdateConsoleState();
         UpdateUpscalerState();
+        UpdateBenchButton();
         UpdateRunnerLegendAndButtons(Selected);
         _ = RefreshVersionAsync();
         EnsureLogTimer();
@@ -85,6 +86,7 @@ public partial class MainWindow
             }
             UpdateConsoleState();
             UpdateUpscalerState();
+            UpdateBenchButton();
             UpdateRunnerLegendAndButtons(Selected);
             _ = RefreshVersionAsync();
         };

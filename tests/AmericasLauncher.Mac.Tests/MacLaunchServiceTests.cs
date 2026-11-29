@@ -99,6 +99,19 @@ public class MacLaunchServiceTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Extra_Env_Wins_Over_Everything()
+    {
+        var p = await InstalledAsync();
+        var options = new RunnerLaunchOptions { Env = new() { ["VICTORY_SKIP_BINK"] = "0" } };
+        var process = new MacLaunchService(_catalog).Launch(p, _gameFolder, _gameExe, AddLine, null, options, "x", "off", "", true,
+            extraEnv: new Dictionary<string, string> { ["VICTORY_SKIP_BINK"] = "1", ["VICTORY_BENCH_EXIT_FRAMES"] = "180" });
+        _started.Add(process);
+        var launched = await LaunchedWithAsync();
+        Assert.Contains("VICTORY_SKIP_BINK=1", launched);
+        Assert.Contains("VICTORY_BENCH_EXIT_FRAMES=180", launched);
+    }
+
+    [AvaloniaFact]
     public async Task Recommended_Off_Leaves_Preset_Out()
     {
         var p = await InstalledAsync();

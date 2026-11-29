@@ -22,7 +22,7 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
     public Process Launch(
         RunnerProfile p, string gameFolder, string gameExe, Action<string> log, Action? onExited,
         RunnerLaunchOptions? options, string consoleMode, string upscaler, string fidelityFxDir, bool useRecommended,
-        Action<string>? status = null)
+        Action<string>? status = null, IReadOnlyDictionary<string, string>? extraEnv = null)
     {
         if (!catalog.IsInstalled(p)) throw new InvalidOperationException($"{p.Name} is not installed yet.");
         if (!Directory.Exists(gameFolder)) throw new InvalidOperationException("Game folder not found: " + gameFolder);
@@ -71,6 +71,8 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
         env.TryAdd("VICTORY_NO_HANG_WATCHDOG", "1");   // world loads on a Mac outlast the game's own hang watchdog
         env.TryAdd("NO_COLOR", "1");
         if (!string.IsNullOrWhiteSpace(RunnerService.CustomCacheRoot)) env.TryAdd("VICTORY_CACHE_DIR", RunnerService.CustomCacheRoot);
+        if (extraEnv != null)   // a benchmark run's switches, over everything else
+            foreach (var (name, value) in extraEnv) env[name] = value;
 
         if (preset != null)
             log($"Recommended settings: {p.Name} / Apple Silicon, {MacMemory.PhysicalBytes >> 30} GB ({preset.Env.Count} variable(s))");

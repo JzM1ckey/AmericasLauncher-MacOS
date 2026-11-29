@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using AmericasLauncher.Mac;
 using AmericasLauncher.Models;
 using AmericasLauncher.Services;
 
@@ -104,6 +105,40 @@ public class MacRunnerUiTests : IDisposable
         Assert.Contains("Cancelled.", LogText);
         Assert.Equal("Install / Update", Get<Button>("InstallButton").Content);
         Assert.Equal(RunnerHealthState.NotInstalled, Custom.HealthState);
+    }
+
+    [AvaloniaFact]
+    public async Task Benchmark_Runs_And_Shows_Its_Result()
+    {
+        if (Directory.Exists(MacBenchmark.Folder)) Directory.Delete(MacBenchmark.Folder, recursive: true);
+        Assert.False(Get<Button>("BenchButton").IsVisible);   // not installed yet
+        await InstallAsync();
+        Assert.True(Get<Button>("BenchButton").IsVisible);
+
+        Click("BenchButton");
+        await UntilAsync(() => LogText.Contains("Benchmark result:"));
+        Assert.Contains("Benchmark result: 0.68 fps median (1481 ms a frame), p95 2100 ms, 1% low 0.41 fps, 4,322 draws/frame, " +
+                        "peak memory 9.6 GB, 0 black frames (180 frames)", LogText);
+        Assert.DoesNotContain("incomplete", LogText);
+        var launched = File.ReadAllText(_fake.LastLaunch);
+        Assert.Contains("VICTORY_BENCH_EXIT_FRAMES=120", launched);
+        Assert.Contains("VICTORY_KEYS=2-150/1:Enter", launched);
+        Assert.Contains("VICTORY_INPUT_REPLAY=" + Path.Combine(RunnerService.SourceDir(Custom), "tools/macos/bench/stand-still.json"), launched);
+        var settings = Directory.GetFiles(MacBenchmark.Folder, "*.settings.json").Single();
+        Assert.Contains("\"benchmark\": \"VICTORY_BENCH_WARMUP=60", File.ReadAllText(settings));
+        Assert.True(Get<Button>("BenchButton").IsEnabled);
+        Assert.Equal("▶  Launch Game", Get<Button>("LaunchButton").Content);
+    }
+
+    [AvaloniaFact]
+    public async Task A_Benchmark_Cut_Short_Says_So()
+    {
+        await InstallAsync();
+        File.WriteAllText(Path.Combine(_fake.Control, "bench-frames"), "60");
+        Click("BenchButton");
+        await UntilAsync(() => LogText.Contains("Benchmark incomplete"));
+        Assert.Contains("[!] Benchmark incomplete: the game closed after 60 of 120 measured frames", LogText);
+        Assert.DoesNotContain("Benchmark result:", LogText);
     }
 
     [AvaloniaFact]
