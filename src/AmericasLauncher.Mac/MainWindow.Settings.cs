@@ -188,9 +188,12 @@ public partial class MainWindow
         _ => (CustomRunnerUrlBox, CustomRunnerUrlStatusText)
     };
 
-    private void CustomRunnerUrlSave_Click(object? sender, RoutedEventArgs e)
+    private void CustomRunnerUrlSave_Click(object? sender, RoutedEventArgs e) =>
+        SaveCustomUrl((sender as Control)?.Tag as string ?? "custom");
+
+    /// <summary>Saves the URL typed for Custom Runner <paramref name="id"/> (Settings, or the 1-Click-Play pop-up).</summary>
+    private void SaveCustomUrl(string id)
     {
-        var id = (sender as Control)?.Tag as string ?? "custom";
         var (box, status) = CustomUi(id);
         var url = (box.Text ?? "").Trim().TrimEnd('/');
         if (url.EndsWith(".git", StringComparison.OrdinalIgnoreCase))

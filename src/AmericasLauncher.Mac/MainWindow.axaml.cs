@@ -33,10 +33,12 @@ public partial class MainWindow : Window
         _catalog = MacRunnerCatalog.Load();
         _profiles = _catalog.Profiles.ToList();
         _launchProfiles = _profiles;   // every Mac runner gets a card
+        ApplyCustomRunnerNames();
 
         ConfirmLaunchAsync = AskBeforeLaunchAsync;
         InitLaunchPage();
         InitSettingsPage();
+        UpdateOneClickState();
         ShowPendingUpdateNotes();
     }
 
