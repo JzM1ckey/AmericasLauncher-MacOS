@@ -16,11 +16,13 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
     /// Starts the game. Settings are layered, later ones win: the runner's recommended preset, the user's Launch
     /// Options, the console choice (argument), the upscaler, then VICTORY_GAME_DIR (always the game folder).
     /// The game's output goes to logs/game.log (a file never blocks the game) and is passed to <paramref name="log"/>.
-    /// Its standard input stays open: the Launch log's input box writes to it.
+    /// Its standard input stays open: the Launch log's input box writes to it. The runner's statistics lines go to
+    /// <paramref name="status"/> as one short line (see <see cref="MacGameLog"/>) instead of the log.
     /// </summary>
     public Process Launch(
         RunnerProfile p, string gameFolder, string gameExe, Action<string> log, Action? onExited,
-        RunnerLaunchOptions? options, string consoleMode, string upscaler, string fidelityFxDir, bool useRecommended)
+        RunnerLaunchOptions? options, string consoleMode, string upscaler, string fidelityFxDir, bool useRecommended,
+        Action<string>? status = null)
     {
         if (!catalog.IsInstalled(p)) throw new InvalidOperationException($"{p.Name} is not installed yet.");
         if (!Directory.Exists(gameFolder)) throw new InvalidOperationException("Game folder not found: " + gameFolder);
@@ -40,8 +42,9 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
         if (options != null)
         {
             foreach (var (name, value) in options.Env) merged.Env[name] = value;
-            if (!string.IsNullOrWhiteSpace(options.ExtraArgs))
-                merged.ExtraArgs = (merged.ExtraArgs + " " + options.ExtraArgs).Trim();
+            var extra = MoveVariablesOutOfArgs(options.ExtraArgs ?? "", merged.Env, log);
+            if (!string.IsNullOrWhiteSpace(extra))
+                merged.ExtraArgs = (merged.ExtraArgs + " " + extra).Trim();
         }
         var env = LaunchOptionsService.ResolveEnv(merged, sourceDir, gameFolder, gameExe, log);
 
@@ -65,7 +68,8 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
 
         // 5. Where the game is, and the launcher's defaults.
         env["VICTORY_GAME_DIR"] = gameFolder;
-        env.TryAdd("VICTORY_NO_WATCHDOG", "1");
+        env.TryAdd("VICTORY_NO_HANG_WATCHDOG", "1");   // world loads on a Mac outlast the game's own hang watchdog
+        env.TryAdd("NO_COLOR", "1");
         if (!string.IsNullOrWhiteSpace(RunnerService.CustomCacheRoot)) env.TryAdd("VICTORY_CACHE_DIR", RunnerService.CustomCacheRoot);
 
         if (preset != null)
@@ -76,7 +80,11 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
             log($"Your launch options for {p.Name}: {options.Env.Count} environment variable(s)" +
                 (string.IsNullOrWhiteSpace(options.ExtraArgs) ? "" : $", extra arguments: {options.ExtraArgs.Trim()}"));
         if (p.SupportsConsole)
+        {
             log($"Console: {(consoleMode == "off" ? "OFF" : consoleMode == "s" ? "Xbox Series S" : "Xbox Series X")}");
+            if (consoleMode == "s")
+                log("[!] On most Macs the game shows only a black screen on Series S. If it does, choose Series X.");
+        }
         log("> " + string.Join(' ', args.Select(a => a.Contains(' ') ? $"\"{a}\"" : a)));
 
         var gameLog = LaunchService.GameLogPath;
@@ -113,7 +121,7 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
             try { onExited?.Invoke(); } catch { /* the window may be gone */ }
         };
         if (!process.Start()) throw new InvalidOperationException("Failed to start the process.");
-        tail = Task.Run(() => TailAsync(gameLog, log, tailDone.Token));
+        tail = Task.Run(() => TailAsync(gameLog, log, status, tailDone.Token));
         return process;
     }
 
@@ -140,6 +148,27 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
         log("Stopped.");
     }
 
+    /// <summary>
+    /// Takes NAME=value words out of the extra arguments and adds them to <paramref name="env"/> (unless already set
+    /// there): runners read such settings from the environment, and as arguments they stop the runner.
+    /// </summary>
+    internal static string MoveVariablesOutOfArgs(string extraArgs, Dictionary<string, string> env, Action<string> log)
+    {
+        var kept = new List<string>();
+        foreach (var word in SplitArgs(extraArgs))
+        {
+            var eq = word.IndexOf('=');
+            if (eq > 0 && System.Text.RegularExpressions.Regex.IsMatch(word[..eq], "^[A-Za-z_][A-Za-z0-9_]*$"))
+            {
+                env.TryAdd(word[..eq], word[(eq + 1)..]);
+                log($"{word[..eq]} is an environment variable, not an argument: passed as a variable. " +
+                    "Settings > Launch Options > Environment variables is the place for it.");
+            }
+            else kept.Add(word.Contains(' ') ? $"\"{word}\"" : word);
+        }
+        return string.Join(' ', kept);
+    }
+
     /// <summary>Splits an argument string on spaces, keeping "quoted parts" together (quotes removed).</summary>
     internal static List<string> SplitArgs(string text)
     {
@@ -161,8 +190,10 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
     }
 
     /// <summary>Follows the game's log file and passes new lines on; drains what is left when stopped.</summary>
-    private static async Task TailAsync(string path, Action<string> log, CancellationToken stop)
+    private static async Task TailAsync(string path, Action<string> log, Action<string>? status, CancellationToken stop)
     {
+        var reading = new MacGameLog();
+        string? shown = null;
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -170,7 +201,12 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
             while (true)
             {
                 var line = await reader.ReadLineAsync();
-                if (line != null) { log(line); continue; }
+                if (line != null)
+                {
+                    if (reading.Read(line) is { } kept) log(kept);
+                    if (reading.Status != shown && reading.Status is { } now) { shown = now; status?.Invoke(now); }
+                    continue;
+                }
                 if (stop.IsCancellationRequested) break;
                 try { await Task.Delay(100, stop); } catch (OperationCanceledException) { }
             }

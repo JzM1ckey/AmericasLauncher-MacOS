@@ -30,6 +30,7 @@ public class MacRunnerCatalogTests
         var victory = MacRunnerCatalog.Load().Profiles.Single(p => p.Id == "victory-macos");
         var preset = victory.PresetFor("apple")!;
         Assert.Contains(preset.Env, e => e.Name == "VICTORY_SET" && e.Value == "16gb");
+        Assert.Contains(preset.Env, e => e.Name == "VICTORY_GPU_BUDGET_MB" && e.Value == "6000");
     }
 
     [AvaloniaFact]

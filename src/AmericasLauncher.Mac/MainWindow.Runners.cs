@@ -176,7 +176,11 @@ public partial class MainWindow
                 consoleMode: SelectedConsoleMode,
                 upscaler: SelectedUpscaler,
                 fidelityFxDir: _macSettings.FidelityFxDir,
-                useRecommended: _config.UseRecommended);
+                useRecommended: _config.UseRecommended,
+                status: text => Dispatcher.UIThread.Post(() =>
+                {
+                    if (ReferenceEquals(_launchCts, cts)) SetStatus(text, Brushes.LimeGreen);
+                }));
 
             if (!ReferenceEquals(_launchCts, cts))   // Stop was clicked while it was starting
             {
@@ -226,6 +230,7 @@ public partial class MainWindow
         _sendLogInput = null;
         cts.Dispose();
         SetLaunchUi(false);
+        _ = RefreshVersionAsync();   // the status box showed the game's fps; back to the runner's state
     }
 
     /// <summary>Stop Game: ends the game and its Wine.</summary>

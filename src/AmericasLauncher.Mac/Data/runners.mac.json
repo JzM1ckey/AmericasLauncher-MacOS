@@ -102,12 +102,17 @@
     "notes": "Best with Apple Silicon",
     "recommended": {
       "apple": {
-        "summary": "Macs with 32 GB or less: smaller memory set (the runner's own advice).",
+        "summary": "Macs with 32 GB or less: smaller memory set (the runner's own advice) and a 6 GB cap on textures.",
         "env": [
           {
             "name": "VICTORY_SET",
             "value": "16gb",
             "desc": "Fits the game into 16-32 GB of memory."
+          },
+          {
+            "name": "VICTORY_GPU_BUDGET_MB",
+            "value": "6000",
+            "desc": "Keeps the game's textures under 6 GB so a 16 GB Mac does not run out of memory in the world. With 32 GB, 8192 is enough."
           }
         ]
       }

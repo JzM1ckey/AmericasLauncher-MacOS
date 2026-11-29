@@ -51,7 +51,7 @@
                                RenderOptions.BitmapInterpolationMode="HighQuality"/>
                         <TextBlock Text="AMERICAS LAUNCHER" Margin="0,12,0,2" FontSize="14" FontWeight="Bold"
                                    Foreground="#F8FAFC" HorizontalAlignment="Center"/>
-                        <HyperlinkButton NavigateUri="https://github.com/isaac-btw/AmericasLauncher"
+                        <HyperlinkButton NavigateUri="https://github.com/JzM1ckey/AmericasLauncher-MacOS"
                                          HorizontalAlignment="Center" Padding="0" Foreground="#60A5FA">
                             <TextBlock Text="Github Page" FontSize="11.5" TextDecorations="Underline"/>
                         </HyperlinkButton>
@@ -101,7 +101,7 @@
                     </StackPanel>
 
                     <StackPanel Grid.Row="4" HorizontalAlignment="Center">
-                        <HyperlinkButton NavigateUri="https://github.com/isaac-btw/AmericasLauncher/discussions"
+                        <HyperlinkButton NavigateUri="https://github.com/JzM1ckey/AmericasLauncher-MacOS/issues"
                                          HorizontalAlignment="Center" Padding="0" Margin="0,0,0,6"
                                          Foreground="#60A5FA">
                             <TextBlock FontSize="11" TextAlignment="Center" Text="Questions &amp; Requests?&#10;Click here"/>

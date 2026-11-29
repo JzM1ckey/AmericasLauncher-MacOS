@@ -69,7 +69,8 @@ public class MacLaunchServiceTests : IDisposable
         var launched = await LaunchedWithAsync();
         Assert.Contains($"ARGS: run --execute {_gameExe} --console series-s", launched);
         Assert.Contains($"VICTORY_GAME_DIR={_gameFolder}", launched);
-        Assert.Contains("VICTORY_NO_WATCHDOG=1", launched);
+        Assert.Contains("VICTORY_NO_HANG_WATCHDOG=1", launched);
+        Assert.Contains("On most Macs the game shows only a black screen on Series S", Log);
     }
 
     [AvaloniaFact]
@@ -84,6 +85,19 @@ public class MacLaunchServiceTests : IDisposable
         Assert.Contains("VICTORY_SET=32gb", launched);
         Assert.Contains("VICTORY_UPSCALER=7", launched);
         Assert.Contains("VICTORY_FIDELITYFX_DIR=/Users/me/fsr", launched);
+    }
+
+    [AvaloniaFact]
+    public async Task Variables_Typed_As_Arguments_Become_Variables()
+    {
+        var p = await InstalledAsync();
+        var options = new RunnerLaunchOptions { ExtraArgs = "VICTORY_GPU_BUDGET_MB=6000 --flag=1 \"two words\"" };
+        Launch(p, options);
+        var launched = await LaunchedWithAsync();
+        Assert.Contains("VICTORY_GPU_BUDGET_MB=6000", launched);
+        Assert.Contains($"ARGS: run --execute {_gameExe} --flag=1 two words --console series-x", launched);
+        Assert.Contains("VICTORY_GPU_BUDGET_MB is an environment variable, not an argument", Log);
+        Assert.DoesNotContain("On most Macs the game shows only a black screen", Log);
     }
 
     [AvaloniaFact]
