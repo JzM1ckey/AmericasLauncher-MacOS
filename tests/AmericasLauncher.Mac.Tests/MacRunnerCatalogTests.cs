@@ -31,6 +31,10 @@ public class MacRunnerCatalogTests
         var preset = victory.PresetFor("apple")!;
         Assert.Contains(preset.Env, e => e.Name == "VICTORY_SET" && e.Value == "16gb");
         Assert.Contains(preset.Env, e => e.Name == "VICTORY_GPU_BUDGET_MB" && e.Value == "6000");
+        foreach (var name in new[] { "WINEMSYNC", "VICTORY_ASYNC_SUBMIT", "VICTORY_AMBIENT", "VICTORY_QUICK_SYNC", "VICTORY_DISJOINT_SPANS", "VICTORY_CENSUS_FAST" })
+            Assert.Contains(preset.Env, e => e.Name == name && e.Value == "1");
+        Assert.Contains(preset.Env, e => e.Name == "VICTORY_STEP_OVER" && e.Value == "pool");
+        Assert.Equal("s", MacRunnerCatalog.Load().Extras(victory).Console);
     }
 
     [AvaloniaFact]

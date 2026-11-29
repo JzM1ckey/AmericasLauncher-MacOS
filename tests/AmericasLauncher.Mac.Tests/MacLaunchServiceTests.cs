@@ -70,7 +70,6 @@ public class MacLaunchServiceTests : IDisposable
         Assert.Contains($"ARGS: run --execute {_gameExe} --console series-s", launched);
         Assert.Contains($"VICTORY_GAME_DIR={_gameFolder}", launched);
         Assert.Contains("VICTORY_NO_HANG_WATCHDOG=1", launched);
-        Assert.Contains("On most Macs the game shows only a black screen on Series S", Log);
     }
 
     [AvaloniaFact]
@@ -97,7 +96,6 @@ public class MacLaunchServiceTests : IDisposable
         Assert.Contains("VICTORY_GPU_BUDGET_MB=6000", launched);
         Assert.Contains($"ARGS: run --execute {_gameExe} --flag=1 two words --console series-x", launched);
         Assert.Contains("VICTORY_GPU_BUDGET_MB is an environment variable, not an argument", Log);
-        Assert.DoesNotContain("On most Macs the game shows only a black screen", Log);
     }
 
     [AvaloniaFact]

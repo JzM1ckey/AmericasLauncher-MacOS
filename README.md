@@ -32,9 +32,11 @@ What works on the Mac:
   Xcode command line tools, Homebrew, Apple's Game Porting Toolkit `.dmg` in Downloads, 15 GB free) and tells you
   exactly what to install. Then it downloads the runner with git and runs its own setup, with the output in the
   launcher's log. The first setup builds Wine and takes about an hour; it can be cancelled and resumed.
-- **Launch / Stop Game:** starts the runner with your game folder and executable, Xbox Series X or S, the
-  runner's recommended settings for Apple Silicon (for example `VICTORY_SET=16gb` for Macs with 32 GB or less)
-  and your own Launch Options. Stop also shuts down the runner's Wine.
+- **Launch / Stop Game:** starts the runner with your game folder and executable, Xbox Series S (the default,
+  which uses less memory) or X, the runner's recommended settings for Apple Silicon and your own Launch Options.
+  For VIctory-macOS the recommended settings are its 16 GB memory set, a 6 GB cap on textures and the speed
+  switches of its M1 Max set; on a 16 GB M1 Pro they reach the game world at about 0.7 fps. While the game runs,
+  the status shows its frame rate and the shaders still compiling. Stop also shuts down the runner's Wine.
 - **Upscaler** per runner in Runner Settings: the game's own, AMD FSR (pick the folder with
   `amd_fidelityfx_upscaler_dx12.dll` in Settings), or Off. MetalFX is not offered yet: no Mac runner supports it.
 - **Port Status:** progress of the Apple Silicon runners from [`data/mac-status.json`](data/mac-status.json)
@@ -53,12 +55,13 @@ AMD / Nvidia graphics card choice, `winget`, Visual Studio Build Tools and the D
 
 ## Mac runners
 
-Runners for Apple Silicon are separate community projects. They run the console build through CrossOver Wine,
+Runners for Apple Silicon are separate community projects. Most run the console build through CrossOver Wine,
 Rosetta 2 and Apple's D3DMetal (Game Porting Toolkit). All of them are **experimental and not playable yet**.
 
 | Runner | Based on | In the launcher | Repository |
 |---|---|---|---|
 | VIctory-macOS | VIctory | ✅ Install, update, launch | [pragyaangaur/VIctory-macOS](https://github.com/pragyaangaur/VIctory-macOS) |
+| Native VIctory for macOS | VIctory, without Wine | Port Status only (public code frozen since 28 November) | [LakshanSivakumar/Native-Victory-macOS](https://github.com/LakshanSivakumar/Native-Victory-macOS) |
 | ScarlettMac | XCL | Planned (needs a hand-made CrossOver bottle) | [paveledits/ScarlettMac](https://github.com/paveledits/ScarlettMac) |
 | XCL Mac | XCL | Planned | [utkarshxdev/xcl-mac](https://github.com/utkarshxdev/xcl-mac) |
 

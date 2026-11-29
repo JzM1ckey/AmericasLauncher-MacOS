@@ -80,11 +80,7 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
             log($"Your launch options for {p.Name}: {options.Env.Count} environment variable(s)" +
                 (string.IsNullOrWhiteSpace(options.ExtraArgs) ? "" : $", extra arguments: {options.ExtraArgs.Trim()}"));
         if (p.SupportsConsole)
-        {
             log($"Console: {(consoleMode == "off" ? "OFF" : consoleMode == "s" ? "Xbox Series S" : "Xbox Series X")}");
-            if (consoleMode == "s")
-                log("[!] On most Macs the game shows only a black screen on Series S. If it does, choose Series X.");
-        }
         log("> " + string.Join(' ', args.Select(a => a.Contains(' ') ? $"\"{a}\"" : a)));
 
         var gameLog = LaunchService.GameLogPath;

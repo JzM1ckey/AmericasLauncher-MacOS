@@ -150,7 +150,7 @@ public partial class MainWindow
                 return m;
             if (_config.SeriesS.TryGetValue(Selected.Id, out var s) && s)
                 return "s";
-            return "x";
+            return _catalog.Extras(Selected).Console;
         }
     }
 

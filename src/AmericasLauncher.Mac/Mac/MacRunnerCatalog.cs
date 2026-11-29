@@ -6,12 +6,14 @@ using AmericasLauncher.Services;
 namespace AmericasLauncher.Mac;
 
 /// <summary>What the Mac build needs to know about a runner beyond the shared runner fields
-/// (the "mac" block of runners.mac.json). Paths are relative to the runner's source folder.</summary>
+/// (the "mac" block of runners.mac.json). Paths are relative to the runner's source folder. Console is the
+/// Xbox profile used until the user picks one: "x", "s" or "off".</summary>
 public sealed record MacRunnerExtras(
     string BuiltFile,
     IReadOnlyList<string> Checks,
     IReadOnlyList<string> Upscalers,
-    string WinePrefix)
+    string WinePrefix,
+    string Console = "x")
 {
     public static readonly MacRunnerExtras None = new("", [], [], "");
 }
@@ -43,7 +45,8 @@ public sealed class MacRunnerCatalog
         {
             if (!item.TryGetProperty("id", out var id) || !item.TryGetProperty("mac", out var mac)) continue;
             extras[id.GetString() ?? ""] = new MacRunnerExtras(
-                Str(mac, "builtFile"), List(mac, "checks"), List(mac, "upscalers"), Str(mac, "winePrefix"));
+                Str(mac, "builtFile"), List(mac, "checks"), List(mac, "upscalers"), Str(mac, "winePrefix"),
+                Str(mac, "console") is "s" or "off" ? Str(mac, "console") : "x");
         }
         return new MacRunnerCatalog(profiles, extras);
     }

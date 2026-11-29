@@ -70,20 +70,20 @@ public class LaunchPageTests
     }
 
     [AvaloniaFact]
-    public void Console_Button_Cycles_X_S_Off_And_Saves()
+    public void Console_Button_Starts_On_Series_S_Cycles_And_Saves()
     {
         var w = Open();
         var box = RunnerBox(w);
         box.SelectedItem = w.VisibleRunners.First(p => p.SupportsConsole);
         var button = w.FindControl<Button>("ConsoleButton")!;
-        Assert.Equal("Xbox Series X", button.Content);
-        Click(button);
-        Assert.Equal("Xbox Series S", button.Content);
+        Assert.Equal("Xbox Series S", button.Content);   // the Mac runners' default (runners.mac.json)
         Click(button);
         Assert.Equal("Console: OFF", button.Content);
         Click(button);
         Assert.Equal("Xbox Series X", button.Content);
         Assert.Contains("\"x\"", File.ReadAllText(Paths.ConfigFile));
+        Click(button);
+        Assert.Equal("Xbox Series S", button.Content);
         w.Close();
     }
 

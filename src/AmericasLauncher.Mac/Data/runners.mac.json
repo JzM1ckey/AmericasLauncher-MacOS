@@ -26,7 +26,8 @@
         "game",
         "fsr"
       ],
-      "winePrefix": "target/wineprefix-play"
+      "winePrefix": "target/wineprefix-play",
+      "console": "s"
     }
   },
   {
@@ -56,7 +57,8 @@
         "game",
         "fsr"
       ],
-      "winePrefix": "target/wineprefix-play"
+      "winePrefix": "target/wineprefix-play",
+      "console": "s"
     }
   },
   {
@@ -86,7 +88,8 @@
         "game",
         "fsr"
       ],
-      "winePrefix": "target/wineprefix-play"
+      "winePrefix": "target/wineprefix-play",
+      "console": "s"
     }
   },
   {
@@ -102,7 +105,7 @@
     "notes": "Best with Apple Silicon",
     "recommended": {
       "apple": {
-        "summary": "Macs with 32 GB or less: smaller memory set (the runner's own advice) and a 6 GB cap on textures.",
+        "summary": "Macs with 32 GB or less, Series S: the runner's 16 GB memory set, a 6 GB cap on textures and the speed switches of its m1max set (a 16 GB M1 Pro: about 0.7 fps in the world, fewer artifacts).",
         "env": [
           {
             "name": "VICTORY_SET",
@@ -113,6 +116,41 @@
             "name": "VICTORY_GPU_BUDGET_MB",
             "value": "6000",
             "desc": "Keeps the game's textures under 6 GB so a 16 GB Mac does not run out of memory in the world. With 32 GB, 8192 is enough."
+          },
+          {
+            "name": "WINEMSYNC",
+            "value": "1",
+            "desc": "Wine's sync objects on Mach semaphores: much less wineserver work in the world."
+          },
+          {
+            "name": "VICTORY_ASYNC_SUBMIT",
+            "value": "1",
+            "desc": "The game's GPU work is submitted on its own thread, overlapping the game's CPU time."
+          },
+          {
+            "name": "VICTORY_STEP_OVER",
+            "value": "pool",
+            "desc": "Steps over a trap in the game's instance lists that is hit in the world."
+          },
+          {
+            "name": "VICTORY_AMBIENT",
+            "value": "1",
+            "desc": "An ambient light in place of the ray-traced indirect light Macs cannot build: fewer artifacts, faster."
+          },
+          {
+            "name": "VICTORY_QUICK_SYNC",
+            "value": "1",
+            "desc": "Quicker heap sync each frame."
+          },
+          {
+            "name": "VICTORY_DISJOINT_SPANS",
+            "value": "1",
+            "desc": "Faster tracking of the memory ranges the game writes."
+          },
+          {
+            "name": "VICTORY_CENSUS_FAST",
+            "value": "1",
+            "desc": "Caches the GPU views the game writes through."
           }
         ]
       }
@@ -132,7 +170,8 @@
         "game",
         "fsr"
       ],
-      "winePrefix": "target/wineprefix-play"
+      "winePrefix": "target/wineprefix-play",
+      "console": "s"
     }
   }
 ]
