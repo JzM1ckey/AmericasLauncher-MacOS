@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Navigation;
 using System.Windows.Threading;
+using AmericasLauncher.Controls;
 using AmericasLauncher.Models;
 using AmericasLauncher.Services;
 using Microsoft.Win32;
@@ -40,6 +42,11 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        // 1600x900 by default, but never larger than the usable area of a smaller screen.
+        Width = Math.Min(1600, SystemParameters.WorkArea.Width);
+        Height = Math.Min(900, SystemParameters.WorkArea.Height);
+        BuildNvOtherSettings();
 
         // The version always comes from the assembly (csproj / release tag), never from hard-coded text.
         var version = LauncherUpdateService.CurrentVersionString;
@@ -130,41 +137,33 @@ public partial class MainWindow : Window
 
     private RunnerProfile? Selected => RunnerBox.SelectedItem as RunnerProfile;
 
-    // Safe to call from any thread.
-    // Messages are queued and written to the box in batches on a timer, so a chatty process can never
-    // block on the UI thread, and the box stays small enough to remain fast.
-    private readonly System.Collections.Concurrent.ConcurrentQueue<string> _logQueue = new();
-    private System.Windows.Threading.DispatcherTimer? _logTimer;
-    private const int MaxLogChars = 200_000;
+    // Queue both logs so runner output can be received independently of UI rendering.
+    private readonly ConcurrentQueue<string> _logQueue = new();
+    private readonly ConcurrentQueue<string> _nvidiaLogQueue = new();
+    private DispatcherTimer? _logTimer;
 
-    private void Log(string msg)
-    {
-        _logQueue.Enqueue(msg);
-        if (_logTimer == null) Dispatcher.BeginInvoke(new Action(EnsureLogTimer));
-    }
+    private void Log(string msg) => _logQueue.Enqueue(msg);
 
     private void EnsureLogTimer()
     {
         if (_logTimer != null) return;
-        _logTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
-        _logTimer.Tick += (_, _) => FlushLog();
+        _logTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(50) };
+        _logTimer.Tick += (_, _) =>
+        {
+            FlushLog(_logQueue, LogBox);
+            FlushLog(_nvidiaLogQueue, NvidiaLogBox);
+        };
         _logTimer.Start();
+        Closed += (_, _) => _logTimer!.Stop();
     }
 
-    private void FlushLog()
+    private static void FlushLog(ConcurrentQueue<string> queue, AnsiLogBox log)
     {
-        if (_logQueue.IsEmpty) return;
-        var sb = new System.Text.StringBuilder();
-        var n = 0;
-        while (n < 2000 && _logQueue.TryDequeue(out var line)) { sb.AppendLine(line); n++; }
-        LogBox.AppendText(sb.ToString());
-        if (LogBox.Text.Length > MaxLogChars)
-        {
-            var text = LogBox.Text;
-            var cut = text.IndexOf('\n', text.Length - MaxLogChars / 2);
-            LogBox.Text = cut >= 0 ? text[(cut + 1)..] : text[^(MaxLogChars / 2)..];
-        }
-        LogBox.ScrollToEnd();
+        if (queue.IsEmpty) return;
+        var lines = new List<string>();
+        while (lines.Count < 80 && queue.TryDequeue(out var line))
+            lines.Add(line);
+        log.AppendLines(lines);
     }
 
     private int _refreshCounter;
@@ -511,21 +510,7 @@ public partial class MainWindow : Window
         NvidiaStopButton.IsEnabled = _nvidiaRunning;
     }
 
-    /// <summary>Writes to the Nvidia page's own log (never to the launcher log).</summary>
-    private void NvidiaLog(string msg)
-    {
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            NvidiaLogBox.AppendText(msg + Environment.NewLine);
-            if (NvidiaLogBox.Text.Length > MaxLogChars)
-            {
-                var text = NvidiaLogBox.Text;
-                var cut = text.IndexOf('\n', text.Length - MaxLogChars / 2);
-                NvidiaLogBox.Text = cut >= 0 ? text[(cut + 1)..] : text[^(MaxLogChars / 2)..];
-            }
-            NvidiaLogBox.ScrollToEnd();
-        }));
-    }
+    private void NvidiaLog(string msg) => _nvidiaLogQueue.Enqueue(msg);
 
     private static async Task<string> GetLatestNvidiaTagAsync()
     {
@@ -697,7 +682,7 @@ public partial class MainWindow : Window
 
     /// <summary>The Series S scene sizes and the DLSS mode of each: one choice (1080 = DLAA, 720 = Quality, ...).</summary>
     private static readonly (string Size, string Mode)[] NvSeriesSModes =
-        { ("1080", "dlaa"), ("720", "quality"), ("626", "balanced"), ("540", "performance") };
+        { ("1080", "dlaa"), ("720", "quality"), ("626", "balanced"), ("540", "performance"), ("360", "ultraperformance") };
 
     private bool _nvLoading;
     private bool _nvDirty;
@@ -781,6 +766,7 @@ public partial class MainWindow : Window
             NvFullscreenCheck.IsChecked = Get("VICTORY_FULLSCREEN", "") == "1";
             NvMouseCheck.IsChecked = Get("VICTORY_MOUSE_CAPTURE", "") == "1";
             NvMnkCheck.IsChecked = Get("VICTORY_MNK", "") == "1";
+            LoadNvOther(d);
             NvUpdatePictureRows();
         }
         finally { _nvLoading = false; }
@@ -792,17 +778,137 @@ public partial class MainWindow : Window
     /// <summary>The default mouse and keyboard keys (bindings.ini); the game's F1 > KEY BINDINGS changes them.</summary>
     private void NvKeybinds_Click(object sender, RoutedEventArgs e)
     {
-        MessageBox.Show(
-            "Sensitivity = 0.135\n" +
-            "MoveUp = W\nMoveDown = S\nMoveLeft = A\nMoveRight = D\n" +
-            "RT = Mouse1\nLT = Mouse2\n" +
-            "A = Shift, Enter\nB = R, Backspace\nX = Space\nY = F\n" +
-            "LB = Tab\nRB = Q\nLS = Ctrl\nRS = Mouse3\n" +
-            "Menu = Esc\nView = V\n" +
-            "DpadUp = Up\nDpadDown = Down\nDpadLeft = Left\nDpadRight = Right\n\n" +
-            "Tick \"Mouse and keyboard\" and save. In the game, press F1 > KEY BINDINGS (MOUSE AND KEYBOARD) to change the keys. " +
-            "They are saved in bindings.ini in " + Path.GetDirectoryName(NvSettingsPath()) + ".",
-            "Keybinds (mouse and keyboard)", MessageBoxButton.OK, MessageBoxImage.Information);
+        new KeybindsWindow(Path.GetDirectoryName(NvSettingsPath()) ?? "") { Owner = this }.ShowDialog();
+    }
+
+    // ---- Nvidia - VIctory Based: "Other settings" (the rest of the game's F1 menu) ---------------------------------
+
+    private readonly Dictionary<string, FrameworkElement> _nvOtherControls = new();
+
+    /// <summary>Builds the controls of every F1 menu setting that has no control of its own above.</summary>
+    private void BuildNvOtherSettings()
+    {
+        var gray = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
+        foreach (var group in NvOtherSettings.All.GroupBy(d => d.Group))
+        {
+            NvOtherPanel.Children.Add(new System.Windows.Controls.TextBlock
+            {
+                Text = group.Key,
+                FontSize = 12.5,
+                FontWeight = FontWeights.Bold,
+                Foreground = Brushes.White,
+                Margin = new Thickness(0, 8, 0, 8)
+            });
+            var wrap = new System.Windows.Controls.WrapPanel();
+            foreach (var def in group) wrap.Children.Add(BuildNvOtherRow(def, gray));
+            NvOtherPanel.Children.Add(wrap);
+        }
+    }
+
+    private static bool NvIsSwitch(NvOtherSetting def) =>
+        !def.IsText && def.Values.Length == 2 &&
+        def.Values.Any(v => v.Label == "On") && def.Values.Any(v => v.Label == "Off");
+
+    private FrameworkElement BuildNvOtherRow(NvOtherSetting def, Brush labelBrush)
+    {
+        if (NvIsSwitch(def))
+        {
+            var box = new System.Windows.Controls.CheckBox
+            {
+                Content = def.Label,
+                ToolTip = def.Hint,
+                Width = 270,
+                Margin = new Thickness(0, 0, 24, 10),
+                FontSize = 13
+            };
+            box.Checked += NvSetting_Changed;
+            box.Unchecked += NvSetting_Changed;
+            _nvOtherControls[def.Key] = box;
+            return box;
+        }
+
+        var panel = new System.Windows.Controls.StackPanel { Margin = new Thickness(0, 0, 24, 12), Width = 270 };
+        panel.Children.Add(new System.Windows.Controls.TextBlock
+        {
+            Text = def.Label.ToUpperInvariant(),
+            FontSize = 11.5,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = labelBrush,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 4),
+            ToolTip = def.Hint
+        });
+
+        if (def.IsText)
+        {
+            var text = new System.Windows.Controls.TextBox
+            {
+                Width = 260,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                ToolTip = def.Hint,
+                FontSize = 13
+            };
+            if (TryFindResource("ModernTextBox") is Style textStyle) text.Style = textStyle;
+            text.TextChanged += (_, _) => { if (!_nvLoading && IsLoaded) _nvDirty = true; };
+            _nvOtherControls[def.Key] = text;
+            panel.Children.Add(text);
+            return panel;
+        }
+
+        var combo = new System.Windows.Controls.ComboBox { Width = 260, HorizontalAlignment = HorizontalAlignment.Left, ToolTip = def.Hint };
+        if (TryFindResource("ModernComboBox") is Style comboStyle) combo.Style = comboStyle;
+        foreach (var (value, label) in def.Values)
+            combo.Items.Add(new System.Windows.Controls.ComboBoxItem { Tag = value, Content = label });
+        combo.SelectedIndex = 0;
+        combo.SelectionChanged += NvSetting_Changed;
+        _nvOtherControls[def.Key] = combo;
+        panel.Children.Add(combo);
+        return panel;
+    }
+
+    /// <summary>Shows what the settings file holds for the other settings (the game's own default for what it does not hold).</summary>
+    private void LoadNvOther(Dictionary<string, string> file)
+    {
+        foreach (var def in NvOtherSettings.All)
+        {
+            if (!_nvOtherControls.TryGetValue(def.Key, out var control)) continue;
+            var value = file.TryGetValue(def.Key, out var v) ? v : def.Default;
+            // The game's own reading: water light is on unless "0"; an empty shadow lift is 0.
+            if (def.Key == "VICTORY_WATER_LIGHT" && value != "0") value = "";
+            if (def.Key == "VICTORY_SHADOW_LIFT" && value == "") value = "0";
+
+            switch (control)
+            {
+                case System.Windows.Controls.CheckBox box:
+                    box.IsChecked = value == def.Values.First(x => x.Label == "On").Value;
+                    break;
+                case System.Windows.Controls.TextBox text:
+                    text.Text = value;
+                    break;
+                case System.Windows.Controls.ComboBox combo:
+                    NvSelectTag(combo, value, def.Default);
+                    break;
+            }
+        }
+    }
+
+    /// <summary>The key / value / game-default triples of the other settings, for the settings file.</summary>
+    private IEnumerable<(string Key, string Value, string Default)> NvOtherWanted()
+    {
+        foreach (var def in NvOtherSettings.All)
+        {
+            if (!_nvOtherControls.TryGetValue(def.Key, out var control)) continue;
+            string value = control switch
+            {
+                System.Windows.Controls.CheckBox box =>
+                    def.Values.First(x => x.Label == (box.IsChecked == true ? "On" : "Off")).Value,
+                System.Windows.Controls.TextBox text =>
+                    text.Text.Replace("\r", "").Replace("\n", "").Trim(),
+                System.Windows.Controls.ComboBox combo => NvSelectedTag(combo),
+                _ => def.Default
+            };
+            yield return (def.Key, value, def.Default);
+        }
     }
 
     private void NvUpdatePictureRows()
@@ -878,6 +984,8 @@ public partial class MainWindow : Window
                 wanted.Add(("VICTORY_MENU_S_RES", NvSelectedTag(NvSResBox), NvSizeForMode(dlss)));
             else
                 wanted.Add(("VICTORY_MENU_RES", NvSelectedTag(NvXResBox), "1440"));
+
+            wanted.AddRange(NvOtherWanted());
 
             var path = NvSettingsPath();
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -1075,6 +1183,7 @@ public partial class MainWindow : Window
         if (IsCustomId(profile.Id))
         {
             if (SettingsNavButton.IsChecked != true) SettingsNavButton.IsChecked = true;
+            CustomRunnersExpander.IsExpanded = true;
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => CustomRunnerCard.BringIntoView());
             return;
         }
@@ -1090,6 +1199,7 @@ public partial class MainWindow : Window
 
         if (SettingsNavButton.IsChecked == true) LoadLaunchOptionsEditor();
         else SettingsNavButton.IsChecked = true;   // Nav_Checked loads the editor
+        RunnerSettingsExpander.IsExpanded = true;
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => LaunchOptionsCard.BringIntoView());
     }
 
