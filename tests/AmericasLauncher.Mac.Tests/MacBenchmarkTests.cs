@@ -86,5 +86,5 @@ public class MacBenchmarkTests : IDisposable
     }
 
     [Fact]
-    public void Reads_This_Macs_Model() => Assert.StartsWith("Mac", MacMemory.SysctlString("hw.model"));
+    public void Reads_This_Macs_Model() => Assert.Contains("Mac", MacMemory.SysctlString("hw.model"));   // "MacBookPro18,3", or "VirtualMac2,1" in CI
 }

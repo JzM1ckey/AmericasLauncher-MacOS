@@ -67,6 +67,6 @@ public class MacMemoryTests
         Assert.NotNull(pressure);
         Assert.InRange(pressure.Value.FreePercent, 1, 100);
         Assert.InRange(pressure.Value.SwapGb, 0, 512);
-        Assert.True(MacMemory.PhysicalBytes >= 8 * GB);
+        Assert.True(MacMemory.PhysicalBytes >= GB);   // CI runs in a small virtual Mac
     }
 }
