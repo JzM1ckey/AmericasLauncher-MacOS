@@ -166,6 +166,7 @@ public partial class MainWindow
 
         var cts = new CancellationTokenSource();
         _launchCts = cts;
+        _memoryWarned = 0;
         _launchProfile = profile;
         SetLaunchUi(true);
         try
@@ -179,7 +180,7 @@ public partial class MainWindow
                 useRecommended: _config.UseRecommended,
                 status: text => Dispatcher.UIThread.Post(() =>
                 {
-                    if (ReferenceEquals(_launchCts, cts)) SetStatus(text, Brushes.LimeGreen);
+                    if (ReferenceEquals(_launchCts, cts)) ShowGameStatus(text);
                 }));
 
             if (!ReferenceEquals(_launchCts, cts))   // Stop was clicked while it was starting
@@ -205,6 +206,27 @@ public partial class MainWindow
         {
             if (ReferenceEquals(_launchCts, cts)) Log("ERROR: " + ex.Message);
             EndLaunch(cts);
+        }
+    }
+
+    private int _memoryWarned;
+
+    /// <summary>The game's status line with the Mac's memory: amber when swap grows, red (and once in the log)
+    /// when the game is about to slow to a crawl.</summary>
+    private void ShowGameStatus(string game)
+    {
+        if (MacMemory.Pressure() is not var (free, swap))
+        {
+            SetStatus(game, Brushes.LimeGreen);
+            return;
+        }
+        var (memory, level) = MacMemory.Describe(free, swap);
+        SetStatus($"{game} · {memory}", level switch { 2 => Brushes.OrangeRed, 1 => Brushes.Orange, _ => Brushes.LimeGreen });
+        if (level == 2 && _memoryWarned < 2)
+        {
+            _memoryWarned = 2;
+            Log($"[!] The Mac is nearly out of memory ({memory}): the game will slow to a crawl and the Mac may stall. " +
+                "Save if you can and stop the game. Closing other apps helps.");
         }
     }
 

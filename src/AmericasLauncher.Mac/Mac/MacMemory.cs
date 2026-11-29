@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using System.Runtime.InteropServices;
+using AmericasLauncher.Models;
+
+namespace AmericasLauncher.Mac;
+
+/// <summary>
+/// The Mac's memory: which recommended settings fit it, and how full it is while a game runs
+/// (the same numbers as macOS's memory_pressure and swap usage).
+/// </summary>
+public static partial class MacMemory
+{
+    /// <summary>Macs up to this size (16 and 18 GB) get the tighter "apple-16gb" settings.</summary>
+    public const long SmallMacBytes = 20L << 30;
+
+    public static long PhysicalBytes => GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
+
+    /// <summary>The recommended-settings key for a Mac with <paramref name="bytes"/> of memory.</summary>
+    public static string PresetKey(long bytes) => bytes <= SmallMacBytes ? "apple-16gb" : "apple";
+
+    /// <summary>The runner's recommended settings for this Mac: its "apple-16gb" ones on a small Mac when it has
+    /// them, else its "apple" ones (else "both").</summary>
+    public static RecommendedPreset? PresetFor(RunnerProfile p, long? bytes = null) =>
+        p.Recommended.TryGetValue(PresetKey(bytes ?? PhysicalBytes), out var preset) ? preset : p.PresetFor("apple");
+
+    /// <summary>Free memory in percent and swap in use, or null where macOS does not say.</summary>
+    public static (int FreePercent, double SwapGb)? Pressure()
+    {
+        try
+        {
+            int level = 0;
+            var size = (nint)sizeof(int);
+            if (sysctlbyname("kern.memorystatus_level", ref level, ref size, 0, 0) != 0) return null;
+            var swap = new XswUsage();
+            size = Marshal.SizeOf<XswUsage>();
+            if (sysctlbyname("vm.swapusage", ref swap, ref size, 0, 0) != 0) return null;
+            return (level, swap.Used / (double)(1L << 30));
+        }
+        catch { return null; }   // not on macOS
+    }
+
+    /// <summary>A note for the status line, and how serious it is: 0 fine, 1 getting full, 2 about to slow to a crawl.
+    /// On a 16 GB M1 Pro the game ran steadily with 4 GB of swap and crawled past 5.5 GB.</summary>
+    public static (string Text, int Level) Describe(int freePercent, double swapGb)
+    {
+        var text = $"free {freePercent}% · swap {swapGb:0.0} GB";
+        var level = swapGb >= 5.5 || freePercent < 4 ? 2 : swapGb >= 4.5 || freePercent < 7 ? 1 : 0;
+        return (text, level);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct XswUsage
+    {
+        public ulong Total, Avail, Used;
+        public uint PageSize;
+        public byte Encrypted;
+    }
+
+    [LibraryImport("libc", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int sysctlbyname(string name, ref int value, ref nint size, nint newValue, nint newSize);
+
+    [LibraryImport("libc", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int sysctlbyname(string name, ref XswUsage value, ref nint size, nint newValue, nint newSize);
+}

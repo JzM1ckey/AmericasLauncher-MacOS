@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
+using AmericasLauncher.Mac;
 using AmericasLauncher.Models;
 using AmericasLauncher.Services;
 
@@ -68,7 +69,7 @@ public class SettingsTests
         box.SelectedItem = victory;
         w.ShowPage("SettingsView");
         Assert.Equal($"{victory.Name} — Apple Silicon", w.FindControl<TextBlock>("RecommendedTitleText")!.Text);
-        Assert.StartsWith(victory.PresetFor("apple")!.Summary, w.FindControl<TextBox>("RecommendedBodyText")!.Text);
+        Assert.StartsWith(MacMemory.PresetFor(victory)!.Summary, w.FindControl<TextBox>("RecommendedBodyText")!.Text);
         Assert.Contains("VICTORY_SET = 16gb", w.FindControl<TextBox>("RecommendedBodyText")!.Text);
 
         box.SelectedItem = w.VisibleRunners.First(p => p.Id == "custom");   // no preset

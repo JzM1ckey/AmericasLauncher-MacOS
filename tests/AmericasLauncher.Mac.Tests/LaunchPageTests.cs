@@ -33,11 +33,11 @@ public class LaunchPageTests
     }
 
     [AvaloniaFact]
-    public void No_Gpu_Button_And_Apple_Key()
+    public void No_Gpu_Button_And_A_Key_For_This_Macs_Memory()
     {
         var w = Open();
         Assert.Null(w.FindControl<Button>("GpuButton"));
-        Assert.Equal("apple", w.GpuKey);
+        Assert.Equal(AmericasLauncher.Mac.MacMemory.PresetKey(AmericasLauncher.Mac.MacMemory.PhysicalBytes), w.GpuKey);
         w.Close();
     }
 

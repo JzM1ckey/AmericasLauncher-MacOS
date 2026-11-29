@@ -32,7 +32,7 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
         var script = Path.Combine(sourceDir, p.Exe);
 
         // 1-2. Recommended preset, then the user's own launch options on top.
-        var preset = useRecommended ? p.PresetFor(PresetKey) : null;
+        var preset = useRecommended ? MacMemory.PresetFor(p) : null;
         var merged = new RunnerLaunchOptions();
         if (preset != null)
         {
@@ -73,7 +73,7 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
         if (!string.IsNullOrWhiteSpace(RunnerService.CustomCacheRoot)) env.TryAdd("VICTORY_CACHE_DIR", RunnerService.CustomCacheRoot);
 
         if (preset != null)
-            log($"Recommended settings: {p.Name} / Apple Silicon ({preset.Env.Count} variable(s))");
+            log($"Recommended settings: {p.Name} / Apple Silicon, {MacMemory.PhysicalBytes >> 30} GB ({preset.Env.Count} variable(s))");
         else if (!useRecommended)
             log("Recommended settings are turned off (Settings).");
         if (options is { IsEmpty: false })
@@ -82,6 +82,9 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
         if (p.SupportsConsole)
             log($"Console: {(consoleMode == "off" ? "OFF" : consoleMode == "s" ? "Xbox Series S" : "Xbox Series X")}");
         log("> " + string.Join(' ', args.Select(a => a.Contains(' ') ? $"\"{a}\"" : a)));
+
+        if (catalog.Extras(p).WinePrefix is { Length: > 0 } winePrefix)
+            MacWinePrefix.EnsureSonyPadsAsXbox(Path.Combine(sourceDir, winePrefix), log);
 
         var gameLog = LaunchService.GameLogPath;
         Directory.CreateDirectory(Path.GetDirectoryName(gameLog)!);

@@ -34,9 +34,13 @@ What works on the Mac:
   launcher's log. The first setup builds Wine and takes about an hour; it can be cancelled and resumed.
 - **Launch / Stop Game:** starts the runner with your game folder and executable, Xbox Series S (the default,
   which uses less memory) or X, the runner's recommended settings for Apple Silicon and your own Launch Options.
-  For VIctory-macOS the recommended settings are its 16 GB memory set, a 6 GB cap on textures and the speed
-  switches of its M1 Max set; on a 16 GB M1 Pro they reach the game world at about 0.7 fps. While the game runs,
-  the status shows its frame rate and the shaders still compiling. Stop also shuts down the runner's Wine.
+  The recommended settings follow your Mac's memory: for VIctory-macOS a 16 or 18 GB Mac gets tighter texture
+  limits (on a 16 GB M1 Pro about 17 minutes in the world at 0.4-0.6 fps with swap steady at about 4 GB), and
+  24 GB or more an 8 GB cap, both with the runner's speed switches. While the game runs, the status shows its frame
+  rate, the shaders still compiling and the Mac's free memory and swap, turning amber and then red before the
+  game would slow to a crawl. Stop also shuts down the runner's Wine.
+- **Game controllers:** Xbox pads work as they are. DualSense and DualShock 4 pads are set up to reach the game as
+  Xbox pads (Wine's `DisableHidraw`), which the launcher does in the runner's Wine prefix before a launch.
 - **Upscaler** per runner in Runner Settings: the game's own, AMD FSR (pick the folder with
   `amd_fidelityfx_upscaler_dx12.dll` in Settings), or Off. MetalFX is not offered yet: no Mac runner supports it.
 - **Port Status:** progress of the Apple Silicon runners from [`data/mac-status.json`](data/mac-status.json)

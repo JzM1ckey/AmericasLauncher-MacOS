@@ -18,9 +18,9 @@ public partial class MainWindow
     /// <summary>The runner cards: the Mac runners from runners.mac.json.</summary>
     public IReadOnlyList<RunnerProfile> VisibleRunners => _launchProfiles;
 
-    /// <summary>Card key for recommended settings. Apple Silicon only, so always "apple";
-    /// RunnerProfile.PresetFor falls back to the "both" preset when a runner has no "apple" one.</summary>
-    public string GpuKey => "apple";
+    /// <summary>Card key for recommended settings: "apple-16gb" on Macs with 20 GB or less, else "apple"
+    /// (see <see cref="MacMemory.PresetFor"/>).</summary>
+    public string GpuKey => MacMemory.PresetKey(MacMemory.PhysicalBytes);
 
     /// <summary>The runner whose launch options a card's gear asked for; shown when the editor next loads.</summary>
     private RunnerProfile? _launchOptionsTarget;

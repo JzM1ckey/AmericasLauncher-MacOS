@@ -146,7 +146,7 @@ public partial class MainWindow
         }
 
         RecommendedTitleText.Text = $"{profile.Name} — Apple Silicon";
-        var preset = profile.PresetFor(GpuKey);
+        var preset = MacMemory.PresetFor(profile);
         if (preset == null)
         {
             RecommendedBodyText.Text = "This runner has no recommended settings.";
