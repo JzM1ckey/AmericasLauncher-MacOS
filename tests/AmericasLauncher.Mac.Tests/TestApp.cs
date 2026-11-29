@@ -17,6 +17,16 @@ public static class TestAppBuilder
     /// resolves ~/Library through Apple's API, which follows CFFIXED_USER_HOME, read at process start.</summary>
     public const string Home = "/tmp/americaslauncher-mac-tests-home";
 
+    /// <summary>
+    /// Before any test: the scratch ~/Library/Application Support exists, so the launcher's Paths.Root (computed once,
+    /// on first use) is absolute. Without it GetFolderPath returns "" and Paths.Root becomes the relative
+    /// "AmericasLauncher", which in bin/ is the app's own executable: a plain [Fact] that reached Paths before the
+    /// Avalonia tests started failed 38 tests on CI ("…/net10.0/AmericasLauncher' already exists").
+    /// </summary>
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void CreateScratchHome() =>
+        Directory.CreateDirectory(Path.Combine(Home, "Library", "Application Support"));
+
     public static string AppDataDir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AmericasLauncher");
 
