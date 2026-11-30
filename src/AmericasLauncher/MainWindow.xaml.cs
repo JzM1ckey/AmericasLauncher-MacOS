@@ -27,10 +27,7 @@ public partial class MainWindow : Window
     private string? _latestReleaseUrl;
     private string? _latestDownloadUrl;
     private string? _latestVersion;
-    private string? _latestReleaseNotes;
-    private const int ToastSeconds = 15;
 
-    private DispatcherTimer? _toastTimer;
     private Process? _runningProcess;
     private Task<bool>? _gitAvailability;
     private bool _reportedMissingGit;
@@ -93,14 +90,8 @@ public partial class MainWindow : Window
         UpdateCustomDirBoxes();
         EnsureLogTimer();
 
-        if (!string.IsNullOrWhiteSpace(_config.PendingUpdateNotes))
-        {
-            ShowReleaseNoteToast(_config.PendingUpdateVersion ?? "New Version", _config.PendingUpdateNotes);
-            _config.PendingUpdateNotes = null;
-            _config.PendingUpdateVersion = null;
-            _configService.Save(_config);
-        }
 
+        Loaded += (_, _) => { LoadReleaseNotes(); UpdateOneClickState(); };   // the launcher opens on Home
         Loaded += async (_, _) => await AutoCheckUpdateAsync();
 
         Loaded += async (_, _) => await CheckAllRunnersHealthAsync();
@@ -1084,10 +1075,14 @@ public partial class MainWindow : Window
 
     private async void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        if (LaunchView == null || PortStatusView == null || RunnersView == null || SettingsView == null || NvidiaView == null || HomeView == null) return;
+        if (LaunchView == null || PortStatusView == null || RunnersView == null || SettingsView == null || NvidiaView == null || HomeView == null || SaveView == null || ModsView == null) return;
         FlushLaunchOptionsSave();   // an edit made just before leaving Settings is saved
         HomeView.Visibility = HomeNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (HomeNavButton.IsChecked == true) { LoadReleaseNotes(); UpdateOneClickState(); }
+        SaveView.Visibility = SaveNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (SaveNavButton.IsChecked == true) RefreshSavePage();
+        ModsView.Visibility = ModsNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (ModsNavButton.IsChecked == true) RefreshModsPage();
         LaunchView.Visibility = LaunchNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         NvidiaView.Visibility = NvidiaNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (NvidiaNavButton.IsChecked == true) { UpdateNvidiaState(); LoadNvidiaSettings(); }
@@ -1128,7 +1123,7 @@ public partial class MainWindow : Window
         var installed = _launchProfiles.Where(p => _runners.IsInstalled(p)).ToList();
         var requested = _launchOptionsTarget;
         _launchOptionsTarget = null;
-        // 1-Click-Play sets a runner up before it is installed: it is listed anyway.
+        // Quick Play sets a runner up before it is installed: it is listed anyway.
         if (requested != null && installed.All(p => p.Id != requested.Id) && _launchProfiles.Any(p => p.Id == requested.Id))
             installed.Add(requested);
         var target = installed.FirstOrDefault(p => p.Id == requested?.Id)
@@ -1534,7 +1529,6 @@ public partial class MainWindow : Window
             _latestReleaseUrl = res.ReleaseUrl;
             _latestDownloadUrl = res.DownloadUrl;
             _latestVersion = res.LatestVersion;
-            _latestReleaseNotes = res.ReleaseNotes;
             OpenReleaseButton.Content = !string.IsNullOrWhiteSpace(res.DownloadUrl) ? "Update Now" : "Open Release";
             OpenReleaseButton.Visibility = res.IsUpdateAvailable &&
                 (!string.IsNullOrWhiteSpace(res.DownloadUrl) || !string.IsNullOrWhiteSpace(res.ReleaseUrl))
@@ -1560,10 +1554,6 @@ public partial class MainWindow : Window
             OpenReleaseButton.IsEnabled = false;
             try
             {
-                _config.PendingUpdateNotes = _latestReleaseNotes;
-                _config.PendingUpdateVersion = _latestVersion;
-                _configService.Save(_config);
-
                 await _launcherUpdates.DownloadAndApplyUpdateAsync(
                     _latestDownloadUrl,
                     msg => Dispatcher.Invoke(() => LauncherUpdateStatusText.Text = msg));
@@ -1585,24 +1575,49 @@ public partial class MainWindow : Window
 
     private async Task AutoCheckUpdateAsync()
     {
-        try
+        // Auto Update ON: the new version is downloaded and installed right away, no click needed.
+        // A failed check (no network yet, GitHub busy) is tried once more.
+        for (var attempt = 1; attempt <= 2; attempt++)
         {
-            var res = await _launcherUpdates.CheckForUpdateAsync();
-            SetUpdateIndicator(res.IsUpdateAvailable);
-            if (res.IsUpdateAvailable) { _latestReleaseUrl = res.ReleaseUrl; _latestDownloadUrl = res.DownloadUrl; _latestVersion = res.LatestVersion; _latestReleaseNotes = res.ReleaseNotes; }
-            if (_config.AutoUpdate && res.IsUpdateAvailable && !string.IsNullOrWhiteSpace(res.DownloadUrl))
+            try
             {
-                _config.PendingUpdateNotes = res.ReleaseNotes;
-                _config.PendingUpdateVersion = res.LatestVersion;
-                _configService.Save(_config);
-                await _launcherUpdates.DownloadAndApplyUpdateAsync(res.DownloadUrl, _ => { });
-                Application.Current.Shutdown();
+                var res = await _launcherUpdates.CheckForUpdateAsync();
+                SetUpdateIndicator(res.IsUpdateAvailable);
+                if (res.IsUpdateAvailable) { _latestReleaseUrl = res.ReleaseUrl; _latestDownloadUrl = res.DownloadUrl; _latestVersion = res.LatestVersion; }
+                if (_config.AutoUpdate && res.IsUpdateAvailable)
+                {
+                    if (string.IsNullOrWhiteSpace(res.DownloadUrl))
+                    {
+                        LauncherUpdateStatusText.Text = $"Update {res.LatestVersion} found, but its download is not ready yet.";
+                        LauncherUpdateService.LogProblem($"auto update: {res.LatestVersion} has no zip asset yet");
+                        return;
+                    }
+                    AutoUpdateBannerText.Text = $"Updating to {res.LatestVersion}... the launcher restarts by itself.";
+                    AutoUpdateBanner.Visibility = Visibility.Visible;
+                    try
+                    {
+                        await _launcherUpdates.DownloadAndApplyUpdateAsync(res.DownloadUrl, msg => Dispatcher.Invoke(() =>
+                        {
+                            AutoUpdateBannerText.Text = $"Updating to {res.LatestVersion}: {msg}";
+                            LauncherUpdateStatusText.Text = msg;
+                        }));
+                    }
+                    catch
+                    {
+                        AutoUpdateBanner.Visibility = Visibility.Collapsed;
+                        throw;
+                    }
+                    Application.Current.Shutdown();
+                }
+                return;
             }
-        }
-        catch (Exception ex)
-        {
-            // Silent on startup, but written to %LocalAppData%\AmericasLauncher\update.log
-            LauncherUpdateService.LogProblem("startup update check failed: " + ex.Message);
+            catch (Exception ex)
+            {
+                // Silent on startup, but written to %LocalAppData%\AmericasLauncher\update.log
+                LauncherUpdateService.LogProblem($"startup update check failed (attempt {attempt}): " + ex.Message);
+                if (attempt == 2) { LauncherUpdateStatusText.Text = "Auto Update failed: " + ex.Message; return; }
+                await Task.Delay(TimeSpan.FromSeconds(3));
+            }
         }
     }
 
@@ -1658,25 +1673,6 @@ public partial class MainWindow : Window
             MessageBox.Show("Could not open browser: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
-
-    private void ShowReleaseNoteToast(string version, string notes)
-    {
-        ToastVersionText.Text = $"Updated to {version}";
-        ToastNotesText.Text = notes;
-        ReleaseNoteToast.Visibility = Visibility.Visible;
-        ToastCountdownText.Text = "";
-        _toastTimer?.Stop();
-        _toastTimer = null;
-    }
-
-    private void CloseToast()
-    {
-        _toastTimer?.Stop();
-        _toastTimer = null;
-        ReleaseNoteToast.Visibility = Visibility.Collapsed;
-    }
-
-    private void ToastClose_Click(object sender, RoutedEventArgs e) => CloseToast();
 
     /// <summary>
     /// Keeps a runner card in step with what is on disk after an install or delete (its colour and its
