@@ -10,7 +10,7 @@
     <AssemblyName>AmericasLauncher</AssemblyName>
     <RootNamespace>AmericasLauncher</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>1.9.8</Version>
+    <Version>1.9.12</Version>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
 
@@ -34,6 +34,7 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <AvaloniaResource Include="..\AmericasLauncher\assets\logo.png" Link="assets\logo.png" />
+    <AvaloniaResource Include="..\AmericasLauncher\assets\background.jpg" Link="assets\background.jpg" />
     <!-- Every release note is shown in Home > Release Notes (same names as the WPF build). -->
     <!-- Port Status falls back to this copy of the Mac runner status when offline. -->
     <EmbeddedResource Include="..\..\data\mac-status.json" LogicalName="mac-status.json" />

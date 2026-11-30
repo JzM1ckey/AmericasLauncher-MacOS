@@ -53,15 +53,4 @@ public class HomeAndPortStatusTests
         Assert.Contains(bodies, b => b.Contains("•  "));
         w.Close();
     }
-
-    [AvaloniaFact]
-    public void Pending_Update_Notes_Show_Toast_Once()
-    {
-        var w = Open("""{ "PendingUpdateVersion": "v9.9.9", "PendingUpdateNotes": "New things" }""");
-        Assert.True(w.FindControl<Border>("ReleaseNoteToast")!.IsVisible);
-        Assert.Equal("Updated to v9.9.9", w.FindControl<TextBlock>("ToastVersionText")!.Text);
-        Assert.Equal("New things", w.FindControl<TextBlock>("ToastNotesText")!.Text);
-        Assert.DoesNotContain("New things", File.ReadAllText(Paths.ConfigFile));
-        w.Close();
-    }
 }

@@ -54,6 +54,12 @@ public sealed class MacRunnerCatalog
     public MacRunnerExtras Extras(RunnerProfile p) =>
         _extras.TryGetValue(p.Id, out var e) ? e : MacRunnerExtras.None;
 
+    /// <summary>True when the runner takes --console series-s|series-x: every VIctory fork (it builds victory.exe),
+    /// whether its launch script is victory.sh (run --execute) or a script of its own such as Halfwave's
+    /// play-main-mac.sh, which the shared <see cref="RunnerProfile.SupportsConsole"/> does not see.</summary>
+    public bool SupportsConsole(RunnerProfile p) =>
+        p.SupportsConsole || Extras(p).BuiltFile.EndsWith("victory.exe", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>True once the runner's setup has built it. Its launch script already exists right after
     /// cloning, so the built file is what counts.</summary>
     public bool IsInstalled(RunnerProfile p)

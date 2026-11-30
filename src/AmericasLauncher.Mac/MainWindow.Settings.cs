@@ -191,7 +191,7 @@ public partial class MainWindow
     private void CustomRunnerUrlSave_Click(object? sender, RoutedEventArgs e) =>
         SaveCustomUrl((sender as Control)?.Tag as string ?? "custom");
 
-    /// <summary>Saves the URL typed for Custom Runner <paramref name="id"/> (Settings, or the 1-Click-Play pop-up).</summary>
+    /// <summary>Saves the URL typed for Custom Runner <paramref name="id"/> (Settings, or the Quick Play pop-up).</summary>
     private void SaveCustomUrl(string id)
     {
         var (box, status) = CustomUi(id);

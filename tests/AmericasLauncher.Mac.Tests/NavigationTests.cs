@@ -6,7 +6,7 @@ namespace AmericasLauncher.Tests;
 
 public class NavigationTests
 {
-    private static readonly string[] Views = ["HomeView", "LaunchView", "PortStatusView", "RunnersView", "SettingsView"];
+    private static readonly string[] Views = ["HomeView", "LaunchView", "SaveView", "PortStatusView", "RunnersView", "SettingsView"];
 
     private static MainWindow Open()
     {
@@ -18,6 +18,7 @@ public class NavigationTests
     [AvaloniaTheory]
     [InlineData("HomeNavButton", "HomeView")]
     [InlineData("LaunchNavButton", "LaunchView")]
+    [InlineData("SaveNavButton", "SaveView")]
     [InlineData("PortStatusNavButton", "PortStatusView")]
     [InlineData("RunnersNavButton", "RunnersView")]
     [InlineData("SettingsNavButton", "SettingsView")]
@@ -31,11 +32,11 @@ public class NavigationTests
     }
 
     [AvaloniaFact]
-    public void Launch_Is_The_Start_Page()
+    public void Home_Is_The_Start_Page()
     {
         var w = Open();
-        Assert.True(w.FindControl<RadioButton>("LaunchNavButton")!.IsChecked);
-        Assert.True(w.FindControl<Control>("LaunchView")!.IsVisible);
+        Assert.True(w.FindControl<RadioButton>("HomeNavButton")!.IsChecked);
+        Assert.True(w.FindControl<Control>("HomeView")!.IsVisible);
         w.Close();
     }
 
@@ -60,7 +61,7 @@ public class NavigationTests
     public void Sidebar_Shows_Assembly_Version()
     {
         var w = Open();
-        Assert.Equal("v1.9.8", w.FindControl<TextBlock>("SidebarVersionText")!.Text);
+        Assert.Equal("v1.9.12", w.FindControl<TextBlock>("SidebarVersionText")!.Text);
         w.Close();
     }
 }

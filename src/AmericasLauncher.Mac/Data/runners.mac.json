@@ -253,5 +253,107 @@
       "winePrefix": "target/wineprefix-play",
       "console": "s"
     }
+  },
+  {
+    "id": "victory-halfwave",
+    "name": "VIctory Halfwave",
+    "gitUrl": "https://github.com/halfwave50/VIctory-macOS-halfwave50",
+    "dependencies": [],
+    "buildCommands": [
+      "./setup.sh"
+    ],
+    "exe": "tools/macos/play-main-mac.sh",
+    "launchArgs": "\"{gameExe}\"",
+    "notes": "Sharper picture, Apple Silicon",
+    "recommended": {
+      "apple": {
+        "summary": "Its own measured switches (play-main-mac.sh, M4 Pro 48 GB) with auto Enter at the start screens.",
+        "env": [
+          {
+            "name": "VICTORY_KEYS",
+            "value": "menu:Enter",
+            "desc": "Presses Enter at the start screens when they show, so a slow first boot (shaders compiling) does not miss them."
+          },
+          {
+            "name": "WINEMSYNC",
+            "value": "1",
+            "desc": "Wine's sync objects on Mach semaphores: much less wineserver work in the world."
+          }
+        ]
+      },
+      "apple-16gb": {
+        "summary": "Its own switches, fitted to 16 GB. Without these a 16 GB M1 Pro filled 5 GB of swap in 4 minutes and stopped at 0.1 fps; with them it ran 11 minutes into the world at 0.3-1 fps (swap still reached about 5 GB).",
+        "env": [
+          {
+            "name": "VICTORY_KEYS",
+            "value": "menu:Enter",
+            "desc": "Presses Enter at the start screens when they show, so a slow first boot (shaders compiling) does not miss them."
+          },
+          {
+            "name": "WINEMSYNC",
+            "value": "1",
+            "desc": "Wine's sync objects on Mach semaphores: much less wineserver work in the world."
+          },
+          {
+            "name": "VICTORY_ALIAS_BUFFERS",
+            "value": "0",
+            "desc": "Zero-copy buffers wire about 3 GB: on 16 GB Wine failed with 'Bad address' and the load stopped."
+          },
+          {
+            "name": "VICTORY_SMALL_LOOSE_WINDOWS",
+            "value": "1",
+            "desc": "Copies of loose title memory in 256 KiB windows instead of 4 MiB."
+          },
+          {
+            "name": "VICTORY_GPU_BUDGET_MB",
+            "value": "4096",
+            "desc": "Keeps the game's textures under 4 GB."
+          },
+          {
+            "name": "VICTORY_RAM_LOW",
+            "value": "0.20",
+            "desc": "Starts giving up textures when less than 20 % of memory is free."
+          },
+          {
+            "name": "VICTORY_RAM_FREE",
+            "value": "0.30",
+            "desc": "... and keeps going until 30 % is free."
+          },
+          {
+            "name": "VICTORY_EVICT_HEAP_UAV",
+            "value": "1",
+            "desc": "Textures viewed for writing are given up until a shader writes them."
+          },
+          {
+            "name": "VICTORY_SPILL_SHADERS",
+            "value": "1",
+            "desc": "Shader containers stay on disk until translated."
+          },
+          {
+            "name": "VICTORY_STEP_OVER",
+            "value": "pool",
+            "desc": "Steps over the instance-list pool trap the opening hits when frames are slow."
+          }
+        ]
+      }
+    },
+    "mac": {
+      "builtFile": "target/x86_64-pc-windows-gnullvm/release/victory.exe",
+      "checks": [
+        "arm64",
+        "macos15",
+        "rosetta",
+        "xcode",
+        "brew",
+        "gptk",
+        "disk15"
+      ],
+      "upscalers": [
+        "game",
+        "fsr"
+      ],
+      "winePrefix": "target/wineprefix-play",
+      "console": "s"
+    }
   }
 ]

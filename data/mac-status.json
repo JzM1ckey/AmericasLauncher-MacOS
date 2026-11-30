@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-29",
+  "updated": "2026-11-30",
   "about": "Progress of the Apple Silicon runners, kept by hand from each runner's README and tester reports. Score uses Port Status' scale: 10 exe runs, 20 first frame, 30 main menu, 40 in the world, 50 playable, 100 complete.",
   "runners": [
     {
@@ -12,6 +12,17 @@
       "fps": 5,
       "stability": "Runs; slow",
       "best": "2-5 fps on a 32 GB M1 Max (Series S); about 0.7 fps on a 16 GB M1 Pro (Series S, 16gb set)"
+    },
+    {
+      "name": "VIctory Halfwave",
+      "repo": "halfwave50/VIctory-macOS-halfwave50",
+      "score": 45,
+      "reached": "In the world",
+      "story": "Prologue, prison and boat mission",
+      "render": "Close to the console at its checkpoints (sun, shadows, water)",
+      "fps": 4,
+      "stability": "Runs; slow on 16 GB",
+      "best": "2-4 fps on a 48 GB M4 Pro (prison, Series S); 0.3-1 fps on a 16 GB M1 Pro (Series S, launcher's 16 GB settings)"
     },
     {
       "name": "Native VIctory for macOS",
@@ -59,6 +70,11 @@
     }
   ],
   "changes": [
+    {
+      "date": "2026-11-30",
+      "kind": "new",
+      "text": "VIctory Halfwave added: a fork of VIctory-macOS with a picture close to the console. On a 16 GB M1 Pro it needs the launcher's 16 GB settings (0.3-1 fps in the world)."
+    },
     {
       "date": "2026-11-29",
       "kind": "update",

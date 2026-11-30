@@ -167,4 +167,13 @@ public class MacLaunchServiceTests : IDisposable
         Assert.Contains("fake game started", Log);
         Assert.Contains("game got: hello", Log);
     }
+
+    [Fact]
+    public void The_Mac_Stays_Awake_Until_The_Game_Exits()
+    {
+        var psi = MacLaunchService.KeepAwake(4242);
+        Assert.Equal("/usr/bin/caffeinate", psi.FileName);
+        Assert.Equal(["-dim", "-w", "4242"], psi.ArgumentList);
+        Assert.True(File.Exists(psi.FileName));
+    }
 }

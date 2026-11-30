@@ -39,7 +39,7 @@ public partial class MainWindow : Window
         InitLaunchPage();
         InitSettingsPage();
         UpdateOneClickState();
-        ShowPendingUpdateNotes();
+        LoadReleaseNotes();   // the launcher opens on Home
     }
 
     /// <summary>Opens a page by its view name (e.g. "SettingsView").</summary>
@@ -48,6 +48,7 @@ public partial class MainWindow : Window
         var button = viewName switch
         {
             "HomeView" => HomeNavButton,
+            "SaveView" => SaveNavButton,
             "LaunchView" => LaunchNavButton,
             "PortStatusView" => PortStatusNavButton,
             "RunnersView" => RunnersNavButton,
@@ -62,16 +63,18 @@ public partial class MainWindow : Window
         // Unchecking the previous page raises this too; act only on the newly checked one. The
         // previous button is still checked at this moment, so the page follows the sender.
         if (sender is not RadioButton { IsChecked: true } checkedButton) return;
-        if (LaunchView == null || HomeView == null || PortStatusView == null || RunnersView == null || SettingsView == null) return;
+        if (LaunchView == null || HomeView == null || PortStatusView == null || RunnersView == null || SettingsView == null || SaveView == null) return;
         FlushLaunchOptionsSave();   // an edit made just before leaving Settings is saved
 
         HomeView.IsVisible = checkedButton == HomeNavButton;
         LaunchView.IsVisible = checkedButton == LaunchNavButton;
+        SaveView.IsVisible = checkedButton == SaveNavButton;
         PortStatusView.IsVisible = checkedButton == PortStatusNavButton;
         RunnersView.IsVisible = checkedButton == RunnersNavButton;
         SettingsView.IsVisible = checkedButton == SettingsNavButton;
 
         if (checkedButton == HomeNavButton) LoadReleaseNotes();
+        if (checkedButton == SaveNavButton) RefreshSavePage();
         if (checkedButton == PortStatusNavButton && !_portLoadedOnce)
         {
             _portLoadedOnce = true;

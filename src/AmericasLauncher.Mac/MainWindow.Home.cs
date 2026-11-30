@@ -2,15 +2,13 @@
 using Avalonia.Interactivity;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Threading;
 
 namespace AmericasLauncher;
 
-/// <summary>Home page (release notes) and the release-notes toast shown after an update.</summary>
+/// <summary>Home page: the release notes (open, beside Quick Play). There is no pop-up after an update.</summary>
 public partial class MainWindow
 {
     private bool _releaseNotesLoaded;
-    private DispatcherTimer? _toastTimer;
 
     /// <summary>Lists every embedded release note, newest first, with the markdown reduced to plain text.</summary>
     private void LoadReleaseNotes()
@@ -71,34 +69,5 @@ public partial class MainWindow
             }
         }
         catch { /* release notes are optional */ }
-    }
-
-    private void ShowReleaseNoteToast(string version, string notes)
-    {
-        ToastVersionText.Text = $"Updated to {version}";
-        ToastNotesText.Text = notes;
-        ReleaseNoteToast.IsVisible = true;
-        ToastCountdownText.Text = "";
-        _toastTimer?.Stop();
-        _toastTimer = null;
-    }
-
-    private void CloseToast()
-    {
-        _toastTimer?.Stop();
-        _toastTimer = null;
-        ReleaseNoteToast.IsVisible = false;
-    }
-
-    private void ToastClose_Click(object? sender, RoutedEventArgs e) => CloseToast();
-
-    /// <summary>Shows the notes of the update that was just installed, once.</summary>
-    private void ShowPendingUpdateNotes()
-    {
-        if (string.IsNullOrWhiteSpace(_config.PendingUpdateNotes)) return;
-        ShowReleaseNoteToast(_config.PendingUpdateVersion ?? "New Version", _config.PendingUpdateNotes);
-        _config.PendingUpdateNotes = null;
-        _config.PendingUpdateVersion = null;
-        _configService.Save(_config);
     }
 }

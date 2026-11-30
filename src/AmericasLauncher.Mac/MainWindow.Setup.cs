@@ -11,7 +11,7 @@ using AmericasLauncher.Services;
 
 namespace AmericasLauncher;
 
-/// <summary>v1.9.7 on the Mac: renamable Custom Runners (pencil on the card) and Home > 1-Click-Play.</summary>
+/// <summary>v1.9.7 on the Mac: renamable Custom Runners (pencil on the card) and Home > Quick Play.</summary>
 public partial class MainWindow
 {
     // ---- Custom Runners: rename (Launch page, pencil on the card) -----------------------------------------------
@@ -97,7 +97,7 @@ public partial class MainWindow
         return grid;
     }
 
-    // ---- Home > 1-Click-Play --------------------------------------------------------------------------------------
+    // ---- Home > Quick Play --------------------------------------------------------------------------------------
 
     private bool _oneClickUpdateReady;   // the button says "Update" (a check found something)
 
@@ -123,7 +123,7 @@ public partial class MainWindow
     {
         if (OneClickProfile == null) return;
         if (!await MessageDialog.ShowAsync(this, "Delete Setup",
-                "Delete the 1-Click-Play setup? Installed runners and their settings are kept.", yesNo: true)) return;
+                "Delete the Quick Play setup? Installed runners and their settings are kept.", yesNo: true)) return;
         _config.OneClickRunnerId = "";
         _configService.Save(_config);
         _oneClickUpdateReady = false;
@@ -155,7 +155,7 @@ public partial class MainWindow
         next.Click += (_, _) => { if (list.SelectedItem is RunnerProfile picked) win.Close(picked); };
         cancel.Click += (_, _) => win.Close(null);
         list.DoubleTapped += (_, _) => { if (list.SelectedItem is RunnerProfile picked) win.Close(picked); };
-        win.Content = DialogLayout([Txt("1. Choose the runner for 1-Click-Play:", 14, "#F8FAFC"), list], next, cancel);
+        win.Content = DialogLayout([Txt("1. Choose the runner for Quick Play:", 14, "#F8FAFC"), list], next, cancel);
         if (await win.ShowDialog<RunnerProfile?>(this) is { } chosen)
             await ShowRunnerSettingsPopupAsync(chosen, finishSetup: true);
     }

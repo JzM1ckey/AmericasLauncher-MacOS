@@ -158,7 +158,7 @@ public partial class MainWindow
 
     private void UpdateConsoleState()
     {
-        var supported = Selected is { SupportsConsole: true };
+        var supported = Selected is { } sel && _catalog.SupportsConsole(sel);
         ConsoleButton.IsEnabled = supported;
         ConsoleButton.Content = !supported ? "Console: N/A" : SelectedConsoleMode switch
         {
@@ -201,7 +201,7 @@ public partial class MainWindow
 
     private void Console_Click(object? sender, RoutedEventArgs e)
     {
-        if (Selected is not { SupportsConsole: true } profile) return;
+        if (Selected is not { } profile || !_catalog.SupportsConsole(profile)) return;
         _config.ConsoleMode[profile.Id] = SelectedConsoleMode switch
         {
             "x" => "s",

@@ -51,7 +51,7 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
         // 3. Console (an argument for VIctory forks).
         var args = SplitArgs(LaunchOptionsService.ComposeArgs(p.LaunchArgs, merged)
             .Replace("{gameFolder}", gameFolder).Replace("{gameExe}", gameExe));
-        if (p.SupportsConsole && consoleMode != "off")
+        if (catalog.SupportsConsole(p) && consoleMode != "off")
             args.AddRange(["--console", consoleMode == "s" ? "series-s" : "series-x"]);
 
         // 4. Upscaler.
@@ -81,7 +81,7 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
         if (options is { IsEmpty: false })
             log($"Your launch options for {p.Name}: {options.Env.Count} environment variable(s)" +
                 (string.IsNullOrWhiteSpace(options.ExtraArgs) ? "" : $", extra arguments: {options.ExtraArgs.Trim()}"));
-        if (p.SupportsConsole)
+        if (catalog.SupportsConsole(p))
             log($"Console: {(consoleMode == "off" ? "OFF" : consoleMode == "s" ? "Xbox Series S" : "Xbox Series X")}");
         log("> " + string.Join(' ', args.Select(a => a.Contains(' ') ? $"\"{a}\"" : a)));
 
@@ -122,9 +122,20 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
             try { onExited?.Invoke(); } catch { /* the window may be gone */ }
         };
         if (!process.Start()) throw new InvalidOperationException("Failed to start the process.");
+        try { Process.Start(KeepAwake(process.Id))?.Dispose(); }
+        catch { /* the game runs without it, macOS may only nap it */ }
         tail = Task.Run(() => TailAsync(gameLog, log, status, tailDone.Token));
         return process;
     }
+
+    /// <summary>
+    /// Keeps the Mac, its display and its disk awake until the game process <paramref name="pid"/> exits, as
+    /// VIctory-macOS's own victory.sh does (loads stopped on the loading artwork without it, #554). Forks whose
+    /// script does not, such as Halfwave's play-main-mac.sh, get it from here. VICTORY_CAFFEINATE=0 in the
+    /// launch options is the runner's own switch and is not looked at here.
+    /// </summary>
+    public static ProcessStartInfo KeepAwake(int pid) =>
+        new("/usr/bin/caffeinate") { ArgumentList = { "-dim", "-w", pid.ToString() }, UseShellExecute = false };
 
     /// <summary>Stops the game and everything it started, then shuts down the runner's Wine for its prefix.</summary>
     public void Stop(RunnerProfile p, Process process, Action<string> log)

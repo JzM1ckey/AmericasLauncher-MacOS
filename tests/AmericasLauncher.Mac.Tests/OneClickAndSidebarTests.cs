@@ -7,7 +7,7 @@ using AmericasLauncher.Services;
 
 namespace AmericasLauncher.Tests;
 
-/// <summary>v1.9.7 on the Mac: Home > 1-Click-Play, renamable Custom Runners, the sidebar's new order.</summary>
+/// <summary>v1.9.7 on the Mac: Home > Quick Play, renamable Custom Runners, the sidebar's new order.</summary>
 public class OneClickAndSidebarTests
 {
     private static MainWindow Open(string? configJson = null)
@@ -76,6 +76,9 @@ public class OneClickAndSidebarTests
     public void Only_Custom_Runner_Cards_Have_A_Pencil()
     {
         var w = Open();
+        w.ShowPage("LaunchView");   // the cards are drawn only on their page
+        w.UpdateLayout();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         var pencils = w.GetVisualDescendants().OfType<Button>()
             .Where(b => b.Classes.Contains("card-rename-button") && b.IsVisible)
             .Select(b => ((RunnerProfile)b.Tag!).Id).OrderBy(x => x).ToArray();
@@ -84,18 +87,12 @@ public class OneClickAndSidebarTests
     }
 
     [AvaloniaFact]
-    public void Sidebar_Keeps_Port_Status_Runners_And_Settings_At_The_Bottom_And_Save_Mods_As_Soon()
+    public void Sidebar_Keeps_Port_Status_Runners_And_Settings_At_The_Bottom()
     {
         var w = Open();
         var bottom = w.FindControl<StackPanel>("SidebarBottomNav")!;
         Assert.Equal(["PortStatusNavButton", "RunnersNavButton", "SettingsNavButton"],
             bottom.Children.OfType<RadioButton>().Select(b => b.Name!).ToArray());
-        foreach (var name in new[] { "SaveNavButton", "ModsNavButton" })
-        {
-            var b = w.FindControl<RadioButton>(name)!;
-            Assert.False(b.IsEnabled, name);
-            Assert.Contains(b.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Soon");
-        }
         w.Close();
     }
 }
