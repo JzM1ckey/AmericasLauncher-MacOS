@@ -80,6 +80,9 @@ public sealed class MacRunnerInstaller(MacRunnerCatalog catalog, MacPrerequisite
         }
 
         var revision = await _git.GetSourceVersionAsync(p, ct);
+        // A new build translates shaders differently: D3DMetal's cache of the old ones would only be read into memory.
+        if (revision != "" && config.InstalledVersions.TryGetValue(p.Id, out var before) && before != revision)
+            ClearShaderCache(p, log);
         if (revision != "") config.InstalledVersions[p.Id] = revision;
         log($"[ok] {p.Name} is installed.");
         return true;
@@ -95,4 +98,20 @@ public sealed class MacRunnerInstaller(MacRunnerCatalog catalog, MacPrerequisite
     /// <summary>Makes a command safe inside the double quotes of <c>zsh -c "..."</c>.</summary>
     private static string Escape(string command) =>
         command.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("$", "\\$").Replace("`", "\\`");
+
+    private void ClearShaderCache(RunnerProfile p, Action<string> log)
+    {
+        var exe = Path.GetFileName(catalog.Extras(p).BuiltFile);
+        try
+        {
+            var mb = MacShaderCache.Clear(exe);
+            if (mb > 0)
+                log($"[ok] Cleared D3DMetal's shader cache for {exe} ({mb:0} MB): the old build's shaders only filled memory. " +
+                    "The first start compiles them again, so it may stutter for a few minutes.");
+        }
+        catch (Exception ex)
+        {
+            log($"[!!] Could not clear D3DMetal's shader cache for {exe}: {ex.Message}");
+        }
+    }
 }

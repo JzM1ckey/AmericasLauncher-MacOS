@@ -24,8 +24,12 @@ public static class TestAppBuilder
     /// Avalonia tests started failed 38 tests on CI ("…/net10.0/AmericasLauncher' already exists").
     /// </summary>
     [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void CreateScratchHome() =>
+    internal static void CreateScratchHome()
+    {
         Directory.CreateDirectory(Path.Combine(Home, "Library", "Application Support"));
+        // D3DMetal's shader caches live outside HOME (DARWIN_USER_CACHE_DIR): tests use a scratch folder instead.
+        AmericasLauncher.Mac.MacShaderCache.Root = Path.Combine(Home, "d3dm");
+    }
 
     public static string AppDataDir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AmericasLauncher");

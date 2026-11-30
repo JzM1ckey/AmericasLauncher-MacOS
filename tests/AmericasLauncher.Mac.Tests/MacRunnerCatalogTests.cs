@@ -51,8 +51,10 @@ public class MacRunnerCatalogTests
         Assert.Equal("0.20", env["VICTORY_RAM_LOW"]);
         Assert.Equal("0.30", env["VICTORY_RAM_FREE"]);
         Assert.Equal("menu:Enter", env["VICTORY_KEYS"]);
+        Assert.Equal("all", env["VICTORY_VIEW_INLINE"]);
         var big = MacMemory.PresetFor(hw, 48L << 30)!.Env.ToDictionary(e => e.Name, e => e.Value);
         Assert.False(big.ContainsKey("VICTORY_ALIAS_BUFFERS"));   // its own default (on) where it was measured
+        Assert.False(big.ContainsKey("VICTORY_VIEW_INLINE"));   // within noise on large Macs (its WHATS-NEW)
         Assert.Equal("menu:Enter", big["VICTORY_KEYS"]);
     }
 

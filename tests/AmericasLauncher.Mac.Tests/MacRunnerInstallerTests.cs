@@ -81,4 +81,40 @@ public class MacRunnerInstallerTests : IDisposable
         Assert.False(_catalog.IsInstalled(p));
         Assert.Contains("Cancelled.", Log);
     }
+
+    private static string ShaderCacheOf(string exe)
+    {
+        var dir = Path.Combine(MacShaderCache.Root, exe);
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "shaders.cache"), new string('x', 4096));
+        return dir;
+    }
+
+    [AvaloniaFact]
+    public async Task A_New_Build_Clears_D3DMetals_Stale_Shader_Cache_For_Its_Exe()
+    {
+        var cache = ShaderCacheOf("victory.exe");
+        var other = ShaderCacheOf("SomeOtherGame.exe");
+        var p = _fake.Profile(_catalog);
+        _config.InstalledVersions[p.Id] = "an older build";
+        Assert.True(await new MacRunnerInstaller(_catalog, FakeRunner.ReadyMac()).InstallOrUpdateAsync(p, _config, AddLine), Log);
+        Assert.False(Directory.Exists(cache));
+        Assert.True(Directory.Exists(other));   // other games' caches are left alone
+        Assert.Contains("Cleared D3DMetal's shader cache for victory.exe", Log);
+    }
+
+    [AvaloniaFact]
+    public async Task Building_The_Same_Version_Again_Keeps_The_Shader_Cache()
+    {
+        var installer = new MacRunnerInstaller(_catalog, FakeRunner.ReadyMac());
+        var p = _fake.Profile(_catalog);
+        Assert.True(await installer.InstallOrUpdateAsync(p, _config, AddLine), Log);
+        var cache = ShaderCacheOf("victory.exe");
+        Assert.True(await installer.BuildAsync(p, _config, AddLine), Log);
+        Assert.True(Directory.Exists(cache));
+    }
+
+    [Fact]
+    public void Tests_Never_Touch_The_Real_Shader_Cache() =>
+        Assert.StartsWith(TestAppBuilder.Home, MacShaderCache.Root);
 }

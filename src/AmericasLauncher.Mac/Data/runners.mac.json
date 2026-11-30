@@ -333,6 +333,11 @@
             "name": "VICTORY_STEP_OVER",
             "value": "pool",
             "desc": "Steps over the instance-list pool trap the opening hits when frames are slow."
+          },
+          {
+            "name": "VICTORY_VIEW_INLINE",
+            "value": "all",
+            "desc": "Views are named in their records, so the view table stays at a few MB instead of growing to GBs. On a 16 GB M1 Pro: 0.80 fps median in the world against 0.60 without, swap 4.9 GB against 5.4 (one 15-minute run each), as Halfwave's own M1 Pro 16 GB tester found."
           }
         ]
       }
