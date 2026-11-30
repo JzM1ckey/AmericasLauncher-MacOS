@@ -1,18 +1,31 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using AmericasLauncher.Services;
 
 namespace AmericasLauncher.Mac;
 
 /// <summary>
-/// Port Status for the Mac: the Apple Silicon runners' progress from data/mac-status.json in this repository
-/// (downloaded, else the copy built into the app), plus each runner's latest commit from GitHub.
+/// Port Status for the Mac. The runners and their scores come from the GTA VI Mac Tracker
+/// (gta6-mac-tracker.vercel.app, by @Sentaxic), whose page carries its data as one line, "const DATA = {...};";
+/// when it cannot be read, from data/mac-status.json in this repository (downloaded, else the copy built into
+/// the app). "What changed" is that file's notes plus each runner's latest commit from GitHub.
 /// Portwatch VI tracks no Mac runners, so it is not used here.
 /// </summary>
 public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJson)
 {
     public const string StatusUrl = "https://raw.githubusercontent.com/JzM1ckey/AmericasLauncher-MacOS/main/data/mac-status.json";
+    public const string TrackerUrl = "https://gta6-mac-tracker.vercel.app/";
+    public const string TrackerCredit = "GTA VI Mac Tracker by @Sentaxic";
+
+    /// <summary>The tracker's stages and the score each starts at (its own scale; a score adds the best world fps,
+    /// up to 10, and 0-5 for the picture).</summary>
+    public static readonly (string Label, int Base)[] Stages =
+    [
+        ("Groundwork", 0), ("Exe runs", 10), ("First frame", 20), ("Menus", 30),
+        ("In the world", 40), ("Player control", 50), ("Playable", 70), ("Complete", 100)
+    ];
 
     public MacPortStatusService() : this(CreateClient(), BuiltInJson) { }
 
@@ -42,8 +55,37 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
     /// <summary>Every runner from the last <see cref="FetchAsync"/>, best score first.</summary>
     public IReadOnlyList<RunnerStatus> Runners { get; private set; } = [];
 
+    /// <summary>The runners and the data date from the tracker's page, or null when the page has no data.</summary>
+    public static (List<RunnerStatus> Runners, string Date)? ParseTracker(string html)
+    {
+        var m = Regex.Match(html, @"const DATA = (\{.*\});[ \t]*$", RegexOptions.Multiline);
+        if (!m.Success) return null;
+        using var doc = JsonDocument.Parse(m.Groups[1].Value);
+        if (!doc.RootElement.TryGetProperty("efforts", out var efforts) || efforts.ValueKind != JsonValueKind.Array) return null;
+        var runners = new List<RunnerStatus>();
+        foreach (var e in efforts.EnumerateArray())
+        {
+            var stage = Math.Clamp((int)Num(e, "stage_n"), 0, Stages.Length - 1);
+            var fps = Num(e, "best_fps");
+            var score = Math.Round(Stages[stage].Base + Math.Min(fps, 10) + Num(e, "picture_pts"), 1);
+            var works = Str(e, "works").Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            runners.Add(new RunnerStatus(Str(e, "name"), Str(e, "repo"), score, Stages[stage].Label,
+                works.FirstOrDefault() ?? "-", Str(e, "picture"), fps, Str(e, "stability")));
+        }
+        if (runners.Count == 0) return null;
+        var date = Regex.Match(html, @"class=""live"">\s*Data\s+([0-9.]+)\s*<");
+        return (runners, date.Success ? date.Groups[1].Value : "");
+    }
+
+    private async Task<(List<RunnerStatus> Runners, string Date)?> FetchTrackerAsync(CancellationToken ct)
+    {
+        try { return ParseTracker(await http.GetStringAsync(TrackerUrl, ct)); }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { return null; }
+    }
+
     public async Task<PortStatusReport> FetchAsync(CancellationToken ct = default)
     {
+        var tracker = await FetchTrackerAsync(ct);
         string json;
         var builtIn = false;
         try
@@ -62,7 +104,9 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
         var updated = Str(root, "updated");
 
         var runners = new List<RunnerStatus>();
-        if (root.TryGetProperty("runners", out var list) && list.ValueKind == JsonValueKind.Array)
+        if (tracker != null)
+            runners.AddRange(tracker.Value.Runners);
+        else if (root.TryGetProperty("runners", out var list) && list.ValueKind == JsonValueKind.Array)
             foreach (var r in list.EnumerateArray())
                 runners.Add(new RunnerStatus(Str(r, "name"), Str(r, "repo"), Num(r, "score"), Str(r, "reached"),
                     Str(r, "story"), Str(r, "render"), Num(r, "fps"), Str(r, "stability")));
@@ -71,17 +115,10 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
         var leader = runners.FirstOrDefault() ?? new RunnerStatus("-", "-", 0, "-", "-", "-", 0, "-");
         var top3 = runners.Count > 0 ? Math.Round(runners.Take(3).Average(r => r.Score), 1) : 0;
 
-        // Same scale and labels as the Windows Port Status.
-        var milestones = new List<PortMilestone>
-        {
-            new("groundwork", "Groundwork", 0, leader.Score >= 0),
-            new("loads", "Exe runs", 10, leader.Score >= 10),
-            new("boots", "First frame", 20, leader.Score >= 20),
-            new("menu", "Main menu", 30, leader.Score >= 30),
-            new("world", "In the world", 40, leader.Score >= 40),
-            new("playable", "Playable", 50, leader.Score >= 50),
-            new("complete", "Complete", 100, leader.Score >= 100)
-        };
+        // The tracker's scale and labels (Playable means 10 fps or more).
+        var milestones = Stages
+            .Select(st => new PortMilestone(st.Label.ToLowerInvariant().Replace(' ', '-'), st.Label, st.Base, leader.Score >= st.Base))
+            .ToList();
 
         var changes = new List<PortChangeItem>();
         if (root.TryGetProperty("changes", out var ch) && ch.ValueKind == JsonValueKind.Array)
@@ -95,7 +132,8 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
         changes = changes.OrderByDescending(c => c.Date, StringComparer.Ordinal).ToList();   // stable: file order kept per day
 
         return new PortStatusReport(
-            UpdatedAt: builtIn ? $"{updated} (built-in data)" : updated,
+            UpdatedAt: tracker != null ? $"{tracker.Value.Date} · {TrackerCredit}".TrimStart(' ', '·')
+                : builtIn ? $"{updated} (built-in data)" : updated,
             LeaderName: leader.Name,
             LeaderRepo: leader.Repo,
             LeaderScore: leader.Score,
