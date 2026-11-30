@@ -113,18 +113,6 @@ public partial class MainWindow
 
     private async void BrowseExe_Click(object? sender, RoutedEventArgs e) => await PickGameExeAsync();
 
-    // ---- Launcher updates (off on the Mac) --------------------------------------------------------------------
-
-    private void CheckLauncherUpdate_Click(object? sender, RoutedEventArgs e)
-    {
-        if (MacPlatform.Block(msg => LauncherUpdateStatusText.Text = msg)) return;
-    }
-
-    private void OpenRelease_Click(object? sender, RoutedEventArgs e)
-    {
-        if (MacPlatform.Block(msg => LauncherUpdateStatusText.Text = msg)) return;
-    }
-
     // ---- Recommended settings ---------------------------------------------------------------------------------
 
     private void UseRecommended_Changed(object? sender, RoutedEventArgs e)

@@ -122,10 +122,10 @@ public class SettingsTests
     }
 
     [AvaloniaFact]
-    public void Updates_Card_Is_Off_On_Mac()
+    public void Updates_Card_Starts_With_Nothing_To_Install()
     {
         var w = Open();
-        Assert.False(w.FindControl<ToggleButton>("AutoUpdateToggle")!.IsEnabled);
+        Assert.True(w.FindControl<ToggleButton>("AutoUpdateToggle")!.IsEnabled);
         Assert.False(w.FindControl<Button>("OpenReleaseButton")!.IsVisible);
         Assert.False(w.FindControl<TextBlock>("TitleUpdateText")!.IsVisible);
         w.Close();

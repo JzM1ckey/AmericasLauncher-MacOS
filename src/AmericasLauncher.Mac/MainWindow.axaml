@@ -580,15 +580,15 @@
                         <TextBlock Text="Configure your game directory, executable path, storage, and launcher updates."
                                    FontSize="13" Foreground="#94A3B8" Margin="0,4,0,20"/>
 
-                        <!-- Launcher updates (off on the Mac: the author's releases are Windows builds) -->
+                        <!-- Launcher updates: the Mac releases of JzM1ckey/AmericasLauncher-MacOS -->
                         <Border Classes="settings-card" Padding="20" Margin="0,0,0,16">
                             <Grid ColumnDefinitions="210,Auto,*,Auto">
                                 <Button x:Name="CheckLauncherUpdateButton" Grid.Column="0" Classes="patriot-blue-button"
                                         Content="Check for Updates" HorizontalAlignment="Stretch"
                                         Click="CheckLauncherUpdate_Click"/>
                                 <ToggleButton x:Name="AutoUpdateToggle" Grid.Column="1" Classes="switch-toggle"
-                                              Content="Auto Update: OFF" IsChecked="False" IsEnabled="False"
-                                              Margin="12,0,0,0" ToolTip.Tip="Launcher updates are not available on macOS yet."/>
+                                              Content="Auto Update: OFF" IsChecked="False" IsCheckedChanged="AutoUpdate_Changed"
+                                              Margin="12,0,0,0" ToolTip.Tip="On: a new version is installed as soon as the launcher opens."/>
                                 <TextBlock x:Name="LauncherUpdateStatusText" Grid.Column="2" Margin="16,0,12,0"
                                            VerticalAlignment="Center" FontSize="13" Foreground="#CBD5E1"
                                            Text="Current version" TextWrapping="Wrap"/>
@@ -869,5 +869,11 @@
             </Grid>
         </Grid>
 
+        <!-- Auto Update: shown while a new version downloads and installs -->
+        <Border x:Name="AutoUpdateBanner" Grid.Row="2" ZIndex="99" IsVisible="False" Background="#1E293B"
+                BorderBrush="#3B82F6" BorderThickness="1" CornerRadius="12" Padding="16,12" Margin="0,0,16,16"
+                MaxWidth="420" VerticalAlignment="Bottom" HorizontalAlignment="Right">
+            <TextBlock x:Name="AutoUpdateBannerText" FontSize="13" FontWeight="SemiBold" Foreground="#F8FAFC" TextWrapping="Wrap"/>
+        </Border>
     </Grid>
 </Window>

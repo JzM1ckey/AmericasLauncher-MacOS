@@ -38,6 +38,7 @@ public partial class MainWindow : Window
         ConfirmLaunchAsync = AskBeforeLaunchAsync;
         InitLaunchPage();
         InitSettingsPage();
+        InitLauncherUpdates();
         UpdateOneClickState();
         LoadReleaseNotes();   // the launcher opens on Home
     }

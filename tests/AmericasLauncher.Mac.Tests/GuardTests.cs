@@ -17,17 +17,6 @@ public class GuardTests
 
     private static void Click(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
-    [AvaloniaTheory]
-    [InlineData("CheckLauncherUpdateButton")]
-    [InlineData("OpenReleaseButton")]
-    public void WindowsOnly_Update_Buttons_Say_NotAvailable(string button)
-    {
-        var w = Open();
-        Click(w.FindControl<Button>(button)!);
-        Assert.Equal(MacPlatform.NotAvailableMessage, w.FindControl<TextBlock>("LauncherUpdateStatusText")!.Text);
-        w.Close();
-    }
-
     [AvaloniaFact]
     public void Block_Is_What_The_Buttons_Use()
     {
