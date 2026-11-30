@@ -17,7 +17,6 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
 {
     public const string StatusUrl = "https://raw.githubusercontent.com/JzM1ckey/AmericasLauncher-MacOS/main/data/mac-status.json";
     public const string TrackerUrl = "https://gta6-mac-tracker.vercel.app/";
-    public const string TrackerCredit = "GTA VI Mac Tracker by @Sentaxic";
 
     /// <summary>The tracker's stages and the score each starts at (its own scale; a score adds the best world fps,
     /// up to 10, and 0-5 for the picture).</summary>
@@ -132,7 +131,7 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
         changes = changes.OrderByDescending(c => c.Date, StringComparer.Ordinal).ToList();   // stable: file order kept per day
 
         return new PortStatusReport(
-            UpdatedAt: tracker != null ? $"{tracker.Value.Date} · {TrackerCredit}".TrimStart(' ', '·')
+            UpdatedAt: tracker != null ? $"{tracker.Value.Date} (tracker)".TrimStart()
                 : builtIn ? $"{updated} (built-in data)" : updated,
             LeaderName: leader.Name,
             LeaderRepo: leader.Repo,

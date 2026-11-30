@@ -53,4 +53,37 @@ public class HomeAndPortStatusTests
         Assert.Contains(bodies, b => b.Contains("•  "));
         w.Close();
     }
+
+    [AvaloniaFact]
+    public async Task Port_Status_Scrolls_As_One_Page_So_What_Changed_Is_Never_Squeezed()
+    {
+        var w = Open();
+        w.ShowPage("PortStatusView");
+        var runners = w.FindControl<ItemsControl>("PortRunnersList")!;
+        await Until(() => runners.ItemCount > 0);
+        w.UpdateLayout();
+        var page = Assert.IsType<ScrollViewer>(w.FindControl<Control>("PortStatusView"));
+        var changes = w.FindControl<ItemsControl>("PortChangesList")!;
+        Assert.True(changes.ItemCount > 3);
+        Assert.True(page.Extent.Height > page.Viewport.Height, "the page is taller than the window, so it scrolls");
+        // Each change row has its full height: nothing inside the list is cut off.
+        Assert.True(changes.Bounds.Height >= changes.ItemCount * 20, $"What changed is {changes.Bounds.Height} px for {changes.ItemCount} rows");
+        page.Offset = new Avalonia.Vector(0, page.Extent.Height);
+        w.UpdateLayout();
+        Assert.True(page.Offset.Y > 0);
+        w.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task Every_Tracker_Stage_Has_Its_Own_Milestone_Column()
+    {
+        var w = Open();
+        w.ShowPage("PortStatusView");
+        var milestones = w.FindControl<ItemsControl>("PortMilestonesList")!;
+        await Until(() => milestones.ItemCount > 0);
+        Assert.Equal(AmericasLauncher.Mac.MacPortStatusService.Stages.Length, milestones.ItemCount);
+        var panel = milestones.ItemsPanelRoot as Avalonia.Controls.Primitives.UniformGrid;
+        Assert.Equal(milestones.ItemCount, panel!.Columns);
+        w.Close();
+    }
 }

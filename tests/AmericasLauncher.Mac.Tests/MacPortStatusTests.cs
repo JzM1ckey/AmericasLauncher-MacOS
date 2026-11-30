@@ -74,7 +74,7 @@ public class MacPortStatusTests
             (hw.Repo, hw.Reached, hw.Render, hw.Fps, hw.Stability, hw.Story));
         Assert.Equal("Halfwave", report.LeaderName);
         Assert.Equal(Math.Round((61.1 + 59 + 10) / 3, 1), report.Top3Average);
-        Assert.Equal("30.11.26 · GTA VI Mac Tracker by @Sentaxic", report.UpdatedAt);
+        Assert.Equal("30.11.26 (tracker)", report.UpdatedAt);
         Assert.Contains("Player control", report.Milestones.Where(m => m.Reached).Select(m => m.Label));
         Assert.DoesNotContain("Playable", report.Milestones.Where(m => m.Reached).Select(m => m.Label));
         Assert.Contains(report.Changes, c => c.Text == "Leader: player control");   // our own notes stay
@@ -166,7 +166,9 @@ public class MacPortStatusTests
             await Task.Delay(20);
         }
         Assert.Equal("VIctory-macOS", w.FindControl<TextBlock>("PortLeaderNameText")!.Text);
-        Assert.Equal("Data: Mac runner status (this repository) and GitHub", w.FindControl<TextBlock>("PortSourceText")!.Text);
+        var header = (StackPanel)w.FindControl<TextBlock>("PortSourceText")!.Parent!;   // the tracker is credited and linked
+        Assert.Contains(header.Children.OfType<HyperlinkButton>(), b => b.NavigateUri == new Uri("https://gta6-mac-tracker.vercel.app/"));
+        Assert.Contains(header.Children.OfType<TextBlock>(), t => t.Text == " by @Sentaxic, else ");
         Assert.EndsWith("(built-in data)", w.FindControl<TextBlock>("PortUpdatedText")!.Text);   // tests are offline
         var runners = w.FindControl<ItemsControl>("PortRunnersList")!.ItemsSource!.Cast<MacPortStatusService.RunnerStatus>().ToList();
         Assert.Equal("VIctory-macOS", runners[0].Name);
