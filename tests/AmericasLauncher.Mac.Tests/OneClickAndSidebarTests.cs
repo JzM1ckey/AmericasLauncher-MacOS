@@ -32,6 +32,19 @@ public class OneClickAndSidebarTests
     }
 
     [AvaloniaFact]
+    public void Quick_Play_Offers_VIctory_Halfwave_First_As_The_Main_Runner()
+    {
+        var w = Open("""{ "SelectedRunnerId": "victory-macos" }""");
+        var choices = w.QuickPlayChoices();
+        Assert.Equal("victory-halfwave", choices[0].Id);
+        Assert.Equal("victory-halfwave", MainWindow.QuickPlayMainRunnerId);
+        var cards = w.FindControl<ListBox>("RunnerBox")!.Items.OfType<RunnerProfile>().Select(p => p.Id).ToList();
+        Assert.Equal(cards.Where(id => id != "victory-halfwave"), choices.Skip(1).Select(p => p.Id));   // the rest keep their order
+        Assert.Contains("VIctory Halfwave", w.FindControl<TextBlock>("OneClickInfoText")!.Text);
+        w.Close();
+    }
+
+    [AvaloniaFact]
     public void A_Saved_Setup_Shows_Check_Build_And_Play_For_Its_Runner()
     {
         var w = Open("""{ "OneClickRunnerId": "victory-macos" }""");

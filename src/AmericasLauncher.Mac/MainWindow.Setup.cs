@@ -101,6 +101,15 @@ public partial class MainWindow
 
     private bool _oneClickUpdateReady;   // the button says "Update" (a check found something)
 
+    /// <summary>Quick Play's main runner: first in its setup list, picked already and marked Recommended. VIctory
+    /// Halfwave, which on a 16 GB M1 Pro drew more and ran faster than VIctory-macOS (0.60 against 0.50 fps,
+    /// 30 November 2026) with a picture closer to the console.</summary>
+    internal const string QuickPlayMainRunnerId = "victory-halfwave";
+
+    /// <summary>The runners Quick Play's setup offers: the main runner first, the rest in card order.</summary>
+    internal List<RunnerProfile> QuickPlayChoices() =>
+        _profiles.Where(p => p.Id == QuickPlayMainRunnerId).Concat(_profiles.Where(p => p.Id != QuickPlayMainRunnerId)).ToList();
+
     private RunnerProfile? OneClickProfile =>
         string.IsNullOrEmpty(_config.OneClickRunnerId) ? null : _profiles.FirstOrDefault(p => p.Id == _config.OneClickRunnerId);
 
@@ -111,7 +120,7 @@ public partial class MainWindow
         var has = p != null;
         OneClickInfoText.Text = has
             ? $"Runner: {p!.Name}. Check Update, Build, then Play."
-            : "Set up once: pick a runner and its settings. After that it is just Check Update, Build and Play.";
+            : "Set up once: pick a runner (VIctory Halfwave is recommended) and its settings. After that it is just Check Update, Build and Play.";
         OneClickSetupButton.IsVisible = !has;
         OneClickCheckButton.IsVisible = OneClickBuildButton.IsVisible = OneClickPlayButton.IsVisible = has;
         OneClickCheckButton.Content = _oneClickUpdateReady ? "Update" : "Check Update";
@@ -144,11 +153,14 @@ public partial class MainWindow
 
         var list = new ListBox
         {
-            ItemsSource = _profiles.ToList(), Background = Brush.Parse("#131823"), Foreground = Brush.Parse("#F8FAFC"),
+            ItemsSource = QuickPlayChoices(), Background = Brush.Parse("#131823"), Foreground = Brush.Parse("#F8FAFC"),
             BorderBrush = Brush.Parse("#2E3A52"), FontSize = 13, Height = 260,
-            ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<RunnerProfile>((p, _) => new TextBlock { Text = p?.Name })
+            ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<RunnerProfile>((p, _) => new TextBlock
+            {
+                Text = p?.Id == QuickPlayMainRunnerId ? $"{p.Name}  (Recommended)" : p?.Name
+            })
         };
-        list.SelectedItem = _profiles.FirstOrDefault(p => p.Id == _config.SelectedRunnerId) ?? _profiles.FirstOrDefault();
+        list.SelectedItem = QuickPlayChoices().FirstOrDefault();
         var win = NewDialog("New Setup", 460, 440);
         var next = DialogButton("Next", primary: true);
         var cancel = DialogButton("Cancel", primary: false);
