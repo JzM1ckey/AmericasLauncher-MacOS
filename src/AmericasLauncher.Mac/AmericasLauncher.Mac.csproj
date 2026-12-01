@@ -10,7 +10,7 @@
     <AssemblyName>AmericasLauncher</AssemblyName>
     <RootNamespace>AmericasLauncher</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>1.9.18</Version>
+    <Version>2.0.1</Version>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
 
@@ -28,6 +28,8 @@
     <Compile Include="..\AmericasLauncher\Services\**\*.cs" LinkBase="Shared\Services" />
     <!-- WPF colours; the Mac build has its own TerminalText (Mac/TerminalText.cs) with what ProcessRunner needs. -->
     <Compile Remove="..\AmericasLauncher\Services\TerminalText.cs" />
+    <!-- The WPF interface's English/Russian strings (v2.0.0); they walk WPF controls, so the Mac build leaves them out. -->
+    <Compile Remove="..\AmericasLauncher\Services\Localizer*.cs" />
     <Compile Include="..\AmericasLauncher\Models\**\*.cs" LinkBase="Shared\Models" />
     <!-- The Mac runner list replaces the Windows one (runners.json). -->
     <Content Include="Data\runners.mac.json">

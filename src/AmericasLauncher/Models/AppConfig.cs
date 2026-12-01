@@ -6,6 +6,9 @@ public sealed class AppConfig
     /// <summary>Nvidia - VIctory page: the folder victory.exe was downloaded to (next to the game files and exe).</summary>
     public string NvidiaFolder { get; set; } = "";
 
+    /// <summary>FoxHound page: the release tag of the FoxHound zip that was unpacked.</summary>
+    public string FoxHoundTag { get; set; } = "";
+
     /// <summary>Nvidia - VIctory page: the release tag of the victory.exe that was downloaded.</summary>
     public string NvidiaTag { get; set; } = "";
 
@@ -21,6 +24,9 @@ public sealed class AppConfig
     /// <summary>Apply each runner's recommended settings when it starts (your own Launch Options win over them).</summary>
     public bool UseRecommended { get; set; } = true;
     public bool AutoUpdate { get; set; } = false;
+
+    /// <summary>Launcher language: "en" or "ru".</summary>
+    public string Language { get; set; } = "en";
 
     /// <summary>
     /// On (default): "Update Source" only downloads and "Build" only builds, so new runner code can be checked in between.

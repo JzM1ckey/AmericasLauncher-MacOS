@@ -733,6 +733,19 @@
                             </StackPanel>
                         </RadioButton>
 
+                        <!-- FoxHound: a sub-page of Launch (standalone program) -->
+                        <RadioButton x:Name="FoxHoundNavButton" GroupName="Nav"
+                                     Style="{StaticResource NavRadioStyle}"
+                                     Margin="22,-2,0,4"
+                                     Height="38"
+                                     FontSize="13"
+                                     Checked="Nav_Checked">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="↳" Margin="0,0,8,0" VerticalAlignment="Center" Foreground="#64748B"/>
+                                <TextBlock Text="FoxHound" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+
                         <!-- Save and Mods (Nvidia - VIctory based runners) -->
                         <RadioButton x:Name="SaveNavButton" GroupName="Nav" Style="{StaticResource NavRadioStyle}" Checked="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
@@ -800,6 +813,12 @@
                                    FontSize="12"
                                    Foreground="#64748B"
                                    HorizontalAlignment="Center"/>
+                        <!-- Launcher language -->
+                        <ComboBox x:Name="LanguageBox" Style="{StaticResource ModernComboBox}" Width="130" Margin="0,8,0,0"
+                                  HorizontalAlignment="Center" SelectedIndex="0" ToolTip="Language" SelectionChanged="Language_Changed">
+                            <ComboBoxItem Tag="en" Content="English"/>
+                            <ComboBoxItem Tag="ru" Content="Русский"/>
+                        </ComboBox>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -1090,77 +1109,96 @@
 
                 <!-- VIEW: HOME -->
                 <ScrollViewer x:Name="HomeView" Visibility="Visible" VerticalScrollBarVisibility="Auto">
+                    <Grid>
                     <StackPanel>
-                        <TextBlock Text="Welcome to Americas Launcher" FontSize="36" FontWeight="Bold" Foreground="#F8FAFC"
-                                   TextWrapping="Wrap" Margin="0,6,0,8"/>
-                        <TextBlock Text="Install a runner, choose your settings and launch your own copy of the game. The Launcher is free and will always remain free."
-                                   FontSize="13.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,20"/>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="16"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <!-- Quick Play: set up once, then check for updates, build and play -->
-                                <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,16" Margin="0,0,0,0">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0">
-                                            <TextBlock Text="Quick Play" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC"/>
-                                            <TextBlock x:Name="OneClickInfoText" FontSize="12.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,12"/>
-                                            <WrapPanel>
-                                                <Button x:Name="OneClickSetupButton" Style="{StaticResource PatriotBlueButton}" Content="Start setup" Margin="0,0,10,8" Click="OneClickNewSetup_Click"/>
-                                                <Button x:Name="OneClickCheckButton" Style="{StaticResource PatriotBlueButton}" Content="Check Update" Margin="0,0,10,8" Click="OneClickCheck_Click"/>
-                                                <Button x:Name="OneClickBuildButton" Style="{StaticResource SecondaryButton}" Content="Build" Margin="0,0,10,8" Click="OneClickBuild_Click"/>
-                                                <Button x:Name="OneClickPlayButton" Style="{StaticResource PatriotRedButton}" Content="Play" Margin="0,0,10,8" Click="OneClickPlay_Click"/>
-                                            </WrapPanel>
-                                            <TextBlock x:Name="OneClickStatusText" FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap"/>
+
+                            <TextBlock Text="Welcome to Americas Launcher" FontSize="36" FontWeight="Bold" Foreground="#F8FAFC"
+                                       TextWrapping="Wrap" Margin="0,6,150,8"/>
+                            <TextBlock Text="Install a runner, choose your settings and launch your own copy of the game. The Launcher is free and will always remain free."
+                                       FontSize="13.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,20"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <!-- Quick Play: set up once, then check for updates, build and play -->
+                                    <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,16" Margin="0,0,0,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="Quick Play" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                                <TextBlock x:Name="OneClickInfoText" FontSize="12.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                                                <WrapPanel>
+                                                    <Button x:Name="OneClickSetupButton" Style="{StaticResource PatriotBlueButton}" Content="Start setup" Margin="0,0,10,8" Click="OneClickNewSetup_Click"/>
+                                                    <Button x:Name="OneClickCheckButton" Style="{StaticResource PatriotBlueButton}" Content="Check Update" Margin="0,0,10,8" Click="OneClickCheck_Click"/>
+                                                    <Button x:Name="OneClickBuildButton" Style="{StaticResource SecondaryButton}" Content="Build" Margin="0,0,10,8" Click="OneClickBuild_Click"/>
+                                                    <Button x:Name="OneClickPlayButton" Style="{StaticResource PatriotRedButton}" Content="Play" Margin="0,0,10,8" Click="OneClickPlay_Click"/>
+                                                </WrapPanel>
+                                                <TextBlock x:Name="OneClickStatusText" FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <Button x:Name="OneClickGearButton" Grid.Column="1" VerticalAlignment="Top" Style="{StaticResource SecondaryButton}"
+                                                    Padding="10,4" ToolTip="Quick Play settings" Click="OneClickGear_Click">
+                                                <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+                                            </Button>
+                                            <Popup x:Name="OneClickMenu" PlacementTarget="{Binding ElementName=OneClickGearButton}" Placement="Left"
+                                                   HorizontalOffset="-6" StaysOpen="False" AllowsTransparency="True">
+                                                <Border Background="#1A2030" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="10" Padding="8">
+                                                    <StackPanel MinWidth="180">
+                                                        <Button x:Name="OneClickChangeButton" Style="{StaticResource SecondaryButton}" Content="Change Settings" Margin="0,0,0,6" Click="OneClickChange_Click"/>
+                                                        <Button x:Name="OneClickNewButton" Style="{StaticResource SecondaryButton}" Content="New Setup" Margin="0,0,0,6" Click="OneClickNewSetup_Click"/>
+                                                        <Button x:Name="OneClickDeleteButton" Style="{StaticResource SecondaryButton}" Content="Delete Setup" Click="OneClickDelete_Click"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </Popup>
+                                        </Grid>
+                                    </Border>
+                                    <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,16" Margin="0,16,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="Planned / Future Updates" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                            <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,10,0,6"
+                                                       Text="•  More launcher languages will be added over time (English and Russian are already available)."/>
+                                            <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap"
+                                                       Text="•  The Foxhound and Kelvaroq runners will be added. Both are still being built by their own developers and will be added here once they are published."/>
                                         </StackPanel>
-                                        <Button x:Name="OneClickGearButton" Grid.Column="1" VerticalAlignment="Top" Style="{StaticResource SecondaryButton}"
-                                                Padding="10,4" ToolTip="Quick Play settings" Click="OneClickGear_Click">
-                                            <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
-                                        </Button>
-                                        <Popup x:Name="OneClickMenu" PlacementTarget="{Binding ElementName=OneClickGearButton}" Placement="Left"
-                                               HorizontalOffset="-6" StaysOpen="False" AllowsTransparency="True">
-                                            <Border Background="#1A2030" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="10" Padding="8">
-                                                <StackPanel MinWidth="180">
-                                                    <Button x:Name="OneClickChangeButton" Style="{StaticResource SecondaryButton}" Content="Change Settings" Margin="0,0,0,6" Click="OneClickChange_Click"/>
-                                                    <Button x:Name="OneClickNewButton" Style="{StaticResource SecondaryButton}" Content="New Setup" Margin="0,0,0,6" Click="OneClickNewSetup_Click"/>
-                                                    <Button x:Name="OneClickDeleteButton" Style="{StaticResource SecondaryButton}" Content="Delete Setup" Click="OneClickDelete_Click"/>
-                                                </StackPanel>
-                                            </Border>
-                                        </Popup>
-                                    </Grid>
-                                </Border>
-                                <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,16" Margin="0,16,0,0">
-                                    <StackPanel>
-                                        <TextBlock Text="Planned / Future Updates" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC"/>
-                                        <TextBlock Text="With v2.0.0:" FontSize="14" FontWeight="SemiBold" Foreground="#F8FAFC" Margin="0,10,0,6"/>
-                                        <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,0,0,6"
-                                                   Text="•  A language option will be added to the launcher. More languages will be added over time."/>
-                                        <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,0,0,6"
-                                                   Text="•  The Whiplash and Kelvaroq runners will be added. Both are still being built by their own developers and will be added here once they are published."/>
-                                        <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap"
-                                                   Text="•  Nvidia - VIctory based runner: you will be able to download any version you want. If the latest version is broken, you can download an earlier one and keep playing."/>
-                                    </StackPanel>
-                                </Border>
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="14,8">
-                                    <Expander x:Name="ReleaseNotesExpander" IsExpanded="True" Foreground="#F8FAFC">
-                                        <Expander.Header>
-                                            <TextBlock Text="Release Notes" FontSize="16" FontWeight="Bold" Foreground="#F8FAFC"/>
-                                        </Expander.Header>
-                                        <StackPanel x:Name="ReleaseNotesPanel" Margin="0,12,0,4"/>
-                                    </Expander>
-                                </Border>
-                            </StackPanel>
-                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="14,8">
+                                        <Expander x:Name="ReleaseNotesExpander" IsExpanded="True" Foreground="#F8FAFC">
+                                            <Expander.Header>
+                                                <TextBlock Text="Release Notes" FontSize="16" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                            </Expander.Header>
+                                            <StackPanel x:Name="ReleaseNotesPanel" Margin="0,12,0,4"/>
+                                        </Expander>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
                     </StackPanel>
+                        <!-- Buy me a coffee: top right of Home, opens the link from the README -->
+                        <Button x:Name="CoffeeButton" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,4,0" Cursor="Hand"
+                                ToolTip="https://buymeacoffee.com/americaslauncher" Click="Coffee_Click" Panel.ZIndex="5">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd" Background="Transparent" CornerRadius="10" Padding="12,6">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <TextBlock Text="☕" FontFamily="Segoe UI Emoji" FontSize="30" HorizontalAlignment="Center" Foreground="#FBBF24"/>
+                                            <TextBlock Text="Buy me a coffee" FontSize="12.5" FontWeight="Bold" Foreground="#FBBF24" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#33FBBF24"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </Grid>
                 </ScrollViewer>
 
                 <!-- VIEW: NVIDIA - VICTORY BASED (a sub-page of Launch; victory.exe runs here and logs to its own log) -->
@@ -1174,16 +1212,42 @@
                                    FontSize="12.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,12"/>
 
                         <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,14" Margin="0,0,0,10">
+                            <Grid>
+                            <Button x:Name="NvidiaGearButton" HorizontalAlignment="Right" VerticalAlignment="Top" Style="{StaticResource SecondaryButton}"
+                                    Padding="10,4" ToolTip="More options" Click="NvidiaGear_Click" Panel.ZIndex="5">
+                                <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+                            </Button>
+                            <Popup x:Name="NvidiaGearMenu" PlacementTarget="{Binding ElementName=NvidiaGearButton}" Placement="Left"
+                                   HorizontalOffset="-6" StaysOpen="False" AllowsTransparency="True">
+                                <Border Background="#1A2030" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="10" Padding="8">
+                                    <StackPanel MinWidth="200">
+                                        <Button Style="{StaticResource SecondaryButton}" Content="Delete victory.exe in folder"
+                                                ToolTip="Deletes the victory.exe in the folder you chose." Click="NvidiaDeleteExe_Click"/>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
                             <StackPanel>
                                 <TextBlock Text="1. Get the runner" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
                                 <TextBlock x:Name="NvidiaStatusText" Text="" FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,8"/>
                                 <WrapPanel>
-                                    <Button x:Name="NvidiaInstallButton" Style="{StaticResource PatriotBlueButton}" Content="Install"
-                                            Margin="0,0,10,0" ToolTip="Downloads the newest victory.exe (asks where to save it)." Click="NvidiaInstall_Click"/>
+                                    <Button x:Name="NvidiaInstallButton" Style="{StaticResource PatriotBlueButton}" Content="Install ▾"
+                                            Margin="0,0,10,0" ToolTip="Install last downloads the newest victory.exe. Install old lets you pick an earlier release. Both ask where to save it." Click="NvidiaInstall_Click"/>
+                                    <Popup x:Name="NvidiaInstallMenu" PlacementTarget="{Binding ElementName=NvidiaInstallButton}" Placement="Bottom"
+                                           StaysOpen="False" AllowsTransparency="True">
+                                        <Border Background="#1A2030" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="10" Padding="8" Margin="0,4,0,0">
+                                            <StackPanel MinWidth="170">
+                                                <Button x:Name="NvidiaInstallLastButton" Style="{StaticResource SecondaryButton}" Content="Install last" Margin="0,0,0,6"
+                                                        ToolTip="Downloads the newest victory.exe." Click="NvidiaInstallLast_Click"/>
+                                                <Button x:Name="NvidiaInstallOldButton" Style="{StaticResource SecondaryButton}" Content="Install old"
+                                                        ToolTip="Pick an earlier release of victory.exe, for when the newest one is broken." Click="NvidiaInstallOld_Click"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Popup>
                                     <Button x:Name="NvidiaCheckButton" Style="{StaticResource SecondaryButton}" Content="Check for updates"
                                             Margin="0,0,10,0" ToolTip="Checks whether the runner has a newer release." Click="NvidiaCheck_Click"/>
                                 </WrapPanel>
                             </StackPanel>
+                            </Grid>
                         </Border>
 
                         <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,14" Margin="0,0,0,10">
@@ -1628,11 +1692,128 @@
                     </ScrollViewer>
                 </Grid>
 
+                <!-- VIEW: FOXHOUND (a sub-page of Launch; a standalone program with its own settings window) -->
+                <ScrollViewer x:Name="FoxHoundView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock VerticalAlignment="Center">
+                            <Run Text="FoxHound" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
+                            <Run Text="  by readmet3xt-lab" FontSize="11.5" FontWeight="Normal" Foreground="#94A3B8"/>
+                        </TextBlock>
+                        <TextBlock Text="Runs standalone. Install downloads the FoxHound zip and unpacks it; Open FoxHound starts Foxhound.exe, which has its own settings window (press F1 in the game for its settings)."
+                                   FontSize="12.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,12"/>
+
+                        <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,14" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="1. Get FoxHound" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                <TextBlock x:Name="FoxHoundStatusText" Text="" FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,8"/>
+                                <WrapPanel>
+                                    <Button x:Name="FoxHoundInstallButton" Style="{StaticResource PatriotBlueButton}" Content="Install"
+                                            Margin="0,0,10,0" ToolTip="Downloads foxhound-windows-x64.zip from the latest release and unpacks it." Click="FoxHoundInstall_Click"/>
+                                    <Button x:Name="FoxHoundCheckButton" Style="{StaticResource SecondaryButton}" Content="Check for updates"
+                                            Margin="0,0,10,0" Click="FoxHoundCheck_Click"/>
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Releases page"
+                                            Margin="0,0,10,0" Click="FoxHoundReleases_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,14" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="2. Play" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                <WrapPanel Margin="0,8,0,0">
+                                    <Button x:Name="FoxHoundOpenButton" Style="{StaticResource PatriotRedButton}" Content="Open FoxHound"
+                                            Margin="0,0,10,0" ToolTip="Starts Foxhound.exe. Its settings (resolution, DLSS, folders ...) are in its own window." Click="FoxHoundOpen_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- FoxHound settings: the same values as its launcher window, written to launcher.ini -->
+                        <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,14" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="3. Settings" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                <TextBlock x:Name="FoxSettingsInfo" FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                                <StackPanel>
+                                    <StackPanel Margin="0,0,0,12" Width="560">
+                                        <TextBlock Text="GAME EXE (game_scarlett_master.exe)" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="Browse..." Padding="12,6" Margin="8,0,0,0" Click="FoxBrowseExe_Click"/>
+                                            <TextBox x:Name="FoxGameExeBox" Style="{StaticResource ModernTextBox}"/>
+                                        </DockPanel>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,0,12" Width="560">
+                                        <TextBlock Text="STREAMLINE FOLDER (for DLSS; bin\x64 of NVIDIA's Streamline SDK)" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="Browse..." Padding="12,6" Margin="8,0,0,0" Click="FoxBrowseStreamline_Click"/>
+                                            <TextBox x:Name="FoxStreamlineBox" Style="{StaticResource ModernTextBox}"/>
+                                        </DockPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                                <WrapPanel>
+                                    <StackPanel Margin="0,0,24,12" Width="270">
+                                        <TextBlock Text="RESOLUTION" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="FoxResBox" Style="{StaticResource ModernComboBox}" Width="260" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,24,12" Width="270">
+                                        <TextBlock Text="DLSS" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="FoxDlssBox" Style="{StaticResource ModernComboBox}" Width="260" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,24,12" Width="270">
+                                        <TextBlock Text="FRAME GENERATION" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="FoxFramegenBox" Style="{StaticResource ModernComboBox}" Width="260" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,24,12" Width="270">
+                                        <TextBlock Text="DISPLAY" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="FoxDisplayBox" Style="{StaticResource ModernComboBox}" Width="260" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,24,12" Width="270">
+                                        <TextBlock Text="FRAME RATE" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="FoxFpsBox" Style="{StaticResource ModernComboBox}" Width="260" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,24,12" Width="270">
+                                        <TextBlock Text="TEXTURE LOADING" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="FoxTexBox" Style="{StaticResource ModernComboBox}" Width="260" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,24,12" Width="270">
+                                        <TextBlock Text="PROCESS PRIORITY" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="FoxPriorityBox" Style="{StaticResource ModernComboBox}" Width="260" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,24,12" Width="270">
+                                        <TextBlock Text="PROFILE" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="FoxProfileBox" Style="{StaticResource ModernComboBox}" Width="260" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,24,12" Width="270">
+                                        <TextBlock Text="VRAM LIMIT (GB, or auto)" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="FoxVramBox" Style="{StaticResource ModernTextBox}" Width="260" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,24,12" Width="270">
+                                        <TextBlock Text="DARK AREAS (number, e.g. 0.8)" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="FoxAmbientBox" Style="{StaticResource ModernTextBox}" Width="260" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,24,12" Width="270">
+                                        <TextBlock Text="WATER (value from launcher.ini)" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="FoxWaterBox" Style="{StaticResource ModernTextBox}" Width="260" HorizontalAlignment="Left" ToolTip="Written as it is. Use the value your launcher.ini already has."/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,24,12" Width="270">
+                                        <TextBlock Text="LOG (e.g. warn)" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="FoxLogBox" Style="{StaticResource ModernTextBox}" Width="260" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                                <WrapPanel Margin="0,6,0,0">
+                                    <Button x:Name="FoxSaveButton" Style="{StaticResource PatriotBlueButton}" Content="Save settings"
+                                            Margin="0,0,12,0" Click="FoxSave_Click"/>
+                                    <TextBlock x:Name="FoxSettingsStatus" FontSize="12" Foreground="#94A3B8" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+
                 <!-- VIEW: SAVE (Nvidia - VIctory based runners only; the folder is shown and can be opened, never changed) -->
                 <ScrollViewer x:Name="SaveView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel MaxWidth="820" HorizontalAlignment="Left" Width="820" Margin="0,0,0,16">
                         <TextBlock Text="Save" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
-                        <TextBlock Text="Only Victory-based runners support this page (Nvidia - VIctory)."
+                        <TextBlock Text="All Victory-based runners support this page."
                                    FontSize="13" FontWeight="SemiBold" Foreground="#FBBF24" TextWrapping="Wrap" Margin="0,6,0,12"/>
                         <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,16">
                             <StackPanel>

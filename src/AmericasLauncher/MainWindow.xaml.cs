@@ -71,7 +71,7 @@ public partial class MainWindow : Window
         _launchProfiles = _profiles.Where(p => !IsNvidiaProfile(p)).ToList();
         RunnerBox.ItemsSource = _launchProfiles;
         if (RunnersDirectoryList != null)
-            RunnersDirectoryList.ItemsSource = _launchProfiles;
+            RunnersDirectoryList.ItemsSource = _profiles;   // every runner, the Nvidia - VIctory one too
         RunnerService.CustomRunnersRoot = _config.CustomRunnersDir;
         RunnerService.CustomCacheRoot = _config.CustomCacheDir;
 
@@ -79,6 +79,12 @@ public partial class MainWindow : Window
         GameFolderBox.Text = _config.GameFolder;
         GameExeBox.Text = _config.GameExe;
         AutoUpdateToggle.IsChecked = _config.AutoUpdate;
+
+        // Launcher language (English / Russian).
+        _languageInit = true;
+        LanguageBox.SelectedIndex = _config.Language == Localizer.Russian ? 1 : 0;
+        _languageInit = false;
+        Localizer.SetLanguage(_config.Language);
         UseRecommendedToggle.IsChecked = _config.UseRecommended;
         UseRecommendedToggle.Content = _config.UseRecommended ? "Recommended settings: ON" : "Recommended settings: OFF";
         AutoUpdateToggle.Content = _config.AutoUpdate ? "Auto Update: ON" : "Auto Update: OFF";
@@ -91,7 +97,7 @@ public partial class MainWindow : Window
         EnsureLogTimer();
 
 
-        Loaded += (_, _) => { LoadReleaseNotes(); UpdateOneClickState(); };   // the launcher opens on Home
+        Loaded += (_, _) => { LoadReleaseNotes(); UpdateOneClickState(); Localizer.ApplyAll(); };   // the launcher opens on Home
         Loaded += async (_, _) => await AutoCheckUpdateAsync();
 
         Loaded += async (_, _) => await CheckAllRunnersHealthAsync();
@@ -326,7 +332,7 @@ public partial class MainWindow : Window
 
     private void BrowseCustomRunnersDir_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFolderDialog { Title = "Select Custom Runners Directory" };
+        var dlg = new OpenFolderDialog { Title = Localizer.T("Select Custom Runners Directory") };
         if (dlg.ShowDialog() == true)
         {
             _config.CustomRunnersDir = dlg.FolderName;
@@ -352,7 +358,7 @@ public partial class MainWindow : Window
 
     private void BrowseCustomCacheDir_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFolderDialog { Title = "Select Custom Pipeline / Shader Cache Directory" };
+        var dlg = new OpenFolderDialog { Title = Localizer.T("Select Custom Pipeline / Shader Cache Directory") };
         if (dlg.ShowDialog() == true)
         {
             _config.CustomCacheDir = dlg.FolderName;
@@ -374,7 +380,7 @@ public partial class MainWindow : Window
 
     private void CoolStart_Click(object sender, RoutedEventArgs e)
     {
-        var confirm = MessageBox.Show(
+        var confirm = LocBox.Show(
             "Cool Start will delete all installed runners (Victory / XCL), pipeline/shader cache, and reset Americas Launcher local files.\n\nAre you sure you want to start fresh?",
             "Cool Start (Clean Reset)",
             MessageBoxButton.YesNo,
@@ -410,11 +416,11 @@ public partial class MainWindow : Window
             RefreshStorage_Click(this, new RoutedEventArgs());
             _ = CheckAllRunnersHealthAsync();
             _ = RefreshVersionAsync();
-            MessageBox.Show("Cool Start complete. All runners and local files have been reset.", "Cool Start", MessageBoxButton.OK, MessageBoxImage.Information);
+            LocBox.Show("Cool Start complete. All runners and local files have been reset.", "Cool Start", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Cool Start failed: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            LocBox.Show("Cool Start failed: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -514,16 +520,63 @@ public partial class MainWindow : Window
         return doc.RootElement.TryGetProperty("tag_name", out var t) ? t.GetString() ?? "" : "";
     }
 
-    private async void NvidiaInstall_Click(object sender, RoutedEventArgs e)
+    private void NvidiaInstall_Click(object sender, RoutedEventArgs e) => NvidiaInstallMenu.IsOpen = true;
+
+    private void NvidiaGear_Click(object sender, RoutedEventArgs e) => NvidiaGearMenu.IsOpen = true;
+
+    /// <summary>Gear > Delete victory.exe in folder: removes the victory.exe of the folder chosen at Install.</summary>
+    private void NvidiaDeleteExe_Click(object sender, RoutedEventArgs e)
     {
-        MessageBox.Show(
+        NvidiaGearMenu.IsOpen = false;
+        if (_nvidiaBusy || _nvidiaRunning)
+        {
+            LocBox.Show("Stop the game before deleting victory.exe.", "Nvidia - VIctory Based", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var exe = NvidiaExe;
+        if (exe == "" || !File.Exists(exe))
+        {
+            LocBox.Show("There is no victory.exe to delete yet. Install the runner first.", "Nvidia - VIctory Based", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        try
+        {
+            File.Delete(exe);
+            if (File.Exists(exe + ".part")) File.Delete(exe + ".part");
+            _config.NvidiaTag = "";
+            _configService.Save(_config);
+        }
+        catch (Exception ex)
+        {
+            LocBox.Show("Could not delete victory.exe: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        UpdateNvidiaState();
+    }
+
+    private async void NvidiaInstallLast_Click(object sender, RoutedEventArgs e)
+    {
+        NvidiaInstallMenu.IsOpen = false;
+        await NvidiaInstallAsync(null, null);
+    }
+
+    private async void NvidiaInstallOld_Click(object sender, RoutedEventArgs e)
+    {
+        NvidiaInstallMenu.IsOpen = false;
+        await ShowNvidiaOldReleasesAsync();
+    }
+
+    /// <summary>Downloads victory.exe into a folder the user picks. No tag = the newest release; else that release's file.</summary>
+    private async Task NvidiaInstallAsync(string? releaseTag, string? downloadUrl)
+    {
+        if (_nvidiaBusy || _nvidiaRunning) return;
+        LocBox.Show(
             "victory.exe must be downloaded into the folder where your game files and the game's exe are " +
             "(the folder that contains game_scarlett_master.exe).\n\nNext, choose that folder.",
             "Nvidia - VIctory Based", MessageBoxButton.OK, MessageBoxImage.Information);
 
         var dlg = new OpenFolderDialog
         {
-            Title = "Choose the folder with your game files and exe",
+            Title = Localizer.T("Choose the folder with your game files and exe"),
             InitialDirectory = Directory.Exists(_config.NvidiaFolder) ? _config.NvidiaFolder
                 : Directory.Exists(_config.GameFolder) ? _config.GameFolder : ""
         };
@@ -535,13 +588,16 @@ public partial class MainWindow : Window
         _nvidiaBusy = true;
         UpdateNvidiaState();
         NvidiaStatusText.Text = "Downloading victory.exe...";
-        NvidiaLog($"Downloading the newest victory.exe from https://github.com/{NvidiaRepo}/releases/latest ...");
+        NvidiaLog(releaseTag == null
+            ? $"Downloading the newest victory.exe from https://github.com/{NvidiaRepo}/releases/latest ..."
+            : $"Downloading victory.exe of release {releaseTag} from https://github.com/{NvidiaRepo}/releases ...");
         try
         {
-            string tag = "";
-            try { tag = await GetLatestNvidiaTagAsync(); } catch { /* the tag is only informational */ }
+            var tag = releaseTag ?? "";
+            if (releaseTag == null)
+                try { tag = await GetLatestNvidiaTagAsync(); } catch { /* the tag is only informational */ }
 
-            using (var resp = await NvidiaHttp.GetAsync($"https://github.com/{NvidiaRepo}/releases/latest/download/victory.exe",
+            using (var resp = await NvidiaHttp.GetAsync(downloadUrl ?? $"https://github.com/{NvidiaRepo}/releases/latest/download/victory.exe",
                        System.Net.Http.HttpCompletionOption.ResponseHeadersRead))
             {
                 resp.EnsureSuccessStatusCode();
@@ -1075,7 +1131,7 @@ public partial class MainWindow : Window
 
     private async void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        if (LaunchView == null || PortStatusView == null || RunnersView == null || SettingsView == null || NvidiaView == null || HomeView == null || SaveView == null || ModsView == null) return;
+        if (LaunchView == null || PortStatusView == null || RunnersView == null || SettingsView == null || NvidiaView == null || FoxHoundView == null || HomeView == null || SaveView == null || ModsView == null) return;
         FlushLaunchOptionsSave();   // an edit made just before leaving Settings is saved
         HomeView.Visibility = HomeNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (HomeNavButton.IsChecked == true) { LoadReleaseNotes(); UpdateOneClickState(); }
@@ -1086,9 +1142,12 @@ public partial class MainWindow : Window
         LaunchView.Visibility = LaunchNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         NvidiaView.Visibility = NvidiaNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (NvidiaNavButton.IsChecked == true) { UpdateNvidiaState(); LoadNvidiaSettings(); }
+        FoxHoundView.Visibility = FoxHoundNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (FoxHoundNavButton.IsChecked == true) { UpdateFoxHoundState(); LoadFoxSettings(); }
         PortStatusView.Visibility = PortStatusNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         RunnersView.Visibility = RunnersNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         SettingsView.Visibility = SettingsNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (Localizer.Language == Localizer.Russian) Localizer.ApplyAll();
 
         if (PortStatusNavButton.IsChecked == true && !_portLoadedOnce)
         {
@@ -1256,7 +1315,7 @@ public partial class MainWindow : Window
     private void RemoveAllEnvRows_Click(object sender, RoutedEventArgs e)
     {
         if (_launchOptionsRunner is not { } profile || _envRows.Count == 0) return;
-        var answer = MessageBox.Show(this, $"Remove all {_envRows.Count} environment variable(s) for {profile.Name}?",
+        var answer = LocBox.Show(this, $"Remove all {_envRows.Count} environment variable(s) for {profile.Name}?",
             "Remove all variables", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (answer != MessageBoxResult.Yes) return;
         ClearEnvRows();
@@ -1445,7 +1504,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Failed to delete pipeline cache: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            LocBox.Show("Failed to delete pipeline cache: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1468,7 +1527,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to delete {profile.Name}: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            LocBox.Show($"Failed to delete {profile.Name}: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1621,6 +1680,22 @@ public partial class MainWindow : Window
         }
     }
 
+    private void Coffee_Click(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo("https://buymeacoffee.com/americaslauncher") { UseShellExecute = true }); }
+        catch (Exception ex) { LocBox.Show("Could not open browser: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
+
+    private bool _languageInit;
+
+    private void Language_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_languageInit || !IsLoaded || LanguageBox.SelectedItem is not System.Windows.Controls.ComboBoxItem { Tag: string language }) return;
+        _config.Language = language;
+        _configService.Save(_config);
+        Localizer.SetLanguage(language);
+    }
+
     private void AutoUpdate_Changed(object sender, RoutedEventArgs e)
     {
         var enabled = AutoUpdateToggle.IsChecked == true;
@@ -1659,7 +1734,7 @@ public partial class MainWindow : Window
         var url = (profile.GitUrl ?? "").Trim();
         if (string.IsNullOrWhiteSpace(url))
         {
-            MessageBox.Show("No GitHub URL is set for this runner yet.", "Runners", MessageBoxButton.OK, MessageBoxImage.Information);
+            LocBox.Show("No GitHub URL is set for this runner yet.", "Runners", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         if (url.EndsWith(".git", StringComparison.OrdinalIgnoreCase))
@@ -1670,7 +1745,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Could not open browser: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            LocBox.Show("Could not open browser: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1911,7 +1986,7 @@ public partial class MainWindow : Window
 
     private void BrowseFolder_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFolderDialog { Title = "Select the game folder" };
+        var dlg = new OpenFolderDialog { Title = Localizer.T("Select the game folder") };
         if (dlg.ShowDialog() == true)
         {
             GameFolderBox.Text = _config.GameFolder = dlg.FolderName;
@@ -1924,7 +1999,7 @@ public partial class MainWindow : Window
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Select the game exe (Game.exe)",
+            Title = Localizer.T("Select the game exe (Game.exe)"),
             Filter = "Game executable (*.exe)|*.exe|All files|*.*"
         };
         if (!string.IsNullOrWhiteSpace(_config.GameFolder) && Directory.Exists(_config.GameFolder))
@@ -2036,7 +2111,7 @@ public partial class MainWindow : Window
         }
 
         // Tell the player what changed before the game starts; Cancel keeps the game from starting.
-        var notice = MessageBox.Show(
+        var notice = LocBox.Show(
             "Before the game starts:\n\n" +
             "• The Pipeline option no longer exists. The game already collects its cache while you play. " +
             "By the second or third time you play, the pipelines are built.\n\n" +
