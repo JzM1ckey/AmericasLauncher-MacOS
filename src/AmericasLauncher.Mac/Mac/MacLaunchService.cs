@@ -51,8 +51,7 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
         // 3. Console (an argument for VIctory forks).
         var args = SplitArgs(LaunchOptionsService.ComposeArgs(p.LaunchArgs, merged)
             .Replace("{gameFolder}", gameFolder).Replace("{gameExe}", gameExe));
-        if (catalog.SupportsConsole(p) && consoleMode != "off")
-            args.AddRange(["--console", consoleMode == "s" ? "series-s" : "series-x"]);
+        if (catalog.SupportsConsole(p)) args = WithConsole(args, consoleMode, catalog.Extras(p).ConsoleFirst);
 
         // 4. Upscaler.
         switch (upscaler)
@@ -65,6 +64,10 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
                 if (!string.IsNullOrWhiteSpace(fidelityFxDir)) env["VICTORY_FIDELITYFX_DIR"] = fidelityFxDir;
                 break;
         }
+
+        // Apple's Metal Shader Converter for a native runner.
+        if (catalog.Extras(p).ShaderConverterEnv is { Length: > 0 } mscVar && !env.ContainsKey(mscVar) && MacShaderConverter.Find() is { } msc)
+            env[mscVar] = msc;
 
         // 5. Where the game is, and the launcher's defaults.
         env["VICTORY_GAME_DIR"] = gameFolder;
@@ -224,5 +227,14 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
             }
         }
         catch (Exception ex) { log("[!] Game log could not be read: " + ex.Message); }
+    }
+
+    /// <summary><paramref name="args"/> with --console series-s|series-x for <paramref name="mode"/> ("s", "x";
+    /// "off" adds nothing), after the other arguments or, with <paramref name="first"/>, before them.</summary>
+    public static List<string> WithConsole(List<string> args, string mode, bool first)
+    {
+        if (mode == "off") return args;
+        string[] console = ["--console", mode == "s" ? "series-s" : "series-x"];
+        return first ? [.. console, .. args] : [.. args, .. console];
     }
 }

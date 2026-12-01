@@ -8,7 +8,13 @@ namespace AmericasLauncher.Mac;
 /// </summary>
 public static class MacShell
 {
-    private static readonly string[] HomebrewDirs = ["/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin"];
+    /// <summary>Homebrew's folders, then rustup's (Homebrew keeps its rustup out of bin; rustup.rs puts it in
+    /// ~/.cargo/bin): native runners build and start through cargo.</summary>
+    private static readonly string[] HomebrewDirs =
+    [
+        "/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", "/opt/homebrew/opt/rustup/bin",
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cargo", "bin")
+    ];
 
     public static string PathWithHomebrew(string? path)
     {

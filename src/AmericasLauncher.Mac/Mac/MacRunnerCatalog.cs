@@ -7,13 +7,17 @@ namespace AmericasLauncher.Mac;
 
 /// <summary>What the Mac build needs to know about a runner beyond the shared runner fields
 /// (the "mac" block of runners.mac.json). Paths are relative to the runner's source folder. Console is the
-/// Xbox profile used until the user picks one: "x", "s" or "off".</summary>
+/// Xbox profile used until the user picks one: "x", "s" or "off". ConsoleFirst: the runner takes --console
+/// before its other arguments (a native runner's script stops reading options at the game folder).
+/// ShaderConverterEnv: the variable that gets the path of Apple's Metal Shader Converter, for setup and launch.</summary>
 public sealed record MacRunnerExtras(
     string BuiltFile,
     IReadOnlyList<string> Checks,
     IReadOnlyList<string> Upscalers,
     string WinePrefix,
-    string Console = "x")
+    string Console = "x",
+    bool ConsoleFirst = false,
+    string ShaderConverterEnv = "")
 {
     public static readonly MacRunnerExtras None = new("", [], [], "");
 }
@@ -46,7 +50,9 @@ public sealed class MacRunnerCatalog
             if (!item.TryGetProperty("id", out var id) || !item.TryGetProperty("mac", out var mac)) continue;
             extras[id.GetString() ?? ""] = new MacRunnerExtras(
                 Str(mac, "builtFile"), List(mac, "checks"), List(mac, "upscalers"), Str(mac, "winePrefix"),
-                Str(mac, "console") is "s" or "off" ? Str(mac, "console") : "x");
+                Str(mac, "console") is "s" or "off" ? Str(mac, "console") : "x",
+                mac.TryGetProperty("consoleFirst", out var first) && first.ValueKind == JsonValueKind.True,
+                Str(mac, "shaderConverterEnv"));
         }
         return new MacRunnerCatalog(profiles, extras);
     }
@@ -58,7 +64,7 @@ public sealed class MacRunnerCatalog
     /// whether its launch script is victory.sh (run --execute) or a script of its own such as Halfwave's
     /// play-main-mac.sh, which the shared <see cref="RunnerProfile.SupportsConsole"/> does not see.</summary>
     public bool SupportsConsole(RunnerProfile p) =>
-        p.SupportsConsole || Extras(p).BuiltFile.EndsWith("victory.exe", StringComparison.OrdinalIgnoreCase);
+        p.SupportsConsole || Extras(p).ConsoleFirst || Extras(p).BuiltFile.EndsWith("victory.exe", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>True once the runner's setup has built it. Its launch script already exists right after
     /// cloning, so the built file is what counts.</summary>

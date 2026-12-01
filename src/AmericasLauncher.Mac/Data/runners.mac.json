@@ -365,5 +365,114 @@
       "winePrefix": "target/wineprefix-play",
       "console": "s"
     }
+  },
+  {
+    "id": "baremetalvi",
+    "name": "BareMetalVI",
+    "gitUrl": "https://github.com/BareMetalVI/BareMetalVI",
+    "dependencies": [],
+    "buildCommands": [
+      "bash tools/macos/native-setup.sh"
+    ],
+    "exe": "tools/macos/run-native.sh",
+    "launchArgs": "\"{gameFolder}\"",
+    "notes": "Native Metal, no Wine (experimental)",
+    "recommended": {
+      "apple": {
+        "summary": "The switches the project's README gives for today's best picture in the lit world.",
+        "env": [
+          {
+            "name": "BAREMETAL_TEXTURE_DROP_TOP_MIP",
+            "value": "1",
+            "desc": "Large sampled textures without their top mip: about 75 % less memory each."
+          },
+          {
+            "name": "BAREMETAL_CONSOLE_PIPELINES",
+            "value": "0",
+            "desc": "The project's best-picture switch (its README): console pipeline descriptions off."
+          },
+          {
+            "name": "BAREMETAL_METAL_RESIDENCY_SETS",
+            "value": "1",
+            "desc": "Keeps the game's GPU memory resident through Metal residency sets."
+          },
+          {
+            "name": "BAREMETAL_OUTPUT",
+            "value": "1280x720",
+            "desc": "Output size: 720p, the size the project measures with."
+          },
+          {
+            "name": "BAREMETAL_UPSCALER",
+            "value": "6",
+            "desc": "The game's own upscaler."
+          },
+          {
+            "name": "BAREMETAL_STEP_OVER",
+            "value": "pool",
+            "desc": "Steps over the instance-list pool trap the opening hits when frames are slow."
+          }
+        ]
+      },
+      "apple-16gb": {
+        "summary": "The README's switches plus a texture budget for 16 GB (its issue #8). On a 16 GB M1 Pro, Series S: menus at 30 fps and the first picture of the world; without the budget the GPU ran out of memory as the world loaded.",
+        "env": [
+          {
+            "name": "BAREMETAL_TEXTURE_DROP_TOP_MIP",
+            "value": "2",
+            "desc": "Large sampled textures without their top two mips (level 1 from 4096)."
+          },
+          {
+            "name": "BAREMETAL_METAL_TEXTURE_BUDGET_MB",
+            "value": "2048",
+            "desc": "Keeps host texture copies under 2 GB, dropping the least recently used."
+          },
+          {
+            "name": "BAREMETAL_COLD_HEAP_EVICT",
+            "value": "1",
+            "desc": "Over the budget, also gives up idle textures the heaps still name."
+          },
+          {
+            "name": "BAREMETAL_CONSOLE_PIPELINES",
+            "value": "0",
+            "desc": "The project's best-picture switch (its README): console pipeline descriptions off."
+          },
+          {
+            "name": "BAREMETAL_METAL_RESIDENCY_SETS",
+            "value": "1",
+            "desc": "Keeps the game's GPU memory resident through Metal residency sets."
+          },
+          {
+            "name": "BAREMETAL_OUTPUT",
+            "value": "1280x720",
+            "desc": "Output size: 720p, the size the project measures with."
+          },
+          {
+            "name": "BAREMETAL_UPSCALER",
+            "value": "6",
+            "desc": "The game's own upscaler."
+          },
+          {
+            "name": "BAREMETAL_STEP_OVER",
+            "value": "pool",
+            "desc": "Steps over the instance-list pool trap the opening hits when frames are slow."
+          }
+        ]
+      }
+    },
+    "mac": {
+      "builtFile": "target/x86_64-apple-darwin/release/baremetal",
+      "checks": [
+        "arm64",
+        "macos15",
+        "rosetta",
+        "xcode",
+        "msc"
+      ],
+      "upscalers": [],
+      "winePrefix": "",
+      "console": "s",
+      "consoleFirst": true,
+      "shaderConverterEnv": "BAREMETAL_MSC_DYLIB"
+    }
   }
 ]

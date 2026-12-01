@@ -73,6 +73,11 @@ public sealed class MacPrerequisites(
                     : "Apple's Game Porting Toolkit is missing. Sign in at https://developer.apple.com/download/all/?q=game%20porting%20toolkit " +
                       "(a free Apple account works), download the newest Game Porting Toolkit .dmg (4.0 beta 3 or newer) and leave it unopened in Downloads, " +
                       "or choose where it is in Settings > Custom Directories.";
+            case "msc":
+                return MacShaderConverter.Find() != null
+                    ? null
+                    : "Apple's Metal Shader Converter is missing. Install it from https://developer.apple.com/metal/shader-converter/ " +
+                      "(a free Apple account works), or install VIctory Halfwave first: its Wine carries a copy this runner can use.";
             case "disk15":
                 // Only the first setup builds Wine; later runs reuse it.
                 if (File.Exists(Path.Combine(sourceDir, "target", "wine-cx", "bin", "wine"))) return null;

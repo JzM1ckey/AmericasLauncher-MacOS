@@ -58,6 +58,8 @@ public sealed class MacRunnerInstaller(MacRunnerCatalog catalog, MacPrerequisite
                 log($"> {command}");
                 var env = new Dictionary<string, string?> { ["PATH"] = MacShell.CurrentPath() };
                 if (!string.IsNullOrWhiteSpace(toolkitDmg)) env["GPTK_DMG"] = toolkitDmg;
+                if (catalog.Extras(p).ShaderConverterEnv is { Length: > 0 } mscVar && MacShaderConverter.Find() is { } msc)
+                    env[mscVar] = msc;
                 var code = await ProcessRunner.RunAsync("/bin/zsh", $"-c \"{Escape(command)}\"", dir, log, ct, env);
                 if (code != 0)
                 {

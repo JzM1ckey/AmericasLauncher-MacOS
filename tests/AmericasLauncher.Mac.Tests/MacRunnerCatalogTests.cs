@@ -11,7 +11,7 @@ public class MacRunnerCatalogTests
     public void Catalog_Lists_VictoryMacOS_Halfwave_And_Three_Custom_Slots()
     {
         var catalog = MacRunnerCatalog.Load();
-        Assert.Equal(["custom", "custom2", "custom3", "victory-macos", "victory-halfwave"], catalog.Profiles.Select(p => p.Id));
+        Assert.Equal(["custom", "custom2", "custom3", "victory-macos", "victory-halfwave", "baremetalvi"], catalog.Profiles.Select(p => p.Id));
         var victory = catalog.Profiles.Single(p => p.Id == "victory-macos");
         Assert.Equal("https://github.com/pragyaangaur/VIctory-macOS", victory.GitUrl);
         Assert.Equal(["./setup.sh"], victory.BuildCommands);
