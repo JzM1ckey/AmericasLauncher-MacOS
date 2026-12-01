@@ -22,7 +22,8 @@ interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple 
 |---|---|---|
 | 1 | The full interface on macOS: Home, Launch, Port Status, Runners, Settings | ✅ Done |
 | 2 | Installing, updating, starting and stopping Mac runners (VIctory-macOS) through their own scripts | ✅ Done |
-| 2 | Port Status for Mac runners, from the [GTA VI Mac Tracker](https://gta6-mac-tracker.vercel.app/) | ✅ Done |
+| 2 | Port Status for Mac runners, from [MetalWatch-VI](https://metalwatch-vi.github.io/) | ✅ Done |
+| 2 | The interface in English, Ukrainian or Russian | ✅ Done |
 | 2 | Quick Play, the Save page, VIctory Halfwave with settings for 16 GB Macs | ✅ Done |
 | 3 | A `.app` you can download ([Releases](https://github.com/JzM1ckey/AmericasLauncher-MacOS/releases)) that updates itself | ✅ Preview |
 | 4 | More Mac runners (ScarlettMac, XCL Mac), notarized app | 🚧 Planned |
@@ -55,9 +56,12 @@ What works on the Mac:
   Xbox pads (Wine's `DisableHidraw`), which the launcher does in the runner's Wine prefix before a launch.
 - **Upscaler** per runner in Runner Settings: the game's own, AMD FSR (pick the folder with
   `amd_fidelityfx_upscaler_dx12.dll` in Settings), or Off. MetalFX is not offered yet: no Mac runner supports it.
-- **Port Status:** every public Apple Silicon effort as the [GTA VI Mac Tracker](https://gta6-mac-tracker.vercel.app/)
-  by [@Sentaxic](https://x.com/Sentaxic) ranks it (stage, best fps, picture, stability), scored the tracker's way.
-  When the tracker cannot be reached, [`data/mac-status.json`](data/mac-status.json) (kept by hand) is used.
+- **Language:** English, Ukrainian or Russian, picked under the version in the sidebar (logs and release
+  notes stay in English).
+- **Port Status:** every public Apple Silicon effort as [MetalWatch-VI](https://metalwatch-vi.github.io/) ranks
+  it, from its JSON API (score, milestone, best fps, track, verification), with its changelog. When MetalWatch
+  cannot be reached, the [GTA VI Mac Tracker](https://gta6-mac-tracker.vercel.app/) by [@Sentaxic](https://x.com/Sentaxic)
+  is used, scored the tracker's way; when neither can, [`data/mac-status.json`](data/mac-status.json) (kept by hand) is used.
   "What changed" shows that file's notes and each runner's latest commit from GitHub. Portwatch VI tracks only
   Windows runners, so it is not used on the Mac.
 - **Save:** the save folder of a VIctory based runner, found in its Wine prefix
@@ -151,8 +155,8 @@ More in [src/AmericasLauncher.Mac/README.md](src/AmericasLauncher.Mac/README.md)
 ## Credits
 
 Americas Launcher was created by [isaac-btw](https://github.com/isaac-btw/AmericasLauncher). This fork only adds
-the macOS version. Port Status uses the [GTA VI Mac Tracker](https://gta6-mac-tracker.vercel.app/) by
-[@Sentaxic](https://x.com/Sentaxic); VIctory Halfwave is by [halfwave50](https://github.com/halfwave50).
+the macOS version. Port Status uses [MetalWatch-VI](https://metalwatch-vi.github.io/) and the
+[GTA VI Mac Tracker](https://gta6-mac-tracker.vercel.app/) by [@Sentaxic](https://x.com/Sentaxic); VIctory Halfwave is by [halfwave50](https://github.com/halfwave50).
 
 ## Support development
 

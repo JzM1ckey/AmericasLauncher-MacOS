@@ -80,6 +80,44 @@ public class MacPortStatusTests
         Assert.Contains(report.Changes, c => c.Text == "Leader: player control");   // our own notes stay
     }
 
+    private const string MetalWatch = "https://metalwatch-vi.github.io/api/v1/latest.json";
+
+    /// <summary>Shaped like MetalWatch-VI's api/v1/latest.json (only the fields the launcher reads).</summary>
+    private const string MetalWatchJson = """
+        { "schema_version": "1.0", "last_updated_utc": "2026-12-01T10:45:48Z",
+          "projects": [
+            { "id": "bm", "name": "BareMetalVI", "repo": "BareMetalVI/BareMetalVI", "track": "native", "verification": "Verified", "score": 56.9,
+              "playable": true, "milestone": "Playable (~4.3–5.4 FPS · open world walk/drive)", "upstream": "Native host, no Wine" },
+            { "id": "jd", "name": "0xjohnny Direct Metal (VIctory)", "repo": "0xjohnnydev/VIctory-macOS-halfwave50", "track": "hybrid", "verification": "Self-reported",
+              "score": 66.9, "playable": true, "milestone": "Playable (~30 FPS self-rep M5 Pro 64 GB)", "upstream": "Fork of Halfwave" },
+            { "id": "mv", "name": "MetVL", "repo": "cloverfield11/MetVL", "track": "native", "verification": "Verified", "score": 12, "milestone": "Boots", "upstream": "" } ],
+          "recent_changelog": [ { "date": "1 Dec 10:45", "timestamp": "2026-12-01T10:45:48Z", "tag": "Fast Track", "title": "0xjohnny Direct Metal takes #1" } ] }
+        """;
+
+    [Fact]
+    public async Task MetalWatch_Comes_First_With_Its_Own_Scores()
+    {
+        var service = Service(new() { [MetalWatch] = MetalWatchJson, [Tracker] = TrackerPage, [Raw] = Status });
+        var report = await service.FetchAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(["0xjohnny Direct Metal (VIctory)", "BareMetalVI", "MetVL"], service.Runners.Select(r => r.Name));
+        var jd = service.Runners[0];
+        Assert.Equal(("0xjohnnydev/VIctory-macOS-halfwave50", 66.9, "Playable", 30.0, "Self-reported", "hybrid"),
+            (jd.Repo, jd.Score, jd.Reached, jd.Fps, jd.Stability, jd.Render));
+        Assert.Equal(5.4, service.Runners[1].Fps);   // the top of a range
+        Assert.Equal(0, service.Runners[2].Fps);
+        Assert.Equal("2026-12-01 10:45 UTC (MetalWatch)", report.UpdatedAt);
+        Assert.Contains(report.Changes, c => c is { Date: "2026-12-01", Kind: "FAST TRACK", Text: "0xjohnny Direct Metal takes #1" });
+        Assert.Contains(report.Changes, c => c.Text == "Leader: player control");   // our own notes stay
+    }
+
+    [Fact]
+    public async Task Without_MetalWatch_The_Tracker_Page_Is_Used()
+    {
+        var report = await Service(new() { [MetalWatch] = "{ \"broken\": ", [Tracker] = TrackerPage, [Raw] = Status })
+            .FetchAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("Halfwave", report.LeaderName);
+    }
+
     [Fact]
     public async Task A_Tracker_Page_Without_Its_Data_Falls_Back_To_Our_File()
     {

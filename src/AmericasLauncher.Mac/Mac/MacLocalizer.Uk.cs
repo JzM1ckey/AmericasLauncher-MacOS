@@ -1,0 +1,193 @@
+// SPDX-License-Identifier: GPL-2.0-only
+namespace AmericasLauncher.Mac;
+
+// English text ||| Ukrainian text. {0}, {1}: any text; {n0}: a number; \n: a line break. Lines starting with # are comments.
+public static partial class MacLocalizer
+{
+    private const string UkData = """
+# ---- sidebar and window
+- New Update available ||| - Доступне оновлення
+Github Page ||| Сторінка на GitHub
+Home ||| Головна
+Launch ||| Запуск
+Save ||| Збереження
+Mods ||| Моди
+Soon ||| Незабаром
+Coming soon: no Apple Silicon runner loads mods yet ||| Незабаром: жоден раннер для Apple Silicon ще не завантажує моди
+Port Status ||| Статус порту
+Runners ||| Раннери
+Settings ||| Налаштування
+Language ||| Мова
+A new launcher update is available ||| Доступне оновлення лаунчера
+Questions & Requests?\nClick here ||| Питання та побажання?\nНатисніть тут
+# ---- home
+Welcome to Americas Launcher ||| Ласкаво просимо до Americas Launcher
+Install a runner, choose your settings and launch your own copy of the game. The Launcher is free and will always remain free. ||| Встановіть раннер, оберіть налаштування та запустіть свою копію гри. Лаунчер безкоштовний і завжди таким залишиться.
+Quick Play ||| Швидка гра
+Change Settings, New Setup, Delete Setup ||| Змінити налаштування, нове налаштування, видалити налаштування
+Change Settings ||| Змінити налаштування
+New Setup ||| Нове налаштування
+Delete Setup ||| Видалити налаштування
+Set Up ||| Налаштувати
+Check Update ||| Перевірити оновлення
+Build ||| Зібрати
+▶  Play ||| ▶  Грати
+Planned / Future Updates ||| Заплановано / майбутні оновлення
+•  More Apple Silicon runners as they become playable on a Mac. ||| •  Більше раннерів для Apple Silicon, коли на них можна буде грати на Mac.
+•  Mods, once an Apple Silicon runner loads them. ||| •  Моди, щойно раннер для Apple Silicon почне їх завантажувати.
+Release Notes ||| Що нового
+Setup saved. Press Check Update. ||| Налаштування збережено. Натисніть «Перевірити оновлення».
+Checking... ||| Перевірка...
+This Custom Runner has no GitHub URL yet. Use the gear > Change Settings. ||| У цього власного раннера ще немає адреси GitHub. Шестірня > Змінити налаштування.
+Up to date. ||| Актуальна версія.
+A new version is available. Press Update. ||| Доступна нова версія. Натисніть «Оновити».
+Not installed yet. Press Update to download it, then Build. ||| Ще не встановлено. Натисніть «Оновити», щоб завантажити, потім «Зібрати».
+Could not check (offline or git missing). ||| Не вдалося перевірити (немає мережі або git).
+Could not check: {0} ||| Не вдалося перевірити: {0}
+Runner: {0}. Check Update, Build, then Play. ||| Раннер: {0}. Перевірте оновлення, зберіть, потім грайте.
+Set up once: pick a runner (VIctory Halfwave is recommended) and its settings. After that it is just Check Update, Build and Play. ||| Налаштуйте один раз: оберіть раннер (рекомендовано VIctory Halfwave) і його налаштування. Далі лише «Перевірити оновлення», «Зібрати» і «Грати».
+Update ||| Оновити
+Save and finish setup ||| Зберегти й завершити
+Save and close ||| Зберегти й закрити
+# ---- launch
+Launch options for this runner ||| Параметри запуску цього раннера
+Rename this Custom Runner ||| Перейменувати цей власний раннер
+Runner Status ||| Стан раннера
+Please select a runner ||| Оберіть раннер
+Runner Settings ||| Налаштування раннера
+Upscaler: Game ||| Апскейлер: гри
+↻  Update Source ||| ↻  Оновити код
+Download or update the runner's source with git. Nothing is built or run. ||| Завантажити або оновити код раннера через git. Нічого не збирається і не запускається.
+Install / Update ||| Встановити / оновити
+▶  Launch Game ||| ▶  Запустити гру
+■  Stop Game ||| ■  Зупинити гру
+⏱  Benchmark ||| ⏱  Бенчмарк
+⚙  Build ||| ⚙  Зібрати
+Runs the runner's own benchmark: the game passes its menus by itself, stands still, measures 120 world frames after 60 warm-up frames and closes. About 7 minutes on a 16 GB M1 Pro. Results are saved in Application Support/AmericasLauncher/bench. ||| Запускає власний бенчмарк раннера: гра сама проходить меню, персонаж стоїть, вимірюються 120 кадрів у світі після 60 кадрів розігріву, і гра закривається. Близько 7 хвилин на M1 Pro з 16 ГБ. Результати зберігаються в Application Support/AmericasLauncher/bench.
+Emulator version: - ||| Версія емулятора: -
+Emulator version: not installed ||| Версія емулятора: не встановлено
+Emulator version: {0} ||| Версія емулятора: {0}
+Source: {0} · not built yet ||| Код: {0} · ще не зібрано
+Source: {0} · built: {1} ||| Код: {0} · зібрано: {1}
+Game Folder and Game Exe are not selected. Please select them in Settings. ||| Не обрано папку гри та exe-файл гри. Оберіть їх у налаштуваннях.
+Click 'Update Source', then 'Build' first. ||| Спершу натисніть «Оновити код», потім «Зібрати».
+Click 'Install / Update' first. ||| Спершу натисніть «Встановити / оновити».
+Send ||| Надіслати
+Click to cycle between Xbox Series X, Xbox Series S, and OFF for this runner. ||| Натисніть, щоб перемикати Xbox Series X, Xbox Series S і ВИМК для цього раннера.
+This runner has no console selection. ||| У цього раннера немає вибору консолі.
+Click to cycle the upscaler this runner offers: the game's own, AMD FSR, or Off. MetalFX is not offered by any Mac runner yet. ||| Натисніть, щоб перемикати апскейлер цього раннера: власний гри, AMD FSR або вимкнено. MetalFX поки не пропонує жоден раннер для Mac.
+This runner has no upscaler choice. ||| У цього раннера немає вибору апскейлера.
+Yellow: New source upstream (Update Source), or downloaded but not built yet (Build). ||| Жовтий: є новий код (Оновити код) або його завантажено, але ще не зібрано (Зібрати).
+Yellow: Runner is installed, but an update is available. ||| Жовтий: раннер встановлено, але є оновлення.
+Black: Runner is not built yet. ||| Чорний: раннер ще не зібрано.
+Black: Runner is not installed yet. ||| Чорний: раннер ще не встановлено.
+{0} — Apple Silicon ||| {0} — Apple Silicon
+# ---- save page
+Only VIctory based runners support this page (VIctory-macOS, VIctory Halfwave and Custom Runners built from VIctory). ||| Цю сторінку підтримують лише раннери на основі VIctory (VIctory-macOS, VIctory Halfwave і власні раннери, зібрані з VIctory).
+Save folder ||| Папка збережень
+Found automatically in the runner's Wine prefix: drive_c/users/<user>/AppData/Local/victory/data/<TITLE_ID>/saves. Each runner keeps its own saves. The folder cannot be changed here. ||| Знаходиться автоматично в Wine-префіксі раннера: drive_c/users/<user>/AppData/Local/victory/data/<TITLE_ID>/saves. Кожен раннер має власні збереження. Змінити папку тут не можна.
+Open save folder ||| Відкрити папку збережень
+Refresh ||| Оновити
+Runner: none installed yet. ||| Раннер: ще жодного не встановлено.
+Runner: {0} ||| Раннер: {0}
+Could not open the folder: {0} ||| Не вдалося відкрити папку: {0}
+No save folder yet. Install a VIctory based runner and run the game once; the folder is created automatically. ||| Папки збережень ще немає. Встановіть раннер на основі VIctory і запустіть гру один раз: папка створиться автоматично.
+No save folder yet. Play with this runner and save once (run the game once); the folder is created automatically. ||| Папки збережень ще немає. Пограйте з цим раннером і збережіться один раз: папка створиться автоматично.
+# ---- port status
+Data:  ||| Дані:
+, else the  ||| , інакше
+ by @Sentaxic, else  |||  від @Sentaxic, інакше
+Loading... ||| Завантаження...
+Overall progress · closest effort to playable ||| Загальний прогрес · найближчий до грабельного стану
+Top 3 avg: --% ||| Середнє топ-3: --%
+Top 3 avg: {0}% · Reached: {1} ||| Середнє топ-3: {0}% · Досягнуто: {1}
+✓ Reached ||| ✓ Досягнуто
+Pending ||| Очікується
+Story progress ||| Прогрес сюжету
+Rendering ||| Рендеринг
+Performance ||| Продуктивність
+Stability ||| Стабільність
+Mac runners ||| Раннери для Mac
+What changed ||| Що змінилося
+Click any runner to open its GitHub repository in your browser. ||| Натисніть на раннер, щоб відкрити його репозиторій GitHub у браузері.
+Open GitHub ↗ ||| Відкрити GitHub ↗
+Failed to load: {0} ||| Не вдалося завантажити: {0}
+Updated ||| Оновлено
+Updated: {0} ||| Оновлено: {0}
+# ---- settings
+Configure your game directory, executable path, storage, and launcher updates. ||| Налаштуйте папку гри, шлях до exe-файлу, сховище та оновлення лаунчера.
+Check for Updates ||| Перевірити оновлення
+Auto Update: OFF ||| Автооновлення: ВИМК
+Auto Update: ON ||| Автооновлення: УВІМК
+On: a new version is installed as soon as the launcher opens. ||| Увімкнено: нова версія встановлюється одразу, коли відкривається лаунчер.
+Current version ||| Поточна версія
+Current version: v{0} ||| Поточна версія: v{0}
+Update Now ||| Оновити зараз
+Open Release ||| Відкрити реліз
+Checking for updates... ||| Перевірка оновлень...
+You are up to date (v{0}). ||| У вас остання версія (v{0}).
+Update available: {0} (current: v{1}). ||| Доступне оновлення: {0} (поточна: v{1}).
+Could not check for updates: {0} ||| Не вдалося перевірити оновлення: {0}
+Update {0} found, but the launcher is not running from its app, so it cannot replace itself. ||| Знайдено оновлення {0}, але лаунчер запущено не з застосунку, тож він не може себе замінити.
+Update {0} found, but its download is not ready yet. ||| Знайдено оновлення {0}, але його завантаження ще не готове.
+Updating to {0}... the launcher restarts by itself. ||| Оновлення до {0}... лаунчер перезапуститься сам.
+Updating to {0}: {1} ||| Оновлення до {0}: {1}
+Update failed: {0} ||| Оновлення не вдалося: {0}
+Game Folder ||| Папка гри
+Select Game Folder ||| Обрати папку гри
+Game Executable ||| Exe-файл гри
+Select Game Exe ||| Обрати exe гри
+Custom Runners ||| Власні раннери
+Three slots for your own runners. Enter the GitHub repository URL without .git at the end. Example: https://github.com/Marvisak/VIctory ||| Три слоти для ваших власних раннерів. Вкажіть адресу репозиторію GitHub без .git у кінці. Приклад: https://github.com/Marvisak/VIctory
+1. Custom Runner 1 ||| 1. Власний раннер 1
+2. Custom Runner 2 ||| 2. Власний раннер 2
+3. Custom Runner 3 ||| 3. Власний раннер 3
+Cleared. This Custom Runner's buttons are disabled until a GitHub URL is set. ||| Очищено. Кнопки цього власного раннера вимкнені, доки не вказано адресу GitHub.
+Saved: {0} ||| Збережено: {0}
+Recommended Settings ||| Рекомендовані налаштування
+Each runner's own project recommends settings for how to run the game. They are applied every time you launch. Your own Launch Options below win over them. On Apple Silicon a runner's general recommendations are used. ||| Проєкт кожного раннера рекомендує налаштування для запуску гри. Вони застосовуються під час кожного запуску. Ваші власні параметри запуску нижче мають перевагу. На Apple Silicon використовуються загальні рекомендації раннера.
+Recommended settings: ON ||| Рекомендовані налаштування: УВІМК
+Recommended settings: OFF ||| Рекомендовані налаштування: ВИМК
+This runner has no recommended settings. ||| У цього раннера немає рекомендованих налаштувань.
+Launch Options ||| Параметри запуску
+Extra settings for each runner. Used every time it starts. Saved automatically. ||| Додаткові налаштування для кожного раннера. Застосовуються під час кожного запуску. Зберігаються автоматично.
+RUNNER ||| РАННЕР
+EXTRA ARGUMENTS ||| ДОДАТКОВІ АРГУМЕНТИ
+Added after the runner's own arguments, e.g. --console series-s ||| Додаються після власних аргументів раннера, напр. --console series-s
+ENVIRONMENT VARIABLES ||| ЗМІННІ СЕРЕДОВИЩА
+Name ||| Назва
+Value ||| Значення
+Remove ||| Видалити
+None yet. Add one, or paste a list of NAME=value lines. ||| Поки немає. Додайте змінну або вставте список рядків NAME=value.
++ Add ||| + Додати
+Add a variable ||| Додати змінну
+Paste list ||| Вставити список
+Add NAME=value lines from the clipboard ||| Додати рядки NAME=value з буфера обміну
+Copy list ||| Копіювати список
+Copy these variables as NAME=value lines ||| Скопіювати ці змінні як рядки NAME=value
+Remove all ||| Видалити все
+Remove every variable for this runner ||| Видалити всі змінні цього раннера
+Storage & Cache ||| Сховище та кеш
+Cool Start (Reset) ||| Чистий старт (скидання)
+Delete all runners, cache, and Americas Launcher local files to start fresh ||| Видалити всі раннери, кеш і локальні файли Americas Launcher, щоб почати з нуля
+Refresh Sizes ||| Оновити розміри
+Custom Directories ||| Власні папки
+Runners Folder ||| Папка раннерів
+Browse... ||| Огляд...
+Reset ||| Скинути
+Pipeline Cache ||| Кеш конвеєрів
+The folder with amd_fidelityfx_upscaler_dx12.dll (AMD FidelityFX SDK, Kits/FidelityFX/signedbin) ||| Папка з amd_fidelityfx_upscaler_dx12.dll (AMD FidelityFX SDK, Kits/FidelityFX/signedbin)
+Apple's Game Porting Toolkit .dmg, needed for the first setup of a Mac runner ||| .dmg Game Porting Toolkit від Apple, потрібен для першого налаштування раннера для Mac
+Pipeline / Shader Cache ||| Кеш конвеєрів / шейдерів
+Delete Cache ||| Видалити кеш
+Installed Runners ||| Встановлені раннери
+Delete ||| Видалити
+Review Before Build: OFF ||| Перегляд перед збіркою: ВИМК
+Review Before Build: ON ||| Перегляд перед збіркою: УВІМК
+Splits Install / Update into Update Source (downloads the runner with git, builds and runs nothing) and Build (builds the downloaded source without updating it), so a runner's new code can be checked before it is built. ||| Розділяє «Встановити / оновити» на «Оновити код» (завантажує раннер через git, нічого не збирає і не запускає) та «Зібрати» (збирає завантажений код, не оновлюючи його), щоб новий код раннера можна було переглянути до збірки.
+# ---- dialogs
+No ||| Ні
+OK ||| OK
+Yes ||| Так
+""";
+}

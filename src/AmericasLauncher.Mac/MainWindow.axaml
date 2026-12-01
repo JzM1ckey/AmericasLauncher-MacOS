@@ -132,6 +132,9 @@
                         </HyperlinkButton>
                         <TextBlock x:Name="SidebarVersionText" Text="" FontSize="12" Foreground="#64748B"
                                    HorizontalAlignment="Center"/>
+                        <!-- Language (v2.0.1): English, Ukrainian or Russian; see Mac/MacLocalizer.cs. -->
+                        <ComboBox x:Name="LanguageBox" HorizontalAlignment="Center" Margin="0,6,0,0" MinWidth="120"
+                                  FontSize="12" ToolTip.Tip="Language" SelectionChanged="Language_Changed"/>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -326,8 +329,6 @@
                                     <StackPanel>
                                         <TextBlock Text="Planned / Future Updates" FontSize="16" FontWeight="Bold" Foreground="#F8FAFC"/>
                                         <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,10,0,6"
-                                                   Text="•  Launcher languages, when the original launcher adds them (its v2.0.0)."/>
-                                        <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,0,0,6"
                                                    Text="•  More Apple Silicon runners as they become playable on a Mac."/>
                                         <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap"
                                                    Text="•  Mods, once an Apple Silicon runner loads them."/>
@@ -382,7 +383,7 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
-                <!-- VIEW: PORT STATUS (the GTA VI Mac Tracker, else data/mac-status.json; plus GitHub). The whole page
+                <!-- VIEW: PORT STATUS (MetalWatch-VI, else the GTA VI Mac Tracker, else data/mac-status.json; plus GitHub). The whole page
                      scrolls: with every tracked effort listed, a fixed-height last row was squeezed to nothing. -->
                 <ScrollViewer x:Name="PortStatusView" IsVisible="False" VerticalScrollBarVisibility="Auto">
                 <Grid RowDefinitions="Auto,Auto,Auto,Auto" Margin="0,0,12,16">
@@ -392,6 +393,11 @@
                             <TextBlock Text="Port Status" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                 <TextBlock x:Name="PortSourceText" Text="Data: " FontSize="12.5" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                <HyperlinkButton NavigateUri="https://metalwatch-vi.github.io/"
+                                                 Padding="0" Foreground="#60A5FA" VerticalAlignment="Center">
+                                    <TextBlock Text="MetalWatch-VI" FontSize="12.5" TextDecorations="Underline"/>
+                                </HyperlinkButton>
+                                <TextBlock Text=", else the " FontSize="12.5" Foreground="#94A3B8" VerticalAlignment="Center"/>
                                 <HyperlinkButton NavigateUri="https://gta6-mac-tracker.vercel.app/"
                                                  Padding="0" Foreground="#60A5FA" VerticalAlignment="Center">
                                     <TextBlock Text="GTA VI Mac Tracker" FontSize="12.5" TextDecorations="Underline"/>

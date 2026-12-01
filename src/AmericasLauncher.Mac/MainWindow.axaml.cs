@@ -41,6 +41,30 @@ public partial class MainWindow : Window
         InitLauncherUpdates();
         UpdateOneClickState();
         LoadReleaseNotes();   // the launcher opens on Home
+        InitLanguage();
+    }
+
+    /// <summary>The language selector under the version (English, Ukrainian, Russian), set from the saved choice.</summary>
+    private void InitLanguage()
+    {
+        _loadingLanguage = true;
+        LanguageBox.ItemsSource = MacLocalizer.Languages.Select(l => l.Name).ToList();
+        var code = MacLocalizer.Normalize(_config.Language);
+        LanguageBox.SelectedIndex = Array.FindIndex(MacLocalizer.Languages, l => l.Code == code);
+        _loadingLanguage = false;
+        MacLocalizer.Register(this);
+        MacLocalizer.SetLanguage(code);
+    }
+
+    private bool _loadingLanguage;
+
+    private void Language_Changed(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingLanguage || LanguageBox.SelectedIndex < 0) return;
+        var code = MacLocalizer.Languages[LanguageBox.SelectedIndex].Code;
+        _config.Language = code;
+        _configService.Save(_config);
+        MacLocalizer.SetLanguage(code);
     }
 
     /// <summary>Opens a page by its view name (e.g. "SettingsView").</summary>
