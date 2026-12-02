@@ -67,21 +67,21 @@
                         <RadioButton x:Name="HomeNavButton" Classes="nav-radio" GroupName="Nav" IsChecked="True"
                                      IsCheckedChanged="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🏠" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                <TextBlock Classes="nav-icon" Text="🏠"/>
                                 <TextBlock Text="Home" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="LaunchNavButton" Classes="nav-radio" GroupName="Nav"
                                      IsCheckedChanged="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🚀" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                <TextBlock Classes="nav-icon" Text="🚀"/>
                                 <TextBlock Text="Launch" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="SaveNavButton" Classes="nav-radio" GroupName="Nav"
                                      Margin="16,0,0,0" IsCheckedChanged="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="💾" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                <TextBlock Classes="nav-icon" Text="💾"/>
                                 <TextBlock Text="Save" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
@@ -89,7 +89,7 @@
                         <RadioButton x:Name="ModsNavButton" Classes="nav-radio" GroupName="Nav" IsEnabled="False"
                                      Margin="16,0,0,0" ToolTip.Tip="Coming soon: no Apple Silicon runner loads mods yet">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🧩" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                <TextBlock Classes="nav-icon" Text="🧩"/>
                                 <TextBlock Text="Mods" VerticalAlignment="Center"/>
                                 <TextBlock Text="Soon" FontSize="10.5" Foreground="#EAB308" Margin="8,1,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
@@ -101,21 +101,21 @@
                         <RadioButton x:Name="PortStatusNavButton" Classes="nav-radio" GroupName="Nav"
                                      IsCheckedChanged="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="📡" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                <TextBlock Classes="nav-icon" Text="📡"/>
                                 <TextBlock Text="Port Status" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="RunnersNavButton" Classes="nav-radio" GroupName="Nav"
                                      IsCheckedChanged="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="📦" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                <TextBlock Classes="nav-icon" Text="📦"/>
                                 <TextBlock Text="Runners" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="SettingsNavButton" Classes="nav-radio" GroupName="Nav"
                                      IsCheckedChanged="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="⚙" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                <TextBlock Classes="nav-icon" Text="⚙"/>
                                 <TextBlock Text="Settings" VerticalAlignment="Center"/>
                                 <Ellipse x:Name="SettingsUpdateDot" Width="9" Height="9" Fill="#EAB308"
                                          Margin="8,1,0,0" VerticalAlignment="Center" IsVisible="False"

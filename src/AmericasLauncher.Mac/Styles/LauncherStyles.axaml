@@ -49,6 +49,17 @@
             </ControlTemplate>
         </Setter>
     </Style>
+    <!-- The sidebar's emoji icons. Laid out with the emoji font's own line metrics: with the text font's, macOS
+         cut off the top of each glyph (Apple Color Emoji is taller than the text face). -->
+    <Style Selector="TextBlock.nav-icon">
+        <Setter Property="FontFamily" Value="Apple Color Emoji"/>
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="FontWeight" Value="Normal"/>
+        <Setter Property="Width" Value="22"/>
+        <Setter Property="TextAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="0,0,8,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
     <Style Selector="RadioButton.nav-radio:pointerover">
         <Setter Property="Foreground" Value="#FFFFFF"/>
     </Style>
