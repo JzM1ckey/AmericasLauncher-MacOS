@@ -22,6 +22,20 @@ public class MacLauncherUpdaterTests
     private static string List(params string[] releases) => "[" + string.Join(",", releases) + "]";
 
     [Fact]
+    public void A_Latest_Release_Missing_From_The_List_Is_Still_Picked()
+    {
+        // GitHub's releases list can lag behind /releases/latest after a release is published.
+        var list = List(Release("mac-2.0.8", asset: "AmericasLauncher-macOS-2.0.8-arm64.zip"));
+        var latest = Release("mac-2.0.9", asset: "AmericasLauncher-macOS-2.0.9-arm64.zip");
+        Assert.Null(MacLauncherUpdater.Pick(list, new Version(2, 0, 8)));
+        var u = MacLauncherUpdater.Pick(list, new Version(2, 0, 8), latest)!;
+        Assert.Equal("mac-2.0.9", u.Tag);
+        Assert.Equal("https://dl/AmericasLauncher-macOS-2.0.9-arm64.zip", u.ZipUrl);
+        // An older Latest does not hide a newer release in the list.
+        Assert.Equal("mac-2.0.8", MacLauncherUpdater.Pick(list, new Version(2, 0, 7), Release("mac-2.0.6"))!.Tag);
+    }
+
+    [Fact]
     public void The_Newest_Mac_Release_With_Its_Zip_Is_Picked()
     {
         var json = List(

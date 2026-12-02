@@ -18,18 +18,25 @@ public static class MacLauncherUpdater
 {
     public const string Repo = "JzM1ckey/AmericasLauncher-MacOS";
     public const string ReleasesApi = "https://api.github.com/repos/" + Repo + "/releases?per_page=30";
+    /// <summary>The release GitHub marks Latest. The releases list can leave a new release out for a while after
+    /// it is published (mac-2.0.9 was missing from it, while /releases/latest already returned it), so the
+    /// check reads both.</summary>
+    public const string LatestApi = "https://api.github.com/repos/" + Repo + "/releases/latest";
     public const string AppName = "Americas Launcher.app";
 
     public static string AssetName(Version v) => $"AmericasLauncher-macOS-{v.ToString(3)}-arm64.zip";
 
     /// <summary>The newest published Mac release in a GitHub releases list (drafts, pre-releases and tags other
     /// than mac-X.Y.Z left out), or null.</summary>
-    public static MacUpdate? Newest(string releasesJson)
+    public static MacUpdate? Newest(string releasesJson, string? latestJson = null)
     {
         using var doc = JsonDocument.Parse(releasesJson);
-        if (doc.RootElement.ValueKind != JsonValueKind.Array) return null;
+        using var latest = string.IsNullOrWhiteSpace(latestJson) ? null : JsonDocument.Parse(latestJson);
+        var releases = new List<JsonElement>();
+        if (doc.RootElement.ValueKind == JsonValueKind.Array) releases.AddRange(doc.RootElement.EnumerateArray());
+        if (latest?.RootElement.ValueKind == JsonValueKind.Object) releases.Add(latest.RootElement);
         MacUpdate? best = null;
-        foreach (var r in doc.RootElement.EnumerateArray())
+        foreach (var r in releases)
         {
             if (Bool(r, "draft") || Bool(r, "prerelease")) continue;
             var tag = Str(r, "tag_name");
@@ -47,17 +54,29 @@ public static class MacLauncherUpdater
     }
 
     /// <summary>The newest Mac release when it is newer than <paramref name="current"/>, else null.</summary>
-    public static MacUpdate? Pick(string releasesJson, Version current) =>
-        Newest(releasesJson) is { } u && u.Version > Normal(current) ? u : null;
+    public static MacUpdate? Pick(string releasesJson, Version current, string? latestJson = null) =>
+        Newest(releasesJson, latestJson) is { } u && u.Version > Normal(current) ? u : null;
 
     public static async Task<MacUpdate?> CheckAsync(HttpClient http, Version current, CancellationToken ct = default)
     {
-        using var req = new HttpRequestMessage(HttpMethod.Get, ReleasesApi);
+        var list = await GetAsync(http, ReleasesApi, current, ct);
+        string? latest = null;
+        try { latest = await GetAsync(http, LatestApi, current, ct); }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            // The list alone still works (a repository without a Latest release answers 404).
+        }
+        return Pick(list, current, latest);
+    }
+
+    private static async Task<string> GetAsync(HttpClient http, string url, Version current, CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, url);
         req.Headers.UserAgent.ParseAdd($"AmericasLauncher-macOS/{current.ToString(3)}");
         req.Headers.Accept.ParseAdd("application/vnd.github+json");
         using var res = await http.SendAsync(req, ct);
         res.EnsureSuccessStatusCode();
-        return Pick(await res.Content.ReadAsStringAsync(ct), current);
+        return await res.Content.ReadAsStringAsync(ct);
     }
 
     /// <summary>The .app bundle a running executable is in (".../X.app/Contents/MacOS/exe"), or null when it does
