@@ -102,3 +102,41 @@ public class MacSettingsCoolStartTests
         w.Close();
     }
 }
+
+public class MacCachesTests
+{
+    [Fact]
+    public void Clear_All_Caches_Deletes_Runner_Caches_And_Keeps_Saves_And_Other_Programs()
+    {
+        string Make(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "f.bin"), "12345");
+            return dir;
+        }
+        var bareMetal = MacCaches.BareMetalCacheDir();
+        Assert.StartsWith(TestAppBuilder.Home, bareMetal);
+        var caches = new[]
+        {
+            Make(AmericasLauncher.Services.RunnerService.PipelineCacheDir),
+            Make(bareMetal),
+            Make(Path.Combine(MacShaderCache.Root, "victory.exe")),
+            Make(Path.Combine(MacShaderCache.Root, "xcl.exe")),
+            Make(Path.Combine(Path.GetDirectoryName(MacShaderCache.Root)!, "dev.baremetal.native")),
+        };
+        var saves = Make(Path.Combine(Path.GetDirectoryName(bareMetal)!, "data"));
+        var otherGame = Make(Path.Combine(MacShaderCache.Root, "steam.exe"));
+
+        Assert.Equal(caches.Order(), MacCaches.Existing().Select(e => e.Path).Order());
+        var failed = new List<string>();
+        Assert.Equal(25, MacCaches.ClearAll(failed));
+
+        Assert.Empty(failed);
+        Assert.All(caches, c => Assert.False(Directory.Exists(c)));
+        Assert.True(Directory.Exists(saves));
+        Assert.True(Directory.Exists(otherGame));
+        Assert.Empty(MacCaches.Existing());
+        Directory.Delete(saves, true);
+        Directory.Delete(otherGame, true);
+    }
+}

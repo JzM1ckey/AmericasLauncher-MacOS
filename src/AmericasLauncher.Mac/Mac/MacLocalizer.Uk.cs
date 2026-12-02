@@ -178,6 +178,12 @@ Remove every variable for this runner ||| Видалити всі змінні �
 Storage & Cache ||| Сховище та кеш
 Cool Start (Reset) ||| Чистий старт (скидання)
 Delete all runners, cache, and Americas Launcher local files to start fresh ||| Видалити всі раннери, кеш і локальні файли Americas Launcher, щоб почати з нуля
+Clear All Caches ||| Очистити всі кеші
+Delete every runner's shader and pipeline cache. Runners, the lifted title and saves are kept ||| Видалити кеш шейдерів і конвеєрів усіх раннерів. Раннери, ліфт гри та збереження лишаються
+There are no caches to clear. ||| Кешів для очищення немає.
+Delete {0} of caches?\n\n{1}\n\nClose the game first. Runners, the lifted title and saves are kept. The next start compiles the shaders again, so it will be slow for a while. ||| Видалити {0} кешів?\n\n{1}\n\nСпершу закрийте гру. Раннери, ліфт гри та збереження лишаються. Під час наступного запуску шейдери компілюватимуться знову, тож якийсь час гра працюватиме повільно.
+Cleared {0} of caches. Could not delete:\n{1} ||| Очищено {0} кешів. Не вдалося видалити:\n{1}
+Cleared {0} of caches. ||| Очищено {0} кешів.
 Refresh Sizes ||| Оновити розміри
 Custom Directories ||| Власні папки
 Runners Folder ||| Папка раннерів

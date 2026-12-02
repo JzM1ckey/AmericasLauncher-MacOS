@@ -540,6 +540,39 @@ public partial class MainWindow
         }
     }
 
+    private async void ClearAllCaches_Click(object? sender, RoutedEventArgs e)
+    {
+        var entries = await Task.Run(() => MacCaches.Existing()
+            .Select(c => (c.Path, Size: RunnerService.GetDirectorySize(c.Path))).ToList());
+        if (entries.Count == 0)
+        {
+            await MessageDialog.ShowAsync(this, MacLocalizer.T("Clear All Caches"), MacLocalizer.T("There are no caches to clear."));
+            return;
+        }
+        var list = string.Join("\n", entries.Select(c => $"•  {c.Path} ({RunnerService.FormatBytes(c.Size)})"));
+        var total = RunnerService.FormatBytes(entries.Sum(c => c.Size));
+        var yes = await MessageDialog.ShowAsync(this, MacLocalizer.T("Clear All Caches"),
+            MacLocalizer.T($"Delete {total} of caches?\n\n{list}\n\nClose the game first. Runners, the lifted title and saves are kept. " +
+                           "The next start compiles the shaders again, so it will be slow for a while."),
+            yesNo: true);
+        if (!yes) return;
+
+        ClearAllCachesButton.IsEnabled = false;
+        try
+        {
+            var failed = new List<string>();
+            var freed = await Task.Run(() => MacCaches.ClearAll(failed));
+            await RefreshStorageAsync();
+            await MessageDialog.ShowAsync(this, MacLocalizer.T("Clear All Caches"), failed.Count == 0
+                ? MacLocalizer.T($"Cleared {RunnerService.FormatBytes(freed)} of caches.")
+                : MacLocalizer.T($"Cleared {RunnerService.FormatBytes(freed)} of caches. Could not delete:\n{string.Join("\n", failed)}"));
+        }
+        finally
+        {
+            ClearAllCachesButton.IsEnabled = true;
+        }
+    }
+
     private async void DeleteRunner_Click(object? sender, RoutedEventArgs e)
     {
         if ((sender as Control)?.Tag is not RunnerProfile profile) return;

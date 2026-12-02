@@ -178,6 +178,12 @@ Remove every variable for this runner ||| Quitar todas las variables de este run
 Storage & Cache ||| Almacenamiento y caché
 Cool Start (Reset) ||| Cool Start (restablecer)
 Delete all runners, cache, and Americas Launcher local files to start fresh ||| Eliminar todos los runners, la caché y los archivos locales de Americas Launcher para empezar de cero
+Clear All Caches ||| Borrar todas las cachés
+Delete every runner's shader and pipeline cache. Runners, the lifted title and saves are kept ||| Eliminar la caché de shaders y pipelines de todos los runners. Se conservan los runners, el título traducido y las partidas guardadas
+There are no caches to clear. ||| No hay cachés que borrar.
+Delete {0} of caches?\n\n{1}\n\nClose the game first. Runners, the lifted title and saves are kept. The next start compiles the shaders again, so it will be slow for a while. ||| ¿Eliminar {0} de cachés?\n\n{1}\n\nCierra primero el juego. Se conservan los runners, el título traducido y las partidas guardadas. En el próximo inicio los shaders se compilarán de nuevo, así que irá lento durante un rato.
+Cleared {0} of caches. Could not delete:\n{1} ||| Se borraron {0} de cachés. No se pudo eliminar:\n{1}
+Cleared {0} of caches. ||| Se borraron {0} de cachés.
 Refresh Sizes ||| Actualizar tamaños
 Custom Directories ||| Carpetas personalizadas
 Runners Folder ||| Carpeta de runners

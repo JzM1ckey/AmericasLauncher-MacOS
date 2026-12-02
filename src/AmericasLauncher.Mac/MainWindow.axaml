@@ -775,6 +775,10 @@
                                                 Padding="12,6" Margin="0,0,8,0"
                                                 ToolTip.Tip="Delete all runners, cache, and Americas Launcher local files to start fresh"
                                                 Click="CoolStart_Click"/>
+                                        <Button x:Name="ClearAllCachesButton" Classes="patriot-blue-button patriot-red-button"
+                                                Content="Clear All Caches" Padding="12,6" Margin="0,0,8,0"
+                                                ToolTip.Tip="Delete every runner's shader and pipeline cache. Runners, the lifted title and saves are kept"
+                                                Click="ClearAllCaches_Click"/>
                                         <Button Classes="patriot-blue-button secondary-button" Content="Refresh Sizes"
                                                 Padding="12,6" Click="RefreshStorage_Click"/>
                                     </StackPanel>
