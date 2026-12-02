@@ -80,13 +80,13 @@ Change Settings ||| Изменить настройки
 New Setup ||| Новая настройка
 Delete Setup ||| Удалить настройку
 Planned / Future Updates ||| Планируемые обновления
-•  More launcher languages will be added over time (English and Russian are already available). ||| •  Со временем будут добавлены новые языки лаунчера (английский и русский уже доступны).
+•  More launcher languages will be added over time (English, Russian and Spanish are already available). ||| •  Со временем будут добавлены новые языки лаунчера (английский, русский и испанский уже доступны).
 •  The Foxhound and Kelvaroq runners will be added. Both are still being built by their own developers and will be added here once they are published. ||| •  Будут добавлены раннеры Foxhound и Kelvaroq. Оба ещё разрабатываются своими авторами и появятся здесь после публичного выпуска.
 Release Notes ||| Примечания к выпуску
 Buy me a coffee ||| Угостите меня кофе
 Runner: {0}. Check Update, Build, then Play. ||| Раннер: {0}. Проверить обновления, Собрать, затем Играть.
 Set up once: pick a runner and its settings. After that it is just Check Update, Build and Play. ||| Настройте один раз: выберите раннер и его настройки. Дальше остаётся: «Проверить обновления», «Собрать» и «Играть».
-Nvidia - VIctory has nothing to build: Update downloads victory.exe. ||| У Nvidia - VIctory нечего собирать: «Обновить» скачивает victory.exe.
+Darner has nothing to build: Update downloads victory.exe. ||| У Darner нечего собирать: «Обновить» скачивает victory.exe.
 Setup saved. Press Check Update. ||| Настройка сохранена. Нажмите «Проверить обновления».
 Checking... ||| Проверка...
 victory.exe is not downloaded yet. Press Update. ||| victory.exe ещё не скачан. Нажмите «Обновить».
@@ -104,7 +104,7 @@ OK ||| OK
 Cancel ||| Отмена
 Next ||| Далее
 1. Choose the runner for Quick Play: ||| 1. Выберите раннер для быстрой игры:
-Nvidia - VIctory: DLSS settings ||| Nvidia - VIctory: настройки DLSS
+Darner: DLSS settings ||| Darner: настройки DLSS
 {0}: Custom Runner settings ||| {0}: настройки Custom Runner
 {0}: Recommended settings & Launch options ||| {0}: рекомендуемые настройки и параметры запуска
 Save and finish setup ||| Сохранить и завершить настройку
@@ -114,7 +114,7 @@ Delete the Quick Play setup? Installed runners and their settings are kept. ||| 
 Start a new setup? It replaces the current one. ||| Начать новую настройку? Она заменит текущую.
 # ---- nvidia page
   by TrustNo1-Coder |||   от TrustNo1-Coder
-Best with Nvidia. Install downloads the newest victory.exe from the runner's releases; Play with Framegen starts it and shows its log below. ||| Лучше всего для Nvidia. «Установить» скачивает свежий victory.exe из релизов раннера, «Играть с Framegen» запускает его и показывает его журнал ниже.
+Formerly Nvidia - VIctory: renamed to Darner, but it still runs the same. Best with Nvidia. Install downloads the newest victory.exe from the Darner releases on Codeberg; Play with Framegen starts it and shows its log below. ||| Раньше назывался Nvidia - VIctory: переименован в Darner, но работает так же. Лучше всего с Nvidia. «Установить» скачивает новейший victory.exe из релизов Darner на Codeberg; «Играть с Framegen» запускает его и показывает лог ниже.
 1. Get the runner ||| 1. Получить раннер
 Install ▾ ||| Установить ▾
 Install last ||| Установить последнюю
@@ -137,7 +137,7 @@ Starts the downloaded victory.exe. ||| Запускает скачанный vic
 Stop ||| Остановить
 3. DLSS settings ||| 3. Настройки DLSS
 The same settings as the game's F1 menu, saved to victory-settings.txt (only these are changed; the rest of the file stays as it is). Applies at the next start. ||| Те же настройки, что в меню F1 игры; сохраняются в victory-settings.txt (меняются только они, остальная часть файла не затрагивается). Применяются при следующем запуске.
-To change these settings, install the Nvidia - VIctory runner and run the game once. The settings file is created automatically when it runs. ||| Чтобы менять эти настройки, установите раннер Nvidia - VIctory и один раз запустите игру. Файл настроек создаётся автоматически при запуске.
+To change these settings, install the Darner runner and run the game once. The settings file is created automatically when it runs. ||| Чтобы менять эти настройки, установите раннер Darner и один раз запустите игру. Файл настроек создаётся автоматически при запуске.
 FRAME GENERATION ||| ГЕНЕРАЦИЯ КАДРОВ
 FRAME GEN TYPE ||| ТИП ГЕНЕРАЦИИ КАДРОВ
 FRAME RATE CAP ||| ОГРАНИЧЕНИЕ FPS
@@ -181,7 +181,7 @@ Choose the folder with your game files and exe ||| Выберите папку �
 victory.exe must be downloaded into the folder where your game files and the game's exe are (the folder that contains game_scarlett_master.exe). ||| victory.exe нужно скачать в папку, где лежат файлы игры и её exe (папка с game_scarlett_master.exe).
 Next, choose that folder. ||| Сейчас выберите эту папку.
 # ---- keybinds window
-Mouse and keyboard defaults (Nvidia - VIctory Based) ||| Клавиши мыши и клавиатуры по умолчанию (Nvidia - VIctory Based)
+Mouse and keyboard defaults (Darner) ||| Клавиши мыши и клавиатуры по умолчанию (Darner)
 Turn on "Mouse and keyboard" and save. In the game, press F1 > Key bindings (mouse and keyboard) to change the keys. They are saved in bindings.ini in {0}. ||| Включите «Мышь и клавиатура» и сохраните. В игре нажмите F1 > Key bindings (mouse and keyboard), чтобы изменить клавиши. Они сохраняются в bindings.ini в {0}.
 Sensitivity ||| Чувствительность
 Move up ||| Движение вперёд
@@ -220,8 +220,8 @@ All Victory-based runners support this page. ||| Эту страницу под�
 Save folder ||| Папка сохранений
 Found automatically: %LOCALAPPDATA%\victory\data\<TITLE_ID>\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here. ||| Находится автоматически: %LOCALAPPDATA%\victory\data\<TITLE_ID>\saves. Title ID у каждого компьютера свой, поэтому лаунчер определяет его сам. Папку здесь изменить нельзя.
 Open save folder ||| Открыть папку сохранений
-No save folder yet. Install the Nvidia - VIctory runner and run the game once; the folder is created automatically. ||| Папки сохранений пока нет. Установите раннер Nvidia - VIctory и один раз запустите игру: папка создаётся автоматически.
-Only works with the Nvidia - VIctory based runner. ||| Работает только с раннером на основе Nvidia - VIctory.
+No save folder yet. Install the Darner runner and run the game once; the folder is created automatically. ||| Папки сохранений пока нет. Установите раннер Darner и один раз запустите игру: папка создаётся автоматически.
+Only works with the Darner based runner. ||| Работает только с раннером на основе Darner.
 Mods folder ||| Папка модов
 %LOCALAPPDATA%\victory\mods. The launcher creates it if it is missing. The runner loads every .dll in it at the next start. The folder cannot be changed here. ||| %LOCALAPPDATA%\victory\mods. Лаунчер создаёт её, если её нет. Раннер загружает все .dll из неё при следующем запуске. Папку здесь изменить нельзя.
 Open mods folder ||| Открыть папку модов
@@ -287,7 +287,7 @@ Select Custom Runners Directory ||| Выберите папку для свои�
 Select Custom Pipeline / Shader Cache Directory ||| Выберите папку для кэша конвейеров / шейдеров
 Select the game folder ||| Выберите папку игры
 Select the game exe (Game.exe) ||| Выберите exe игры (Game.exe)
-Recommended settings are disabled for Nvidia - VIctory Based (the runner manages its own settings). ||| Для Nvidia - VIctory Based рекомендуемые настройки отключены (раннер управляет настройками сам).
+Recommended settings are disabled for Darner (the runner manages its own settings). ||| Для Darner рекомендуемые настройки отключены (раннер управляет настройками сам).
 GPU is set to Off — recommended settings are disabled. ||| GPU выключен — рекомендуемые настройки отключены.
 This runner has no recommended settings. ||| У этого раннера нет рекомендуемых настроек.
 Arguments: {0} ||| Аргументы: {0}
@@ -413,5 +413,74 @@ Deletes the victory.exe in the folder you chose. ||| Удаляет victory.exe 
 Stop the game before deleting victory.exe. ||| Остановите игру перед удалением victory.exe.
 There is no victory.exe to delete yet. Install the runner first. ||| Удалять пока нечего: victory.exe не скачан. Сначала установите раннер.
 Could not delete victory.exe: {0} ||| Не удалось удалить victory.exe: {0}
+1. Custom Runner 1 ||| 1. Пользовательский runner 1
+2. Custom Runner 2 ||| 2. Пользовательский runner 2
+3. Custom Runner 3 ||| 3. Пользовательский runner 3
+1. Get FoxHound ||| 1. Получить FoxHound
+1080p to 1440p ||| 1080p до 1440p
+1113x626 (Balanced) ||| 1113x626 (Сбалансированный)
+1280x720 (Quality) ||| 1280x720 (Качество)
+2. Game Settings ||| 2. Настройки игры
+3. Settings ||| 3. Настройки
+30 (the game) ||| 30 (игра)
+640x360 (Ultra Performance, fastest) ||| 640x360 (Ультрапроизводительность, самый быстрый)
+6x (most) ||| 6x (максимум)
+960x540 (Performance) ||| 960x540 (Производительность)
+Auto ||| Авто
+Auto (by mode) ||| Авто (по режиму)
+Balanced ||| Сбалансированный
+DARK AREAS (number, e.g. 0.8) ||| ТЁМНЫЕ ОБЛАСТИ (число, например 0.8)
+DISPLAY ||| ЭКРАН
+DLAA (native) ||| DLAA (нативный)
+Default ||| По умолчанию
+Downloads foxhound-windows-x64.zip from the latest release and unpacks it. ||| Скачивает foxhound-windows-x64.zip из последнего релиза и распаковывает его.
+FRAME RATE ||| ЧАСТОТА КАДРОВ
+FSR 3 (older cards) ||| FSR 3 (старые карты)
+Full (default) ||| Полная (по умолчанию)
+GAME EXE (game_scarlett_master.exe) ||| EXE ИГРЫ (game_scarlett_master.exe)
+Half ||| Половинная
+High ||| Высокая
+Install ||| Установить
+LOG (e.g. warn) ||| ЛОГ (например, warn)
+Launch Game ||| Запустить игру
+Low ||| Низкая
+Medium ||| Средняя
+Needs a restart. Loading screens and menu art stay at full resolution on every setting. ||| Требуется перезапуск. Экраны загрузки и графика меню остаются в полном разрешении при любой настройке.
+None ||| Нет
+Off ||| Выкл.
+Open FoxHound ||| Открыть FoxHound
+PROCESS PRIORITY ||| ПРИОРИТЕТ ПРОЦЕССА
+PROFILE ||| ПРОФИЛЬ
+Quality ||| Качество
+RESOLUTION ||| РАЗРЕШЕНИЕ
+Releases page ||| Страница релизов
+Runs standalone. Install downloads the FoxHound zip and unpacks it; Open FoxHound starts Foxhound.exe, which has its own settings window (press F1 in the game for its settings). ||| Работает автономно. Установить скачивает zip FoxHound и распаковывает его; Открыть FoxHound запускает Foxhound.exe, у которого есть своё окно настроек (в игре нажмите F1 для её настроек).
+STREAMLINE FOLDER (for DLSS; bin\x64 of NVIDIA's Streamline SDK) ||| ПАПКА STREAMLINE (для DLSS; bin\x64 из SDK Streamline от NVIDIA)
+Series S (faster) ||| Series S (быстрее)
+Starts Foxhound.exe. Its settings (resolution, DLSS, folders ...) are in its own window. ||| Запускает Foxhound.exe. Его настройки (разрешение, DLSS, папки...) находятся в его собственном окне.
+TEXTURE LOADING ||| ЗАГРУЗКА ТЕКСТУР
+TEXTURE QUALITY (lower uses less video memory) ||| КАЧЕСТВО ТЕКСТУР (низкие значения используют меньше видеопамяти)
+Ultra Performance ||| Ультрапроизводительность
+VRAM LIMIT (GB, or auto) ||| ЛИМИТ VRAM (ГБ или авто)
+WATER (value from launcher.ini) ||| ВОДА (значение из launcher.ini)
+Written as it is. Use the value your launcher.ini already has. ||| Записывается как есть. Используйте значение, которое уже есть в launcher.ini.
+Americas Launcher crashed ||| Americas Launcher аварийно завершил работу
+Turn on "Mouse and keyboard" and save. In the game, press F1 > Key bindings (mouse and keyboard) to change the keys. ||| Включите «Мышь и клавиатура» и сохраните. В игре нажмите F1 > Управление (мышь и клавиатура), чтобы изменить клавиши.
+Could not save: ||| Не удалось сохранить:
+Downloading FoxHound... ||| Скачивание FoxHound...
+Game exe (game_scarlett_master.exe) ||| EXE игры (game_scarlett_master.exe)
+Run Foxhound.exe once first: the settings file is created then. ||| Сначала запустите Foxhound.exe один раз: тогда создаётся файл настроек.
+Saved. FoxHound uses them the next time it starts. ||| Сохранено. FoxHound применит их при следующем запуске.
+Streamline folder (bin\x64) ||| Папка Streamline (bin\x64)
+Unpacking... ||| Распаковка...
+The mods folder could not be created: ||| Не удалось создать папку модов:
+Could not check: ||| Не удалось проверить:
+Custom Runner ||| Пользовательский runner
+Auto Update failed: ||| Автообновление не удалось:
+Could not check for updates: ||| Не удалось проверить обновления:
+Failed to load: ||| Не удалось загрузить:
+Install failed: ||| Установка не удалась:
+Loaded from ||| Загружено из
+Update failed: ||| Обновление не удалось:
 """;
 }

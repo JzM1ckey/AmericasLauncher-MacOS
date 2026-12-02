@@ -720,7 +720,7 @@
                             </StackPanel>
                         </RadioButton>
 
-                        <!-- Nvidia - VIctory Based: a sub-page of Launch -->
+                        <!-- Darner: a sub-page of Launch -->
                         <RadioButton x:Name="NvidiaNavButton" GroupName="Nav"
                                      Style="{StaticResource NavRadioStyle}"
                                      Margin="22,-2,0,4"
@@ -729,7 +729,7 @@
                                      Checked="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="↳" Margin="0,0,8,0" VerticalAlignment="Center" Foreground="#64748B"/>
-                                <TextBlock Text="Nvidia - VIctory" VerticalAlignment="Center"/>
+                                <TextBlock Text="Darner" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
 
@@ -746,7 +746,7 @@
                             </StackPanel>
                         </RadioButton>
 
-                        <!-- Save and Mods (Nvidia - VIctory based runners) -->
+                        <!-- Save and Mods (Darner based runners) -->
                         <RadioButton x:Name="SaveNavButton" GroupName="Nav" Style="{StaticResource NavRadioStyle}" Checked="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="💾" Margin="0,0,10,0" VerticalAlignment="Center"/>
@@ -818,6 +818,8 @@
                                   HorizontalAlignment="Center" SelectedIndex="0" ToolTip="Language" SelectionChanged="Language_Changed">
                             <ComboBoxItem Tag="en" Content="English"/>
                             <ComboBoxItem Tag="ru" Content="Русский"/>
+                            <ComboBoxItem Tag="es" Content="Español"/>
+                            <ComboBoxItem Tag="fr" Content="Français"/>
                         </ComboBox>
                     </StackPanel>
                 </Grid>
@@ -1161,7 +1163,7 @@
                                         <StackPanel>
                                             <TextBlock Text="Planned / Future Updates" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC"/>
                                             <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,10,0,6"
-                                                       Text="•  More launcher languages will be added over time (English and Russian are already available)."/>
+                                                       Text="•  More launcher languages will be added over time (English, Russian and Spanish are already available)."/>
                                             <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap"
                                                        Text="•  The Foxhound and Kelvaroq runners will be added. Both are still being built by their own developers and will be added here once they are published."/>
                                         </StackPanel>
@@ -1202,13 +1204,18 @@
                 </ScrollViewer>
 
                 <!-- VIEW: NVIDIA - VICTORY BASED (a sub-page of Launch; victory.exe runs here and logs to its own log) -->
-                <ScrollViewer x:Name="NvidiaView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <Grid x:Name="NvidiaView" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <TextBlock VerticalAlignment="Center">
-                            <Run Text="Nvidia - VIctory Based" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
+                            <Run Text="Darner" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
                             <Run Text="  by TrustNo1-Coder" FontSize="11.5" FontWeight="Normal" Foreground="#94A3B8"/>
                         </TextBlock>
-                        <TextBlock Text="Best with Nvidia. Install downloads the newest victory.exe from the runner's releases; Play with Framegen starts it and shows its log below."
+                        <TextBlock Text="Formerly Nvidia - VIctory: renamed to Darner, but it still runs the same. Best with Nvidia. Install downloads the newest victory.exe from the Darner releases on Codeberg; Play with Framegen starts it and shows its log below."
                                    FontSize="12.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,12"/>
 
                         <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,14" Margin="0,0,0,10">
@@ -1251,28 +1258,16 @@
                         </Border>
 
                         <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,14" Margin="0,0,0,10">
-                            <StackPanel>
-                                <TextBlock Text="2. Play" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
-                                <WrapPanel Margin="0,8,0,0">
-                                    <Button x:Name="NvidiaFramegenButton" Style="{StaticResource PatriotRedButton}" Content="Play with Framegen"
-                                            Margin="0,0,10,0" ToolTip="Starts the downloaded victory.exe." Click="NvidiaFramegen_Click"/>
-                                    <Button x:Name="NvidiaStopButton" Style="{StaticResource SecondaryButton}" Content="Stop"
-                                            Margin="0,0,10,0" IsEnabled="False" Click="NvidiaStop_Click"/>
-                                </WrapPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,14" Margin="0,0,0,10">
                             <Expander x:Name="NvSettingsExpander" Style="{StaticResource CardExpanderStyle}" IsExpanded="False" Expanded="NvSettingsExpander_Expanded">
                                 <Expander.Header>
-                                    <TextBlock Text="3. DLSS settings" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                    <TextBlock Text="2. Game Settings" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
                                 </Expander.Header>
                                 <StackPanel Margin="0,8,0,0">
                                     <TextBlock Text="The same settings as the game's F1 menu, saved to victory-settings.txt (only these are changed; the rest of the file stays as it is). Applies at the next start."
                                                FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,12"/>
                                     <TextBlock x:Name="NvSettingsLockText" Visibility="Collapsed" FontSize="12.5" FontWeight="SemiBold" Foreground="#FBBF24"
                                                TextWrapping="Wrap" Margin="0,0,0,12"
-                                               Text="To change these settings, install the Nvidia - VIctory runner and run the game once. The settings file is created automatically when it runs."/>
+                                               Text="To change these settings, install the Darner runner and run the game once. The settings file is created automatically when it runs."/>
                                     <StackPanel x:Name="NvSettingsBody">
                                 <WrapPanel>
                                     <StackPanel Margin="0,0,24,12" Width="270">
@@ -1351,6 +1346,17 @@
                                             <ComboBoxItem Tag="l" Content="L"/>
                                         </ComboBox>
                                     </StackPanel>
+                                    <StackPanel Margin="0,0,24,12" Width="270">
+                                        <TextBlock Text="TEXTURE QUALITY (lower uses less video memory)" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="NvTexQualityBox" Style="{StaticResource ModernComboBox}" Width="260" HorizontalAlignment="Left" SelectedIndex="0" SelectionChanged="NvSetting_Changed"
+                                                  ToolTip="Needs a restart. Loading screens and menu art stay at full resolution on every setting.">
+                                            <ComboBoxItem Tag="full" Content="Full (default)"/>
+                                            <ComboBoxItem Tag="high" Content="High"/>
+                                            <ComboBoxItem Tag="medium" Content="Medium"/>
+                                            <ComboBoxItem Tag="half" Content="Half"/>
+                                            <ComboBoxItem Tag="low" Content="Low"/>
+                                        </ComboBox>
+                                    </StackPanel>
                                 </WrapPanel>
                                 <WrapPanel Margin="0,2,0,0">
                                     <CheckBox x:Name="NvMfgCheck" Content="MFG Unlocker (mod, RTX 20/30)" Foreground="#E2E8F0" FontSize="13" Margin="0,0,24,10" Width="270"
@@ -1423,8 +1429,23 @@
                     </Border>
                     </StackPanel>
                 </ScrollViewer>
+                    <Border Grid.Row="1" Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,12" Margin="0,8,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button x:Name="NvidiaStopButton" Style="{StaticResource SecondaryButton}" Content="Stop"
+                                        Margin="0,0,12,0" IsEnabled="False" Click="NvidiaStop_Click"/>
+                                <Button x:Name="NvidiaFramegenButton" Style="{StaticResource PatriotRedButton}" Content="Launch Game"
+                                        FontSize="15" FontWeight="Bold" Padding="34,13" ToolTip="Starts the downloaded victory.exe." Click="NvidiaFramegen_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
 
-                <!-- VIEW 2: PORT STATUS -->
+                <!-- VIEW 2: PORT STATUS (the top 7 of "The race" on portwatch-vi.xyz) -->
                 <Grid x:Name="PortStatusView" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -1432,222 +1453,134 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Top Attribution & Refresh -->
                     <Grid Grid.Row="0" Margin="0,0,0,16">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
                             <TextBlock Text="Port Status" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
                             <TextBlock FontSize="12.5" Foreground="#94A3B8" Margin="0,4,0,0">
-                                <Run Text="Data is fetched live from "/>
+                                <Run Text="Top 7 of The race, from "/>
                                 <Hyperlink NavigateUri="https://portwatch-vi.xyz/"
                                            Foreground="#60A5FA"
                                            RequestNavigate="Hyperlink_RequestNavigate">
-                                    <Run Text="Portwatch VI (https://portwatch-vi.xyz/)"/>
+                                    <Run Text="portwatch-vi.xyz"/>
                                 </Hyperlink>
-                                <Run Text=" • "/>
+                                <Run Text=" · "/>
                                 <Run x:Name="PortUpdatedText" Text="Loading..."/>
                             </TextBlock>
                         </StackPanel>
-                        <Button x:Name="PortRefreshButton"
-                                Grid.Column="1"
-                                Style="{StaticResource SecondaryButton}"
-                                Content="Refresh"
-                                VerticalAlignment="Center"
-                                Click="PortRefresh_Click"/>
+                        <Button x:Name="PortReportButton" Grid.Column="1" Style="{StaticResource SecondaryButton}"
+                                Content="Report a test" Margin="0,0,10,0" VerticalAlignment="Center"
+                                ToolTip="Opens portwatch-vi.xyz in your browser to report a test." Click="PortReport_Click"/>
+                        <Button x:Name="PortRefreshButton" Grid.Column="2" Style="{StaticResource SecondaryButton}"
+                                Content="Refresh" VerticalAlignment="Center" Click="PortRefresh_Click"/>
                     </Grid>
 
-                    <!-- Overall Progress: Closest Effort to Playable -->
-                    <Border Grid.Row="1"
-                            Background="#212838"
-                            BorderBrush="#2E3A52"
-                            BorderThickness="1"
-                            CornerRadius="12"
-                            Padding="18,16"
-                            Margin="0,0,0,16">
-                        <StackPanel>
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Overall progress · closest effort to playable"
-                                               FontSize="12.5"
-                                               FontWeight="SemiBold"
-                                               Foreground="#94A3B8"/>
-                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                        <TextBlock x:Name="PortLeaderNameText"
-                                                   Text="-"
-                                                   FontSize="18"
-                                                   FontWeight="Bold"
-                                                   Foreground="#F8FAFC"/>
-                                        <TextBlock x:Name="PortLeaderRepoText"
-                                                   Text=""
-                                                   FontSize="12.5"
-                                                   Foreground="#60A5FA"
-                                                   VerticalAlignment="Bottom"
-                                                   Margin="10,0,0,2"/>
-                                    </StackPanel>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" HorizontalAlignment="Right">
-                                    <TextBlock x:Name="PortOverallScoreText"
-                                               Text="--%"
-                                               FontSize="26"
-                                               FontWeight="Bold"
-                                               Foreground="#F8FAFC"
-                                               HorizontalAlignment="Right"/>
-                                    <TextBlock x:Name="PortTop3Text"
-                                               Text="Top 3 avg: --%"
-                                               FontSize="11.5"
-                                               Foreground="#94A3B8"
-                                               HorizontalAlignment="Right"/>
-                                </StackPanel>
-                            </Grid>
+                    <Border Grid.Row="1" Background="#212838" BorderBrush="#2E3A52" BorderThickness="1"
+                            CornerRadius="12" Padding="18,14" Margin="0,0,0,16">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Closest effort to playable" FontSize="12.5" FontWeight="SemiBold" Foreground="#94A3B8"/>
+                                <TextBlock x:Name="PortLeaderNameText" Text="-" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,4,0,8"/>
+                                <ProgressBar x:Name="PortOverallProgressBar" Height="10" Minimum="0" Maximum="100" Value="0"
+                                             Background="#141822" Foreground="#2563EB" BorderBrush="#2E3A52" BorderThickness="1"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" HorizontalAlignment="Right" Margin="20,0,0,0">
+                                <TextBlock x:Name="PortOverallScoreText" Text="--%" FontSize="26" FontWeight="Bold" Foreground="#F8FAFC" HorizontalAlignment="Right"/>
+                                <TextBlock x:Name="PortTop3Text" Text="Top 3 avg: --%" FontSize="11.5" Foreground="#94A3B8" HorizontalAlignment="Right"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
 
-                            <ProgressBar x:Name="PortOverallProgressBar"
-                                         Height="10"
-                                         Minimum="0"
-                                         Maximum="100"
-                                         Value="0"
-                                         Background="#141822"
-                                         Foreground="#2563EB"
-                                         BorderBrush="#2E3A52"
-                                         BorderThickness="1"
-                                         Margin="0,0,0,12"/>
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="PortRaceList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#212838" BorderBrush="#2E3A52" BorderThickness="1"
+                                            CornerRadius="12" Padding="18,14" Margin="0,0,0,10">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
 
-                            <!-- Milestones -->
-                            <ItemsControl x:Name="PortMilestonesList" Margin="0,0,0,12">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <UniformGrid Columns="7"/>
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border Background="#182030"
-                                                BorderBrush="#2E3A52"
-                                                BorderThickness="1"
-                                                CornerRadius="6"
-                                                Margin="3,0"
-                                                Padding="6,6">
-                                            <StackPanel HorizontalAlignment="Center">
-                                                <TextBlock Text="{Binding Label}"
-                                                           FontSize="11"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="#E2E8F0"
-                                                           HorizontalAlignment="Center"/>
-                                                <TextBlock FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Text" Value="Pending"/>
-                                                            <Setter Property="Foreground" Value="#64748B"/>
+                                            <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Rank, StringFormat=\#{0}}" FontSize="13" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" Foreground="#F8FAFC" VerticalAlignment="Center"/>
+                                                <Border Background="#1E3A8A" CornerRadius="4" Padding="6,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Reached}" FontSize="11" FontWeight="SemiBold" Foreground="#DBEAFE"/>
+                                                </Border>
+                                                <Border Background="#3B1D1D" CornerRadius="4" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
                                                             <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding Reached}" Value="True">
-                                                                    <Setter Property="Text" Value="✓ Reached"/>
-                                                                    <Setter Property="Foreground" Value="#4ADE80"/>
+                                                                <DataTrigger Binding="{Binding Status}" Value="">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding Status}" FontSize="11" FontWeight="SemiBold" Foreground="#FCA5A5"/>
+                                                </Border>
                                             </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ScoreText}" FontSize="20" FontWeight="Bold" Foreground="#F8FAFC" VerticalAlignment="Center"/>
 
-                            <!-- 4 Quality Tracks -->
-                            <UniformGrid Columns="4">
-                                <Border Background="#182030" BorderBrush="#2B364D" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,6,0">
-                                    <StackPanel>
-                                        <TextBlock Text="Story progress" FontSize="11" Foreground="#94A3B8"/>
-                                        <TextBlock x:Name="PortStoryText" Text="-" FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
-                                    </StackPanel>
-                                </Border>
-                                <Border Background="#182030" BorderBrush="#2B364D" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="3,0">
-                                    <StackPanel>
-                                        <TextBlock Text="Rendering" FontSize="11" Foreground="#94A3B8"/>
-                                        <TextBlock x:Name="PortRenderText" Text="-" FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
-                                    </StackPanel>
-                                </Border>
-                                <Border Background="#182030" BorderBrush="#2B364D" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="3,0">
-                                    <StackPanel>
-                                        <TextBlock Text="Performance" FontSize="11" Foreground="#94A3B8"/>
-                                        <TextBlock x:Name="PortPerfText" Text="-" FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
-                                    </StackPanel>
-                                </Border>
-                                <Border Background="#182030" BorderBrush="#2B364D" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="6,0,0,0">
-                                    <StackPanel>
-                                        <TextBlock Text="Stability" FontSize="11" Foreground="#94A3B8"/>
-                                        <TextBlock x:Name="PortStabilityText" Text="-" FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
-                                    </StackPanel>
-                                </Border>
-                            </UniformGrid>
-                        </StackPanel>
-                    </Border>
+                                            <WrapPanel Grid.Row="1" Grid.Column="0" Margin="0,10,0,10">
+                                                <Border Background="#182030" CornerRadius="6" Padding="8,3" Margin="0,0,6,6">
+                                                    <TextBlock Text="{Binding RtText}" FontSize="11.5" Foreground="#E2E8F0"/>
+                                                </Border>
+                                                <Border Background="#182030" CornerRadius="6" Padding="8,3" Margin="0,0,6,6">
+                                                    <TextBlock Text="{Binding PlatformText}" FontSize="11.5" Foreground="#E2E8F0"/>
+                                                </Border>
+                                                <Border Background="#182030" CornerRadius="6" Padding="8,3" Margin="0,0,6,6">
+                                                    <TextBlock Text="{Binding GpuText}" FontSize="11.5" Foreground="#E2E8F0"/>
+                                                </Border>
+                                            </WrapPanel>
 
-                    <!-- What Changed News -->
-                    <Border Grid.Row="2"
-                            Background="#212838"
-                            BorderBrush="#2E3A52"
-                            BorderThickness="1"
-                            CornerRadius="12"
-                            Padding="18,14">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0"
-                                       Text="What changed"
-                                       FontSize="15"
-                                       FontWeight="Bold"
-                                       Foreground="#F8FAFC"
-                                       Margin="0,0,0,10"/>
-                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                                <ItemsControl x:Name="PortChangesList">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border BorderBrush="#2B364D" BorderThickness="0,0,0,1" Padding="0,8">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="86"/>
-                                                        <ColumnDefinition Width="74"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock Grid.Column="0"
-                                                               Text="{Binding Date}"
-                                                               FontSize="11.5"
-                                                               Foreground="#94A3B8"
-                                                               VerticalAlignment="Center"/>
-                                                    <Border Grid.Column="1"
-                                                            Background="#1E3A8A"
-                                                            CornerRadius="4"
-                                                            Padding="6,2"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Kind}"
-                                                                   FontSize="10"
-                                                                   FontWeight="Bold"
-                                                                   Foreground="#DBEAFE"/>
-                                                    </Border>
-                                                    <TextBlock Grid.Column="2"
-                                                               Text="{Binding Text}"
-                                                               FontSize="12.5"
-                                                               Foreground="#E2E8F0"
-                                                               TextWrapping="Wrap"
-                                                               VerticalAlignment="Center"/>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                        </Grid>
-                    </Border>
+                                            <Grid Grid.Row="2" Grid.Column="0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="Frame rate" FontSize="11" Foreground="#94A3B8"/>
+                                                    <TextBlock Text="{Binding FpsText}" FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC" Margin="0,3,0,0"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="Graphical fidelity" FontSize="11" Foreground="#94A3B8"/>
+                                                    <TextBlock Text="{Binding RenderText}" FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock Text="Memory use" FontSize="11" Foreground="#94A3B8"/>
+                                                    <TextBlock Text="{Binding MemoryText}" FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC" Margin="0,3,0,0"/>
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <Button Grid.Row="2" Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right"
+                                                    Style="{StaticResource SecondaryButton}" Content="GitHub ↗" Padding="12,6"
+                                                    Tag="{Binding RepoUrl}" IsEnabled="{Binding HasRepo}"
+                                                    ToolTip="Open this project's repository"
+                                                    Click="PortRepo_Click"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
                 </Grid>
 
                 <!-- VIEW 2.5: RUNNERS -->
@@ -1729,18 +1662,21 @@
 
                         <!-- FoxHound settings: the same values as its launcher window, written to launcher.ini -->
                         <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,14" Margin="0,0,0,10">
-                            <StackPanel>
-                                <TextBlock Text="3. Settings" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
-                                <TextBlock x:Name="FoxSettingsInfo" FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,12"/>
-                                <StackPanel>
-                                    <StackPanel Margin="0,0,0,12" Width="560">
+                            <Expander x:Name="FoxSettingsExpander" Style="{StaticResource CardExpanderStyle}" IsExpanded="False">
+                                <Expander.Header>
+                                    <TextBlock Text="3. Settings" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                </Expander.Header>
+                            <StackPanel Margin="0,8,0,0">
+                                <TextBlock x:Name="FoxSettingsInfo" FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                                <StackPanel HorizontalAlignment="Left">
+                                    <StackPanel Margin="0,0,0,12" Width="560" HorizontalAlignment="Left">
                                         <TextBlock Text="GAME EXE (game_scarlett_master.exe)" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
                                         <DockPanel>
                                             <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="Browse..." Padding="12,6" Margin="8,0,0,0" Click="FoxBrowseExe_Click"/>
                                             <TextBox x:Name="FoxGameExeBox" Style="{StaticResource ModernTextBox}"/>
                                         </DockPanel>
                                     </StackPanel>
-                                    <StackPanel Margin="0,0,0,12" Width="560">
+                                    <StackPanel Margin="0,0,0,12" Width="560" HorizontalAlignment="Left">
                                         <TextBlock Text="STREAMLINE FOLDER (for DLSS; bin\x64 of NVIDIA's Streamline SDK)" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,4"/>
                                         <DockPanel>
                                             <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="Browse..." Padding="12,6" Margin="8,0,0,0" Click="FoxBrowseStreamline_Click"/>
@@ -1804,12 +1740,17 @@
                                     <TextBlock x:Name="FoxSettingsStatus" FontSize="12" Foreground="#94A3B8" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                 </WrapPanel>
                             </StackPanel>
+                            </Expander>
                         </Border>
 
+                        <Border Background="#0F2A1D" BorderBrush="#16A34A" BorderThickness="1" CornerRadius="10" Padding="14,8" Margin="0,0,0,10">
+                            <TextBlock Text="Tip: once you are inside the game, press F1 to open the game's own settings menu (DLSS, frame generation, frame rate cap and more)."
+                                       FontSize="12.5" FontWeight="SemiBold" Foreground="#86EFAC" TextWrapping="Wrap"/>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- VIEW: SAVE (Nvidia - VIctory based runners only; the folder is shown and can be opened, never changed) -->
+                <!-- VIEW: SAVE (Darner based runners only; the folder is shown and can be opened, never changed) -->
                 <ScrollViewer x:Name="SaveView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel MaxWidth="820" HorizontalAlignment="Left" Width="820" Margin="0,0,0,16">
                         <TextBlock Text="Save" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
@@ -1831,10 +1772,10 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- VIEW: MODS (Nvidia - VIctory based runner only; the folder is shown and can be opened, never changed) -->
+                <!-- VIEW: MODS (Darner based runner only; the folder is shown and can be opened, never changed) -->
                 <ScrollViewer x:Name="ModsView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel MaxWidth="820" HorizontalAlignment="Left" Width="820" Margin="0,0,0,16">
-                        <TextBlock Text="Only works with the Nvidia - VIctory based runner."
+                        <TextBlock Text="Only works with the Darner based runner."
                                    FontSize="13" FontWeight="SemiBold" Foreground="#FBBF24" TextWrapping="Wrap" Margin="0,0,0,6"/>
                         <TextBlock Text="Mods" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,0,12"/>
                         <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,16">

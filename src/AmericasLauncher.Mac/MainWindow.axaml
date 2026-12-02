@@ -132,7 +132,7 @@
                         </HyperlinkButton>
                         <TextBlock x:Name="SidebarVersionText" Text="" FontSize="12" Foreground="#64748B"
                                    HorizontalAlignment="Center"/>
-                        <!-- Language (v2.0.1): English, Ukrainian or Russian; see Mac/MacLocalizer.cs. -->
+                        <!-- Language (v2.0.1): English, Ukrainian or Russian, and from v2.0.6 French or Spanish; see Mac/MacLocalizer.cs. -->
                         <ComboBox x:Name="LanguageBox" HorizontalAlignment="Center" Margin="0,6,0,0" MinWidth="120"
                                   FontSize="12" ToolTip.Tip="Language" SelectionChanged="Language_Changed"/>
                     </StackPanel>
@@ -363,7 +363,7 @@
                 <ScrollViewer x:Name="SaveView" IsVisible="False" VerticalScrollBarVisibility="Auto">
                     <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,0,16">
                         <TextBlock Text="Save" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
-                        <TextBlock Text="Only VIctory based runners support this page (VIctory-macOS, VIctory Halfwave and Custom Runners built from VIctory)."
+                        <TextBlock Text="Only VIctory based runners support this page (VIctory-macOS and Custom Runners built from VIctory)."
                                    FontSize="13" FontWeight="SemiBold" Foreground="#FBBF24" TextWrapping="Wrap" Margin="0,6,0,12"/>
                         <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,16">
                             <StackPanel>

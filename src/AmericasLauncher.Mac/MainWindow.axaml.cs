@@ -44,7 +44,7 @@ public partial class MainWindow : Window
         InitLanguage();
     }
 
-    /// <summary>The language selector under the version (English, Ukrainian, Russian), set from the saved choice.</summary>
+    /// <summary>The language selector under the version (English, Ukrainian, Russian, French, Spanish), set from the saved choice.</summary>
     private void InitLanguage()
     {
         _loadingLanguage = true;

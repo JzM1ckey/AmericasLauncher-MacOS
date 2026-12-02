@@ -32,15 +32,24 @@ public class OneClickAndSidebarTests
     }
 
     [AvaloniaFact]
-    public void Quick_Play_Offers_VIctory_Halfwave_First_As_The_Main_Runner()
+    public void Quick_Play_Offers_VIctory_macOS_First_As_The_Main_Runner()
     {
-        var w = Open("""{ "SelectedRunnerId": "victory-macos" }""");
+        var w = Open("""{ "SelectedRunnerId": "baremetalvi" }""");
         var choices = w.QuickPlayChoices();
-        Assert.Equal("victory-halfwave", choices[0].Id);
-        Assert.Equal("victory-halfwave", MainWindow.QuickPlayMainRunnerId);
+        Assert.Equal("victory-macos", choices[0].Id);
+        Assert.Equal("victory-macos", MainWindow.QuickPlayMainRunnerId);
         var cards = w.FindControl<ListBox>("RunnerBox")!.Items.OfType<RunnerProfile>().Select(p => p.Id).ToList();
-        Assert.Equal(cards.Where(id => id != "victory-halfwave"), choices.Skip(1).Select(p => p.Id));   // the rest keep their order
-        Assert.Contains("VIctory Halfwave", w.FindControl<TextBlock>("OneClickInfoText")!.Text);
+        Assert.Equal(cards.Where(id => id != "victory-macos"), choices.Skip(1).Select(p => p.Id));   // the rest keep their order
+        Assert.Contains("VIctory-macOS is recommended", w.FindControl<TextBlock>("OneClickInfoText")!.Text);
+        w.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_Quick_Play_Setup_For_Halfwave_Says_It_Is_Temporarily_Removed()
+    {
+        var w = Open("""{ "OneClickRunnerId": "victory-halfwave" }""");
+        Assert.True(w.FindControl<Button>("OneClickSetupButton")!.IsVisible);
+        Assert.Contains("temporarily removed", w.FindControl<TextBlock>("OneClickInfoText")!.Text);
         w.Close();
     }
 

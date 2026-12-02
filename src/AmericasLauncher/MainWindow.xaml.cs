@@ -66,12 +66,12 @@ public partial class MainWindow : Window
         _launchStore = LaunchOptionsStore.Load();   // never throws; an unreadable file is set aside
         if (_launchStore.LoadProblem != null) Log("[!] " + _launchStore.LoadProblem);
 
-        // Nvidia - VIctory Based has its own page (Launch > Nvidia - VIctory), not a card.
+        // Darner has its own page (Launch > Darner), not a card.
         ApplyCustomRunnerNames();
         _launchProfiles = _profiles.Where(p => !IsNvidiaProfile(p)).ToList();
         RunnerBox.ItemsSource = _launchProfiles;
         if (RunnersDirectoryList != null)
-            RunnersDirectoryList.ItemsSource = _profiles;   // every runner, the Nvidia - VIctory one too
+            RunnersDirectoryList.ItemsSource = _profiles;   // every runner, the Darner one too
         RunnerService.CustomRunnersRoot = _config.CustomRunnersDir;
         RunnerService.CustomCacheRoot = _config.CustomCacheDir;
 
@@ -80,9 +80,9 @@ public partial class MainWindow : Window
         GameExeBox.Text = _config.GameExe;
         AutoUpdateToggle.IsChecked = _config.AutoUpdate;
 
-        // Launcher language (English / Russian).
+        // Launcher language (English / Russian / Spanish / French).
         _languageInit = true;
-        LanguageBox.SelectedIndex = _config.Language == Localizer.Russian ? 1 : 0;
+        LanguageBox.SelectedIndex = _config.Language == Localizer.Russian ? 1 : _config.Language == Localizer.Spanish ? 2 : _config.Language == Localizer.French ? 3 : 0;
         _languageInit = false;
         Localizer.SetLanguage(_config.Language);
         UseRecommendedToggle.IsChecked = _config.UseRecommended;
@@ -234,7 +234,7 @@ public partial class MainWindow : Window
         RecommendedTitleText.Text = $"{profile.Name} — {gpuLabel}";
         if (string.Equals(profile.Id, "nvidia", StringComparison.OrdinalIgnoreCase))
         {
-            RecommendedBodyText.Text = "Recommended settings are disabled for Nvidia - VIctory Based (the runner manages its own settings).";
+            RecommendedBodyText.Text = "Recommended settings are disabled for Darner (the runner manages its own settings).";
             return;
         }
         if (gpu == "off")
@@ -473,11 +473,12 @@ public partial class MainWindow : Window
         SettingsUpdateDot.Visibility = v;
     }
 
-    // ---- Nvidia - VIctory Based page ----------------------------------------------------------------------------
+    // ---- Darner page ----------------------------------------------------------------------------
 
     private static bool IsNvidiaProfile(RunnerProfile p) => string.Equals(p.Id, "nvidia", StringComparison.OrdinalIgnoreCase);
 
-    private const string NvidiaRepo = "trustno1-coder/VIctory-NVIDIA";
+    private const string NvidiaSite = "https://codeberg.org";
+    private const string NvidiaRepo = "TrustNo1-Coder/Darner";
     private static readonly System.Net.Http.HttpClient NvidiaHttp = CreateNvidiaHttp();
 
     private static System.Net.Http.HttpClient CreateNvidiaHttp()
@@ -514,7 +515,7 @@ public partial class MainWindow : Window
 
     private static async Task<string> GetLatestNvidiaTagAsync()
     {
-        using var resp = await NvidiaHttp.GetAsync($"https://api.github.com/repos/{NvidiaRepo}/releases/latest");
+        using var resp = await NvidiaHttp.GetAsync($"{NvidiaSite}/api/v1/repos/{NvidiaRepo}/releases/latest");
         resp.EnsureSuccessStatusCode();
         using var doc = System.Text.Json.JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
         return doc.RootElement.TryGetProperty("tag_name", out var t) ? t.GetString() ?? "" : "";
@@ -530,13 +531,13 @@ public partial class MainWindow : Window
         NvidiaGearMenu.IsOpen = false;
         if (_nvidiaBusy || _nvidiaRunning)
         {
-            LocBox.Show("Stop the game before deleting victory.exe.", "Nvidia - VIctory Based", MessageBoxButton.OK, MessageBoxImage.Information);
+            LocBox.Show("Stop the game before deleting victory.exe.", "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         var exe = NvidiaExe;
         if (exe == "" || !File.Exists(exe))
         {
-            LocBox.Show("There is no victory.exe to delete yet. Install the runner first.", "Nvidia - VIctory Based", MessageBoxButton.OK, MessageBoxImage.Information);
+            LocBox.Show("There is no victory.exe to delete yet. Install the runner first.", "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         try
@@ -572,7 +573,7 @@ public partial class MainWindow : Window
         LocBox.Show(
             "victory.exe must be downloaded into the folder where your game files and the game's exe are " +
             "(the folder that contains game_scarlett_master.exe).\n\nNext, choose that folder.",
-            "Nvidia - VIctory Based", MessageBoxButton.OK, MessageBoxImage.Information);
+            "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
 
         var dlg = new OpenFolderDialog
         {
@@ -589,15 +590,19 @@ public partial class MainWindow : Window
         UpdateNvidiaState();
         NvidiaStatusText.Text = "Downloading victory.exe...";
         NvidiaLog(releaseTag == null
-            ? $"Downloading the newest victory.exe from https://github.com/{NvidiaRepo}/releases/latest ..."
-            : $"Downloading victory.exe of release {releaseTag} from https://github.com/{NvidiaRepo}/releases ...");
+            ? $"Downloading the newest victory.exe from {NvidiaSite}/{NvidiaRepo}/releases ..."
+            : $"Downloading victory.exe of release {releaseTag} from {NvidiaSite}/{NvidiaRepo}/releases ...");
         try
         {
             var tag = releaseTag ?? "";
             if (releaseTag == null)
                 try { tag = await GetLatestNvidiaTagAsync(); } catch { /* the tag is only informational */ }
 
-            using (var resp = await NvidiaHttp.GetAsync(downloadUrl ?? $"https://github.com/{NvidiaRepo}/releases/latest/download/victory.exe",
+            // Only the victory.exe file of the release is downloaded (never a zip).
+            var exeUrl = downloadUrl ?? (tag.Length > 0
+                ? $"{NvidiaSite}/{NvidiaRepo}/releases/download/{tag}/victory.exe"
+                : $"{NvidiaSite}/{NvidiaRepo}/releases/latest/download/victory.exe");
+            using (var resp = await NvidiaHttp.GetAsync(exeUrl,
                        System.Net.Http.HttpCompletionOption.ResponseHeadersRead))
             {
                 resp.EnsureSuccessStatusCode();
@@ -728,7 +733,7 @@ public partial class MainWindow : Window
         else NvidiaLog("(victory.exe is not running, so nothing received this.)");
     }
 
-    // ---- Nvidia - VIctory Based: DLSS settings (the game's own settings file) -----------------------------------
+    // ---- Darner: DLSS settings (the game's own settings file) -----------------------------------
 
     /// <summary>The Series S scene sizes and the DLSS mode of each: one choice (1080 = DLAA, 720 = Quality, ...).</summary>
     private static readonly (string Size, string Mode)[] NvSeriesSModes =
@@ -810,6 +815,7 @@ public partial class MainWindow : Window
             NvSelectTag(NvXResBox, Get("VICTORY_MENU_RES", "1440"), "1440");
             NvSelectTag(NvSResBox, Get("VICTORY_MENU_S_RES", NvSizeForMode(dlss)), "720");
             NvSelectTag(NvModelBox, Get("VICTORY_DLSS_PRESET", ""), "");
+            NvSelectTag(NvTexQualityBox, Get("VICTORY_TEXTURE_QUALITY", "full"), "full");
             NvMfgCheck.IsChecked = Get("VICTORY_MFG_UNLOCKER", "") == "1";
             NvFpsLineCheck.IsChecked = Get("VICTORY_FPS_LINE", "1") != "0";
             NvPanelCheck.IsChecked = Get("VICTORY_PANEL", "0") == "1";
@@ -831,7 +837,7 @@ public partial class MainWindow : Window
         new KeybindsWindow(Path.GetDirectoryName(NvSettingsPath()) ?? "") { Owner = this }.ShowDialog();
     }
 
-    // ---- Nvidia - VIctory Based: "Other settings" (the rest of the game's F1 menu) ---------------------------------
+    // ---- Darner: "Other settings" (the rest of the game's F1 menu) ---------------------------------
 
     private readonly Dictionary<string, FrameworkElement> _nvOtherControls = new();
 
@@ -1028,7 +1034,8 @@ public partial class MainWindow : Window
                 ("VICTORY_MOUSE_CAPTURE", NvMouseCheck.IsChecked == true ? "1" : "", ""),
                 ("VICTORY_MNK", NvMnkCheck.IsChecked == true ? "1" : "", ""),
                 ("VICTORY_MENU_CONSOLE", series, "series-x"),
-                ("VICTORY_DLSS_PRESET", NvSelectedTag(NvModelBox), "")
+                ("VICTORY_DLSS_PRESET", NvSelectedTag(NvModelBox), ""),
+                ("VICTORY_TEXTURE_QUALITY", NvSelectedTag(NvTexQualityBox), "full")
             };
             if (series == "series-s")
                 wanted.Add(("VICTORY_MENU_S_RES", NvSelectedTag(NvSResBox), NvSizeForMode(dlss)));
@@ -1147,7 +1154,7 @@ public partial class MainWindow : Window
         PortStatusView.Visibility = PortStatusNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         RunnersView.Visibility = RunnersNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         SettingsView.Visibility = SettingsNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        if (Localizer.Language == Localizer.Russian) Localizer.ApplyAll();
+        if (Localizer.Translating) Localizer.ApplyAll();
 
         if (PortStatusNavButton.IsChecked == true && !_portLoadedOnce)
         {
@@ -1546,18 +1553,13 @@ public partial class MainWindow : Window
         try
         {
             var report = await _portStatus.FetchAsync();
+            var leader = report.Leader;
             PortUpdatedText.Text = string.IsNullOrWhiteSpace(report.UpdatedAt) ? "Updated" : $"Updated: {report.UpdatedAt}";
-            PortLeaderNameText.Text = report.LeaderName;
-            PortLeaderRepoText.Text = report.LeaderRepo;
-            PortOverallScoreText.Text = $"{report.LeaderScore:0.0}%";
-            PortTop3Text.Text = $"Top 3 avg: {report.Top3Average:0.0}% · Reached: {report.ReachedLabel}";
-            PortOverallProgressBar.Value = report.LeaderScore;
-            PortMilestonesList.ItemsSource = report.Milestones;
-            PortStoryText.Text = report.StoryLabel;
-            PortRenderText.Text = report.RenderLabel;
-            PortPerfText.Text = $"{report.Fps:0.#} FPS";
-            PortStabilityText.Text = report.StabilityLabel;
-            PortChangesList.ItemsSource = report.Changes;
+            PortLeaderNameText.Text = leader?.Name ?? "-";
+            PortOverallScoreText.Text = leader == null ? "--%" : leader.ScoreText;
+            PortOverallProgressBar.Value = leader?.Score ?? 0;
+            PortTop3Text.Text = $"Top 3 avg: {report.Top3Average:0.0}% · Reached: {leader?.Reached ?? "-"}";
+            PortRaceList.ItemsSource = report.Race;
         }
         catch (Exception ex)
         {
@@ -1567,6 +1569,19 @@ public partial class MainWindow : Window
         {
             PortRefreshButton.IsEnabled = true;
         }
+    }
+
+    private void PortReport_Click(object sender, RoutedEventArgs e) => OpenSite(PortStatusService.SiteUrl);
+
+    private void PortRepo_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button { Tag: string url } && url.Length > 0) OpenSite(url);
+    }
+
+    private static void OpenSite(string url)
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception ex) { LocBox.Show("Could not open browser: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error); }
     }
 
     private async void CheckLauncherUpdate_Click(object sender, RoutedEventArgs e)

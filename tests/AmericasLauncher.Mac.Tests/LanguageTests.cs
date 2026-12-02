@@ -6,7 +6,7 @@ using AmericasLauncher.Mac;
 
 namespace AmericasLauncher.Tests;
 
-/// <summary>v2.0.1 on the Mac: the interface in English, Ukrainian or Russian (MacLocalizer), picked under the
+/// <summary>v2.0.1 on the Mac: the interface in English, Ukrainian or Russian (MacLocalizer); v2.0.6 adds French and Spanish, picked under the
 /// version in the sidebar and kept in the config.</summary>
 public class LanguageTests
 {
@@ -27,6 +27,11 @@ public class LanguageTests
     {
         Assert.Equal("Головна", MacLocalizer.T("Home", MacLocalizer.Ukrainian));
         Assert.Equal("Главная", MacLocalizer.T("Home", MacLocalizer.Russian));
+        Assert.Equal("Accueil", MacLocalizer.T("Home", MacLocalizer.French));
+        Assert.Equal("Inicio", MacLocalizer.T("Home", MacLocalizer.Spanish));
+        Assert.Equal("Mise à jour disponible : mac-2.0.6 (actuelle : v2.0.2).",
+            MacLocalizer.T("Update available: mac-2.0.6 (current: v2.0.2).", MacLocalizer.French));
+        Assert.Equal("Datos: ", MacLocalizer.T("Data: ", MacLocalizer.Spanish));
         Assert.Equal("Home", MacLocalizer.T("Home", MacLocalizer.English));
         Assert.Equal("Доступне оновлення: mac-2.0.2 (поточна: v2.0.1).",
             MacLocalizer.T("Update available: mac-2.0.2 (current: v2.0.1).", MacLocalizer.Ukrainian));
@@ -35,7 +40,7 @@ public class LanguageTests
     }
 
     [Fact]
-    public void Every_Ukrainian_Line_Has_A_Russian_One()
+    public void Every_Ukrainian_Line_Has_A_Russian_French_And_Spanish_One()
     {
         static HashSet<string> Keys(string field)
         {
@@ -43,6 +48,8 @@ public class LanguageTests
             return data.Split('\n').Where(l => l.Contains(" ||| ") && !l.StartsWith('#')).Select(l => l[..l.IndexOf(" ||| ", StringComparison.Ordinal)]).ToHashSet();
         }
         Assert.Equal(Keys("UkData").Order(), Keys("RuData").Order());
+        Assert.Equal(Keys("UkData").Order(), Keys("FrData").Order());
+        Assert.Equal(Keys("UkData").Order(), Keys("EsData").Order());
     }
 
     [AvaloniaFact]
@@ -50,7 +57,7 @@ public class LanguageTests
     {
         var w = Open();
         var box = w.FindControl<ComboBox>("LanguageBox")!;
-        Assert.Equal(["English", "Українська", "Русский"], box.Items.Cast<string>());
+        Assert.Equal(["English", "Українська", "Русский", "Français", "Español"], box.Items.Cast<string>());
         Assert.Equal(0, box.SelectedIndex);
         Assert.Equal("Home", NavText(w, "HomeNavButton"));
 
@@ -71,6 +78,21 @@ public class LanguageTests
         Assert.Equal(2, w.FindControl<ComboBox>("LanguageBox")!.SelectedIndex);
         Assert.Equal("Главная", NavText(w, "HomeNavButton"));
         w.FindControl<ComboBox>("LanguageBox")!.SelectedIndex = 0;   // back to English for the other tests
+        w.Close();
+    }
+
+    [AvaloniaFact]
+    public void French_And_Spanish_Can_Be_Picked()
+    {
+        var w = Open();
+        var box = w.FindControl<ComboBox>("LanguageBox")!;
+        box.SelectedIndex = 3;
+        Assert.Equal("Paramètres", NavText(w, "SettingsNavButton"));
+        Assert.Contains("\"Language\": \"fr\"", File.ReadAllText(Services.Paths.ConfigFile));
+        box.SelectedIndex = 4;
+        Assert.Equal("Ajustes", NavText(w, "SettingsNavButton"));
+        box.SelectedIndex = 0;
+        Assert.Equal("Settings", NavText(w, "SettingsNavButton"));
         w.Close();
     }
 }

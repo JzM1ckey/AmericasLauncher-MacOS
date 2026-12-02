@@ -45,7 +45,8 @@ Not installed yet. Press Update to download it, then Build. ||| Ещё не ус
 Could not check (offline or git missing). ||| Не удалось проверить (нет сети или не установлен git).
 Could not check: {0} ||| Не удалось проверить: {0}
 Runner: {0}. Check Update, Build, then Play. ||| Раннер: {0}. Проверить обновления, Собрать, затем Играть.
-Set up once: pick a runner (VIctory Halfwave is recommended) and its settings. After that it is just Check Update, Build and Play. ||| Настройте один раз: выберите раннер (рекомендуется VIctory Halfwave) и его настройки. Дальше только «Проверить обновление», «Собрать» и «Играть».
+Set up once: pick a runner (VIctory-macOS is recommended) and its settings. After that it is just Check Update, Build and Play. ||| Настройте один раз: выберите раннер (рекомендуется VIctory-macOS) и его настройки. Дальше только «Проверить обновление», «Собрать» и «Играть».
+VIctory Halfwave is temporarily removed: its GitHub repository was taken down. Set up Quick Play with another runner. ||| VIctory Halfwave временно удалён: его репозиторий на GitHub закрыли. Настройте Быструю игру с другим раннером.
 Update ||| Обновить
 Save and finish setup ||| Сохранить и завершить настройку
 Save and close ||| Сохранить и закрыть
@@ -83,7 +84,7 @@ Black: Runner is not built yet. ||| Чёрный: раннер ещё не со�
 Black: Runner is not installed yet. ||| Чёрный: раннер ещё не установлен.
 {0} — Apple Silicon ||| {0} — Apple Silicon
 # ---- save page
-Only VIctory based runners support this page (VIctory-macOS, VIctory Halfwave and Custom Runners built from VIctory). ||| Эту страницу поддерживают только раннеры на основе VIctory (VIctory-macOS, VIctory Halfwave и свои раннеры, собранные из VIctory).
+Only VIctory based runners support this page (VIctory-macOS and Custom Runners built from VIctory). ||| Эту страницу поддерживают только раннеры на основе VIctory (VIctory-macOS и свои раннеры, собранные из VIctory).
 Save folder ||| Папка сохранений
 Found automatically in the runner's Wine prefix: drive_c/users/<user>/AppData/Local/victory/data/<TITLE_ID>/saves. Each runner keeps its own saves. The folder cannot be changed here. ||| Находится автоматически в Wine-префиксе раннера: drive_c/users/<user>/AppData/Local/victory/data/<TITLE_ID>/saves. У каждого раннера свои сохранения. Изменить папку здесь нельзя.
 Open save folder ||| Открыть папку сохранений

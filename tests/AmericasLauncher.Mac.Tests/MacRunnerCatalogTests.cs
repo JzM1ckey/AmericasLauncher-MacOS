@@ -8,10 +8,10 @@ namespace AmericasLauncher.Tests;
 public class MacRunnerCatalogTests
 {
     [AvaloniaFact]
-    public void Catalog_Lists_VictoryMacOS_Halfwave_And_Three_Custom_Slots()
+    public void Catalog_Lists_VictoryMacOS_BareMetalVI_And_Three_Custom_Slots()
     {
         var catalog = MacRunnerCatalog.Load();
-        Assert.Equal(["custom", "custom2", "custom3", "victory-macos", "victory-halfwave", "baremetalvi"], catalog.Profiles.Select(p => p.Id));
+        Assert.Equal(["custom", "custom2", "custom3", "victory-macos", "baremetalvi"], catalog.Profiles.Select(p => p.Id));
         var victory = catalog.Profiles.Single(p => p.Id == "victory-macos");
         Assert.Equal("https://github.com/pragyaangaur/VIctory-macOS", victory.GitUrl);
         Assert.Equal(["./setup.sh"], victory.BuildCommands);
@@ -25,38 +25,9 @@ public class MacRunnerCatalogTests
     }
 
     [AvaloniaFact]
-    public void Halfwave_Starts_Through_Its_Own_Play_Script()
+    public void Halfwave_Is_Out_Of_The_Catalog_While_Its_Repository_Is_Down()
     {
-        var catalog = MacRunnerCatalog.Load();
-        var hw = catalog.Profiles.Single(p => p.Id == "victory-halfwave");
-        Assert.Equal("https://github.com/halfwave50/VIctory-macOS-halfwave50", hw.GitUrl);
-        Assert.Equal(["./setup.sh"], hw.BuildCommands);
-        Assert.Equal("tools/macos/play-main-mac.sh", hw.Exe);   // its measured switches; the console argument picks the plane
-        Assert.Equal("\"{gameExe}\"", hw.LaunchArgs);
-        Assert.True(catalog.SupportsConsole(hw));
-        var extras = catalog.Extras(hw);
-        Assert.Equal("target/x86_64-pc-windows-gnullvm/release/victory.exe", extras.BuiltFile);
-        Assert.Equal("target/wineprefix-play", extras.WinePrefix);
-        Assert.Equal("s", extras.Console);
-    }
-
-    [AvaloniaFact]
-    public void Halfwave_On_16_GB_Copies_Small_And_Gives_Textures_Up_Early()
-    {
-        var hw = MacRunnerCatalog.Load().Profiles.Single(p => p.Id == "victory-halfwave");
-        var env = MacMemory.PresetFor(hw, 16L << 30)!.Env.ToDictionary(e => e.Name, e => e.Value);
-        Assert.Equal("0", env["VICTORY_ALIAS_BUFFERS"]);
-        Assert.Equal("1", env["VICTORY_SMALL_LOOSE_WINDOWS"]);
-        Assert.Equal("4096", env["VICTORY_GPU_BUDGET_MB"]);
-        Assert.Equal("0.20", env["VICTORY_RAM_LOW"]);
-        Assert.Equal("0.30", env["VICTORY_RAM_FREE"]);
-        Assert.Equal("menu:Enter", env["VICTORY_KEYS"]);
-        Assert.Equal("all", env["VICTORY_VIEW_INLINE"]);
-        Assert.Equal("1", env["VICTORY_DISPATCH_BATCH"]);
-        var big = MacMemory.PresetFor(hw, 48L << 30)!.Env.ToDictionary(e => e.Name, e => e.Value);
-        Assert.False(big.ContainsKey("VICTORY_ALIAS_BUFFERS"));   // its own default (on) where it was measured
-        Assert.False(big.ContainsKey("VICTORY_VIEW_INLINE"));   // within noise on large Macs (its WHATS-NEW)
-        Assert.Equal("menu:Enter", big["VICTORY_KEYS"]);
+        Assert.DoesNotContain(MacRunnerCatalog.Load().Profiles, p => p.Id == MainWindow.RemovedRunnerId);
     }
 
     [AvaloniaFact]

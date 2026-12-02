@@ -101,10 +101,14 @@ public partial class MainWindow
 
     private bool _oneClickUpdateReady;   // the button says "Update" (a check found something)
 
-    /// <summary>Quick Play's main runner: first in its setup list, picked already and marked Recommended. VIctory
-    /// Halfwave, which on a 16 GB M1 Pro drew more and ran faster than VIctory-macOS (0.60 against 0.50 fps,
-    /// 30 November 2026) with a picture closer to the console.</summary>
-    internal const string QuickPlayMainRunnerId = "victory-halfwave";
+    /// <summary>Quick Play's main runner: first in its setup list, picked already and marked Recommended. It was
+    /// VIctory Halfwave until its GitHub repository was taken down (DMCA, December 2026); see
+    /// <see cref="RemovedRunnerId"/>.</summary>
+    internal const string QuickPlayMainRunnerId = "victory-macos";
+
+    /// <summary>VIctory Halfwave, temporarily out of the runner list: its repository was taken down. A Quick Play
+    /// setup that still names it says so.</summary>
+    internal const string RemovedRunnerId = "victory-halfwave";
 
     /// <summary>The runners Quick Play's setup offers: the main runner first, the rest in card order.</summary>
     internal List<RunnerProfile> QuickPlayChoices() =>
@@ -120,7 +124,9 @@ public partial class MainWindow
         var has = p != null;
         OneClickInfoText.Text = has
             ? $"Runner: {p!.Name}. Check Update, Build, then Play."
-            : "Set up once: pick a runner (VIctory Halfwave is recommended) and its settings. After that it is just Check Update, Build and Play.";
+            : _config.OneClickRunnerId == RemovedRunnerId
+                ? "VIctory Halfwave is temporarily removed: its GitHub repository was taken down. Set up Quick Play with another runner."
+                : "Set up once: pick a runner (VIctory-macOS is recommended) and its settings. After that it is just Check Update, Build and Play.";
         OneClickSetupButton.IsVisible = !has;
         OneClickCheckButton.IsVisible = OneClickBuildButton.IsVisible = OneClickPlayButton.IsVisible = has;
         OneClickCheckButton.Content = _oneClickUpdateReady ? "Update" : "Check Update";

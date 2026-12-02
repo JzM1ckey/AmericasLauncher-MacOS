@@ -8,7 +8,7 @@ A Mac version of [Americas Launcher](https://github.com/isaac-btw/AmericasLaunch
 that sets up, updates and starts Xbox Series X|S (GDK) compatibility layers ("runners"). This fork rebuilds its
 interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple Silicon Macs (M1 and newer).
 
-> **Work in progress.** The launcher installs and starts VIctory-macOS, VIctory Halfwave and the native BareMetalVI,
+> **Work in progress.** The launcher installs and starts VIctory-macOS and the native BareMetalVI,
 > which reach the world, but no runner is playable (10 fps or more) on a Mac yet; see [Mac runners](#mac-runners).
 
 > This project is intended **only for games you legally own**, unpacked on your own computer. Americas Launcher does
@@ -23,15 +23,15 @@ interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple 
 | 1 | The full interface on macOS: Home, Launch, Port Status, Runners, Settings | ✅ Done |
 | 2 | Installing, updating, starting and stopping Mac runners (VIctory-macOS) through their own scripts | ✅ Done |
 | 2 | Port Status for Mac runners, from [MetalWatch-VI](https://metalwatch-vi.github.io/) | ✅ Done |
-| 2 | The interface in English, Ukrainian or Russian | ✅ Done |
-| 2 | Quick Play, the Save page, VIctory Halfwave with settings for 16 GB Macs | ✅ Done |
+| 2 | The interface in English, Ukrainian, Russian, French or Spanish | ✅ Done |
+| 2 | Quick Play, the Save page, settings for 16 GB Macs | ✅ Done |
 | 2 | BareMetalVI, a native runner (no Wine), with settings for 16 GB Macs | ✅ Preview |
 | 3 | A `.app` you can download ([Releases](https://github.com/JzM1ckey/AmericasLauncher-MacOS/releases)) that updates itself | ✅ Preview |
 | 4 | More Mac runners (ScarlettMac, XCL Mac), notarized app | 🚧 Planned |
 
 What works on the Mac:
 
-- **Quick Play** on Home: pick a runner once (VIctory Halfwave is recommended and picked already) and its
+- **Quick Play** on Home: pick a runner once (VIctory-macOS is recommended and picked already) and its
   settings, then it is just **Check Update**, **Build** and **Play**. The launcher opens on Home, with the
   release notes beside Quick Play.
 - **Install / Update** a Mac runner: the launcher first checks your Mac (Apple Silicon, macOS 15+, Rosetta 2,
@@ -42,10 +42,7 @@ What works on the Mac:
   which uses less memory) or X, the runner's recommended settings for Apple Silicon and your own Launch Options.
   The recommended settings follow your Mac's memory: for VIctory-macOS a 16 or 18 GB Mac gets tighter texture
   limits (on a 16 GB M1 Pro about 17 minutes in the world at 0.4-0.6 fps with swap steady at about 4 GB), and
-  24 GB or more an 8 GB cap, both with the runner's speed switches. VIctory Halfwave starts with its own measured
-  switches; on a 16 or 18 GB Mac the launcher adds what fits it into memory (smaller copies of game memory, a
-  4 GB texture cap, textures given up earlier): without them a 16 GB M1 Pro filled 5 GB of swap and stopped at
-  0.1 fps, with them it played into the world. While the game runs, the Mac is kept awake, and the status shows its frame
+  24 GB or more an 8 GB cap, both with the runner's speed switches. While the game runs, the Mac is kept awake, and the status shows its frame
   rate, the shaders still compiling and the Mac's free memory and swap, turning amber and then red before the
   game would slow to a crawl. Stop also shuts down the runner's Wine.
 - **Benchmark** (VIctory runners): the runner's own benchmark mode in one click. The game passes its menus by
@@ -57,7 +54,7 @@ What works on the Mac:
   Xbox pads (Wine's `DisableHidraw`), which the launcher does in the runner's Wine prefix before a launch.
 - **Upscaler** per runner in Runner Settings: the game's own, AMD FSR (pick the folder with
   `amd_fidelityfx_upscaler_dx12.dll` in Settings), or Off. MetalFX is not offered yet: no Mac runner supports it.
-- **Language:** English, Ukrainian or Russian, picked under the version in the sidebar (logs and release
+- **Language:** English, Ukrainian, Russian, French or Spanish, picked under the version in the sidebar (logs and release
   notes stay in English).
 - **Port Status:** every public Apple Silicon effort as [MetalWatch-VI](https://metalwatch-vi.github.io/) ranks
   it, from its JSON API (score, milestone, best fps, track, verification), with its changelog. When MetalWatch
@@ -88,17 +85,15 @@ and draw straight to Metal. All of them are **experimental and not playable yet*
 
 | Runner | Based on | In the launcher | Repository |
 |---|---|---|---|
-| VIctory Halfwave | VIctory-macOS | ✅ Install, update, launch; Quick Play's main runner | [halfwave50/VIctory-macOS-halfwave50](https://github.com/halfwave50/VIctory-macOS-halfwave50) |
-| VIctory-macOS | VIctory | ✅ Install, update, launch | [pragyaangaur/VIctory-macOS](https://github.com/pragyaangaur/VIctory-macOS) |
+| VIctory-macOS | VIctory | ✅ Install, update, launch; Quick Play's main runner | [pragyaangaur/VIctory-macOS](https://github.com/pragyaangaur/VIctory-macOS) |
 | BareMetalVI | VIctory, without Wine (native Metal) | ✅ Install, update, launch (experimental) | [BareMetalVI/BareMetalVI](https://github.com/BareMetalVI/BareMetalVI) |
 | Native VIctory for macOS | VIctory, without Wine | Port Status only (public code frozen since 28 November) | [LakshanSivakumar/Native-Victory-macOS](https://github.com/LakshanSivakumar/Native-Victory-macOS) |
 | ScarlettMac | XCL | Planned (needs a hand-made CrossOver bottle) | [paveledits/ScarlettMac](https://github.com/paveledits/ScarlettMac) |
 | XCL Mac | XCL | Planned | [utkarshxdev/xcl-mac](https://github.com/utkarshxdev/xcl-mac) |
+| VIctory Halfwave | VIctory-macOS | ⏸ Temporarily removed: its repository was taken down (DMCA, December 2026). An installed copy stays on disk. | halfwave50/VIctory-macOS-halfwave50 |
 
-On a 16 GB M1 Pro (Series S, the game's own upscaler, 15 minutes each, one run each) VIctory Halfwave ran at a
-median of 0.60 fps in the world against 0.50 for VIctory-macOS, with 353 against 642 ms of GPU time a frame, more
-of each frame drawn and a picture closer to the console. Both slowed as swap grew to about 5.5 GB; memory is what
-holds 16 GB Macs back. The first start after a runner update can show a black screen for about 10 minutes while
+On a 16 GB M1 Pro (Series S, the game's own upscaler, 15 minutes in the world) VIctory-macOS ran at a median of
+0.50 fps and slowed as swap grew to about 5.5 GB; memory is what holds 16 GB Macs back. The first start after a runner update can show a black screen for about 10 minutes while
 its shaders compile; later starts are quick.
 
 BareMetalVI on the same Mac (Series S, 720p, 4-minute runs): once its shaders are cached it reaches the menus in
@@ -106,10 +101,10 @@ about 10 seconds and runs them at 30 fps, and with its 16 GB settings (a 2 GB te
 picture, at under 1 fps, until the GPU runs out of memory after about 4 minutes (the project's issue #8). The first
 start compiles its shaders for about 2.5 minutes. It needs Apple's **Metal Shader Converter**: the launcher uses
 Apple's install ([developer.apple.com/metal/shader-converter](https://developer.apple.com/metal/shader-converter/)),
-else the copy in VIctory Halfwave's or VIctory-macOS's Wine, so with one of them installed nothing more is needed.
+else the copy in VIctory-macOS's Wine (or an installed VIctory Halfwave's), so with it installed nothing more is needed.
 It also needs [rustup](https://rustup.rs).
 
-Before installing VIctory-macOS or VIctory Halfwave, download Apple's **Game Porting Toolkit** yourself: sign in at
+Before installing VIctory-macOS, download Apple's **Game Porting Toolkit** yourself: sign in at
 [developer.apple.com](https://developer.apple.com/download/all/?q=game%20porting%20toolkit) (a free Apple account
 works), download the newest Game Porting Toolkit `.dmg` (4.0 beta 3 or newer) and leave it unopened in Downloads,
 or keep it anywhere and choose it in Settings > Custom Directories > Game Porting Toolkit. Once the runner is set
@@ -167,7 +162,7 @@ More in [src/AmericasLauncher.Mac/README.md](src/AmericasLauncher.Mac/README.md)
 
 Americas Launcher was created by [isaac-btw](https://github.com/isaac-btw/AmericasLauncher). This fork only adds
 the macOS version. Port Status uses [MetalWatch-VI](https://metalwatch-vi.github.io/) and the
-[GTA VI Mac Tracker](https://gta6-mac-tracker.vercel.app/) by [@Sentaxic](https://x.com/Sentaxic); VIctory Halfwave is by [halfwave50](https://github.com/halfwave50); BareMetalVI is by the [BareMetalVI](https://github.com/BareMetalVI) project.
+[GTA VI Mac Tracker](https://gta6-mac-tracker.vercel.app/) by [@Sentaxic](https://x.com/Sentaxic); VIctory Halfwave is by halfwave50; BareMetalVI is by the [BareMetalVI](https://github.com/BareMetalVI) project.
 
 ## Support development
 

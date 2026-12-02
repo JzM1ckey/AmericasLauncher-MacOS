@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-30",
+  "updated": "2026-12-02",
   "about": "Progress of the Apple Silicon runners, kept by hand from each runner's README and tester reports. Score uses Port Status' scale: 10 exe runs, 20 first frame, 30 main menu, 40 in the world, 50 playable, 100 complete.",
   "runners": [
     {
@@ -21,7 +21,7 @@
       "story": "Prologue, prison and boat mission",
       "render": "Close to the console at its checkpoints (sun, shadows, water)",
       "fps": 4,
-      "stability": "Runs; slow on 16 GB",
+      "stability": "Repository taken down (DMCA); out of the launcher for now",
       "best": "2-4 fps on a 48 GB M4 Pro (prison, Series S); 0.3-1 fps on a 16 GB M1 Pro (Series S, launcher's 16 GB settings)"
     },
     {
@@ -70,6 +70,11 @@
     }
   ],
   "changes": [
+    {
+      "date": "2026-12-02",
+      "kind": "update",
+      "text": "VIctory Halfwave's GitHub repository was taken down (DMCA). It is out of the launcher for now; an installed copy stays on disk, and Quick Play recommends VIctory-macOS again."
+    },
     {
       "date": "2026-11-30",
       "kind": "new",
