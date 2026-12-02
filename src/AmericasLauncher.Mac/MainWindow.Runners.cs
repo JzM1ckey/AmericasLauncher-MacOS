@@ -40,13 +40,18 @@ public partial class MainWindow
     private int _refreshCounter;
     private Task<bool>? _gitAvailability;
 
-    private Task<bool> AskBeforeLaunchAsync() => MessageDialog.ShowAsync(this, "Before you launch",
+    private Task<bool> AskBeforeLaunchAsync() =>
+        MessageDialog.ShowAsync(this, "Before you launch", BeforeLaunchText(Selected, MacMemory.PhysicalBytes), yesNo: true);
+
+    /// <summary>The text of the dialog before a launch; on a 16 GB Mac it warns about runners that run out of memory.</summary>
+    internal static string BeforeLaunchText(RunnerProfile? profile, long memoryBytes) =>
         "Before the game starts:\n\n" +
+        (profile != null && MacMemory.WarnsOnSmallMac(profile, memoryBytes) ? MacMemory.SmallMacWarning + "\n\n" : "") +
         "• The first start compiles the game's shaders and can take several minutes. Later starts are faster.\n\n" +
         "• The Xbox Series S / X option does not work with some runners. If you get a black screen or a crash, " +
         "try the other Xbox Series version.\n\n" +
         "• Using each runner's recommended settings is advised. You can see them and what they do in Settings.\n\n" +
-        "Start the game now?", yesNo: true);
+        "Start the game now?";
 
     // ---- Install / Update Source / Build -----------------------------------------------------------------------
 

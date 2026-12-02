@@ -51,6 +51,13 @@ Update ||| Actualizar
 Save and finish setup ||| Guardar y terminar la configuración
 Save and close ||| Guardar y cerrar
 # ---- launch
+Before you launch ||| Antes de iniciar
+Before the game starts: ||| Antes de que empiece el juego:
+• Warning: BareMetalVI on a Mac with 16 GB does not fit the open world in memory yet. The GPU runs out of memory as the world loads, and macOS can restart the whole Mac (kernel panic). Save your work in other apps first. ||| • Aviso: en un Mac de 16 GB, BareMetalVI todavía no cabe el mundo abierto en memoria. La GPU se queda sin memoria al cargar el mundo y macOS puede reiniciar todo el Mac (kernel panic). Guarda antes tu trabajo en otras apps.
+• The first start compiles the game's shaders and can take several minutes. Later starts are faster. ||| • El primer inicio compila los shaders del juego y puede tardar varios minutos. Los siguientes son más rápidos.
+• The Xbox Series S / X option does not work with some runners. If you get a black screen or a crash, try the other Xbox Series version. ||| • La opción Xbox Series S / X no funciona con algunos runners. Si ves una pantalla negra o el juego se cierra, prueba la otra versión de Xbox Series.
+• Using each runner's recommended settings is advised. You can see them and what they do in Settings. ||| • Se aconsejan los ajustes recomendados de cada runner. Puedes verlos, y lo que hacen, en Ajustes.
+Start the game now? ||| ¿Iniciar el juego ahora?
 Launch options for this runner ||| Opciones de lanzamiento de este runner
 Rename this Custom Runner ||| Renombrar este runner personalizado
 Runner Status ||| Estado del runner

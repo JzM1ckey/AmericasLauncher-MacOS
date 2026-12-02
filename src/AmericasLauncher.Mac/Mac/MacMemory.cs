@@ -23,6 +23,20 @@ public static partial class MacMemory
     public static RecommendedPreset? PresetFor(RunnerProfile p, long? bytes = null) =>
         p.Recommended.TryGetValue(PresetKey(bytes ?? PhysicalBytes), out var preset) ? preset : p.PresetFor("apple");
 
+    /// <summary>The warning shown before launching such a runner on a small Mac.</summary>
+    public const string SmallMacWarning =
+        "• Warning: BareMetalVI on a Mac with 16 GB does not fit the open world in memory yet. The GPU runs out of " +
+        "memory as the world loads, and macOS can restart the whole Mac (kernel panic). Save your work in other apps first.";
+
+    /// <summary>Runners that run out of GPU memory loading the world on a 16 or 18 GB Mac. BareMetalVI ef37a6cc on a
+    /// 16 GB M1 Pro, Series S: kIOGPUCommandBufferCallbackErrorOutOfMemory at about frame 1,600 with 2048 or 1024 MB
+    /// texture budgets, and twice a kernel panic minutes after a GPU page fault.</summary>
+    private static readonly HashSet<string> RunOutOfMemoryOnSmallMac = ["baremetalvi"];
+
+    /// <summary>True when the dialog before a launch warns that <paramref name="p"/> runs out of memory on this Mac.</summary>
+    public static bool WarnsOnSmallMac(RunnerProfile p, long bytes) =>
+        bytes <= SmallMacBytes && RunOutOfMemoryOnSmallMac.Contains(p.Id);
+
     /// <summary>Free memory in percent and swap in use, or null where macOS does not say.</summary>
     public static (int FreePercent, double SwapGb)? Pressure()
     {

@@ -72,4 +72,19 @@ public class MacMemoryTests
         Assert.InRange(pressure.Value.SwapGb, 0, 512);
         Assert.True(MacMemory.PhysicalBytes >= GB);   // CI runs in a small virtual Mac
     }
+    [Theory]
+    [InlineData("baremetalvi", 16, true)]
+    [InlineData("baremetalvi", 18, true)]
+    [InlineData("baremetalvi", 32, false)]
+    [InlineData("victory-macos", 16, false)]
+    public void Before_Launch_Warns_About_Runners_That_Run_Out_Of_Memory_On_A_16_GB_Mac(string id, int gb, bool warns)
+    {
+        var text = MainWindow.BeforeLaunchText(new RunnerProfile { Id = id }, gb * GB);
+        Assert.Equal(warns, text.Contains(MacMemory.SmallMacWarning));
+        Assert.EndsWith("Start the game now?", text);
+        // Each line of the dialog is translated on its own.
+        var uk = MacLocalizer.T(text, MacLocalizer.Ukrainian);
+        Assert.DoesNotContain("Before the game starts", uk);
+        Assert.Equal(warns, uk.Contains("kernel panic"));
+    }
 }
