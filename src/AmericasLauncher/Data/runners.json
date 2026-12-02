@@ -146,9 +146,9 @@
     "recommended": {}
   },
   {
-    "id": "VIctory-origin",
-    "name": "VIctory(Original)",
-    "gitUrl": "https://github.com/Marvisak/VIctory.git",
+    "id": "mandy",
+    "name": "Mandy",
+    "gitUrl": "https://github.com/ProjectLeonida/mandy.git",
     "dependencies": [
       {
         "name": "Git",
@@ -171,9 +171,9 @@
       "rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal",
       "cargo +stable-x86_64-pc-windows-msvc build --release --workspace"
     ],
-    "exe": "target\\release\\victory.exe",
+    "exe": "Documents\\Leonida\\gta6rt.exe",
     "launchArgs": "run \"{gameExe}\" --execute",
-    "notes": "Best with Unknown",
+    "notes": "Needs your own game package (see the Mandy README)",
     "recommended": {
       "both": {
         "summary": "No special settings are recommended by this project: it runs with its defaults. Series S uses the PC upscaler only when VICTORY_FIDELITYFX_DIR is set.",
@@ -354,9 +354,9 @@
     }
   },
   {
-    "id": "Dexnom",
-    "name": "Dexnom - VIctory Based",
-    "gitUrl": "https://github.com/DexNom/VIctory.git",
+    "id": "revictory",
+    "name": "ReVIctory",
+    "gitUrl": "https://github.com/ReTerryDavis/ReVIctory.git",
     "dependencies": [
       {
         "name": "Git",
@@ -376,9 +376,7 @@
       }
     ],
     "buildCommands": [
-      "rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal",
-      "powershell -ExecutionPolicy Bypass -File Initialize-FormatTables.ps1",
-      "cargo +stable-x86_64-pc-windows-msvc build --locked --release -p victory --features diagnostics --bins"
+      "cargo build --locked --release -p victory"
     ],
     "exe": "target\\release\\victory.exe",
     "launchArgs": "run \"{gameExe}\" --execute",
@@ -424,9 +422,9 @@
     }
   },
   {
-    "id": "klbf-lab",
-    "name": "KLBF-LAB",
-    "gitUrl": "https://github.com/PastiiJay/klbf-lab.git",
+    "id": "leila",
+    "name": "Leila",
+    "gitUrl": "https://github.com/tshadofr/Leila.git",
     "dependencies": [
       {
         "name": "Git",
@@ -445,79 +443,9 @@
         "check": "command:rustup"
       }
     ],
-    "buildCommands": [
-      "rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal",
-      "cargo +stable-x86_64-pc-windows-msvc build --release --workspace"
-    ],
-    "exe": "target\\release\\victory.exe",
+    "buildCommands": [],
+    "exe": "leila.exe",
     "launchArgs": "run \"{gameExe}\" --execute",
-    "notes": "Best with AMD",
-    "recommended": {
-      "amd": {
-        "summary": "The play settings from the KLBF Lab README, plus the list of pipelines to skip that crash AMD's shader compiler. Their recommended Series S + FSR needs AMD's FidelityFX SDK (set VICTORY_FFX_DIR) and is not forced here. Use the Series S/X button.",
-        "env": [
-          {
-            "name": "VICTORY_SHADER_OPT",
-            "value": "0",
-            "desc": "Turns off the fork's shader clean-up passes, which crashed the AMD shader compiler."
-          },
-          {
-            "name": "VICTORY_LATE_WAIT",
-            "value": "1",
-            "desc": "Waits for GPU work later. If the device is lost about a minute after loading starts, try 0."
-          },
-          {
-            "name": "VICTORY_WIDE_BACK",
-            "value": "1",
-            "desc": "Wider write-back path for GPU buffers."
-          },
-          {
-            "name": "VICTORY_PIPELINE_WAIT_MS",
-            "value": "24",
-            "desc": "Time (ms) to wait for pipelines."
-          },
-          {
-            "name": "VICTORY_RELAY_COPY_QUEUE",
-            "value": "0",
-            "desc": "Copy queue relay off."
-          },
-          {
-            "name": "VICTORY_SKIP_PIPELINES",
-            "value": "{file:docs\\klbf\\skip-amd.txt}",
-            "desc": "Skips the pipelines that crash AMD's shader compiler (list from the runner's own docs)."
-          }
-        ]
-      },
-      "nvidia": {
-        "summary": "The play settings from the KLBF Lab README (the AMD-only skip list is left out).",
-        "env": [
-          {
-            "name": "VICTORY_SHADER_OPT",
-            "value": "0",
-            "desc": "Turns off the fork's shader clean-up passes, which crashed the AMD shader compiler."
-          },
-          {
-            "name": "VICTORY_LATE_WAIT",
-            "value": "1",
-            "desc": "Waits for GPU work later. If the device is lost about a minute after loading starts, try 0."
-          },
-          {
-            "name": "VICTORY_WIDE_BACK",
-            "value": "1",
-            "desc": "Wider write-back path for GPU buffers."
-          },
-          {
-            "name": "VICTORY_PIPELINE_WAIT_MS",
-            "value": "24",
-            "desc": "Time (ms) to wait for pipelines."
-          },
-          {
-            "name": "VICTORY_RELAY_COPY_QUEUE",
-            "value": "0",
-            "desc": "Copy queue relay off."
-          }
-        ]
-      }
-    }
+    "notes": "Prebuilt: Install last or Install old downloads leila.exe. Nothing is built."
   }
 ]

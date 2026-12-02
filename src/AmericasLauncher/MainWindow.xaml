@@ -820,6 +820,7 @@
                             <ComboBoxItem Tag="ru" Content="Русский"/>
                             <ComboBoxItem Tag="es" Content="Español"/>
                             <ComboBoxItem Tag="fr" Content="Français"/>
+                            <ComboBoxItem Tag="tr" Content="Türkçe"/>
                         </ComboBox>
                     </StackPanel>
                 </Grid>
@@ -996,6 +997,12 @@
                                     Style="{StaticResource PatriotBlueButton}"
                                     Content="Install / Update"
                                     Click="Install_Click"/>
+                            <Button x:Name="LeilaInstallLastButton" Style="{StaticResource PatriotBlueButton}" Content="Install last"
+                                    Visibility="Collapsed" ToolTip="Downloads the newest leila.exe into the folder you choose."
+                                    Click="LeilaInstallLast_Click"/>
+                            <Button x:Name="LeilaInstallOldButton" Style="{StaticResource SecondaryButton}" Content="Install old"
+                                    Margin="10,0,0,0" Visibility="Collapsed" ToolTip="Pick an earlier release of leila.exe."
+                                    Click="LeilaInstallOld_Click"/>
                             <Button x:Name="LaunchButton"
                                     Style="{StaticResource PatriotRedButton}"
                                     Content="▶  Launch Game"
@@ -1163,9 +1170,11 @@
                                         <StackPanel>
                                             <TextBlock Text="Planned / Future Updates" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC"/>
                                             <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,10,0,6"
-                                                       Text="•  More launcher languages will be added over time (English, Russian and Spanish are already available)."/>
+                                                       Text="•  More launcher languages will be added over time (English, Russian, Spanish, French and Turkish are already available)."/>
                                             <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap"
-                                                       Text="•  The Foxhound and Kelvaroq runners will be added. Both are still being built by their own developers and will be added here once they are published."/>
+                                                       Text="•  The Kelvaroq runner will be added. It is still being built by its own developer and will be added here once it is published."/>
+                                            <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap"
+                                                       Text="•  Runner updates will be supported, and the launcher will be kept up to date with them."/>
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
@@ -1203,7 +1212,7 @@
                     </Grid>
                 </ScrollViewer>
 
-                <!-- VIEW: NVIDIA - VICTORY BASED (a sub-page of Launch; victory.exe runs here and logs to its own log) -->
+                <!-- VIEW: NVIDIA - VICTORY BASED (a sub-page of Launch; darner.exe runs here and logs to its own log) -->
                 <Grid x:Name="NvidiaView" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
@@ -1215,7 +1224,7 @@
                             <Run Text="Darner" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
                             <Run Text="  by TrustNo1-Coder" FontSize="11.5" FontWeight="Normal" Foreground="#94A3B8"/>
                         </TextBlock>
-                        <TextBlock Text="Formerly Nvidia - VIctory: renamed to Darner, but it still runs the same. Best with Nvidia. Install downloads the newest victory.exe from the Darner releases on Codeberg; Play with Framegen starts it and shows its log below."
+                        <TextBlock Text="Formerly Nvidia - VIctory: renamed to Darner, but it still runs the same. Best with Nvidia. Install downloads the newest darner.exe from the Darner releases on Codeberg; Play with Framegen starts it and shows its log below."
                                    FontSize="12.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,12"/>
 
                         <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,14" Margin="0,0,0,10">
@@ -1228,8 +1237,8 @@
                                    HorizontalOffset="-6" StaysOpen="False" AllowsTransparency="True">
                                 <Border Background="#1A2030" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="10" Padding="8">
                                     <StackPanel MinWidth="200">
-                                        <Button Style="{StaticResource SecondaryButton}" Content="Delete victory.exe in folder"
-                                                ToolTip="Deletes the victory.exe in the folder you chose." Click="NvidiaDeleteExe_Click"/>
+                                        <Button Style="{StaticResource SecondaryButton}" Content="Delete darner.exe in folder"
+                                                ToolTip="Deletes the darner.exe in the folder you chose." Click="NvidiaDeleteExe_Click"/>
                                     </StackPanel>
                                 </Border>
                             </Popup>
@@ -1238,15 +1247,15 @@
                                 <TextBlock x:Name="NvidiaStatusText" Text="" FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,8"/>
                                 <WrapPanel>
                                     <Button x:Name="NvidiaInstallButton" Style="{StaticResource PatriotBlueButton}" Content="Install ▾"
-                                            Margin="0,0,10,0" ToolTip="Install last downloads the newest victory.exe. Install old lets you pick an earlier release. Both ask where to save it." Click="NvidiaInstall_Click"/>
+                                            Margin="0,0,10,0" ToolTip="Install last downloads the newest darner.exe. Install old lets you pick an earlier release. Both ask where to save it." Click="NvidiaInstall_Click"/>
                                     <Popup x:Name="NvidiaInstallMenu" PlacementTarget="{Binding ElementName=NvidiaInstallButton}" Placement="Bottom"
                                            StaysOpen="False" AllowsTransparency="True">
                                         <Border Background="#1A2030" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="10" Padding="8" Margin="0,4,0,0">
                                             <StackPanel MinWidth="170">
                                                 <Button x:Name="NvidiaInstallLastButton" Style="{StaticResource SecondaryButton}" Content="Install last" Margin="0,0,0,6"
-                                                        ToolTip="Downloads the newest victory.exe." Click="NvidiaInstallLast_Click"/>
+                                                        ToolTip="Downloads the newest darner.exe." Click="NvidiaInstallLast_Click"/>
                                                 <Button x:Name="NvidiaInstallOldButton" Style="{StaticResource SecondaryButton}" Content="Install old"
-                                                        ToolTip="Pick an earlier release of victory.exe, for when the newest one is broken." Click="NvidiaInstallOld_Click"/>
+                                                        ToolTip="Pick an earlier release of darner.exe, for when the newest one is broken." Click="NvidiaInstallOld_Click"/>
                                             </StackPanel>
                                         </Border>
                                     </Popup>
@@ -1263,7 +1272,7 @@
                                     <TextBlock Text="2. Game Settings" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
                                 </Expander.Header>
                                 <StackPanel Margin="0,8,0,0">
-                                    <TextBlock Text="The same settings as the game's F1 menu, saved to victory-settings.txt (only these are changed; the rest of the file stays as it is). Applies at the next start."
+                                    <TextBlock Text="The same settings as the game's F1 menu, saved to darner-settings.txt (only these are changed; the rest of the file stays as it is). Applies at the next start."
                                                FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,12"/>
                                     <TextBlock x:Name="NvSettingsLockText" Visibility="Collapsed" FontSize="12.5" FontWeight="SemiBold" Foreground="#FBBF24"
                                                TextWrapping="Wrap" Margin="0,0,0,12"
@@ -1439,13 +1448,13 @@
                                 <Button x:Name="NvidiaStopButton" Style="{StaticResource SecondaryButton}" Content="Stop"
                                         Margin="0,0,12,0" IsEnabled="False" Click="NvidiaStop_Click"/>
                                 <Button x:Name="NvidiaFramegenButton" Style="{StaticResource PatriotRedButton}" Content="Launch Game"
-                                        FontSize="15" FontWeight="Bold" Padding="34,13" ToolTip="Starts the downloaded victory.exe." Click="NvidiaFramegen_Click"/>
+                                        FontSize="15" FontWeight="Bold" Padding="34,13" ToolTip="Starts the downloaded darner.exe." Click="NvidiaFramegen_Click"/>
                             </StackPanel>
                         </Grid>
                     </Border>
                 </Grid>
 
-                <!-- VIEW 2: PORT STATUS (the top 7 of "The race" on portwatch-vi.xyz) -->
+                <!-- VIEW 2: PORT STATUS (the top 10 of "The race" on portwatch-vi.xyz) -->
                 <Grid x:Name="PortStatusView" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -1462,7 +1471,7 @@
                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
                             <TextBlock Text="Port Status" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
                             <TextBlock FontSize="12.5" Foreground="#94A3B8" Margin="0,4,0,0">
-                                <Run Text="Top 7 of The race, from "/>
+                                <Run Text="Top 10 of The race, from "/>
                                 <Hyperlink NavigateUri="https://portwatch-vi.xyz/"
                                            Foreground="#60A5FA"
                                            RequestNavigate="Hyperlink_RequestNavigate">
@@ -1570,11 +1579,18 @@
                                                 </StackPanel>
                                             </Grid>
 
-                                            <Button Grid.Row="2" Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right"
-                                                    Style="{StaticResource SecondaryButton}" Content="GitHub ↗" Padding="12,6"
-                                                    Tag="{Binding RepoUrl}" IsEnabled="{Binding HasRepo}"
-                                                    ToolTip="Open this project's repository"
-                                                    Click="PortRepo_Click"/>
+                                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal"
+                                                        VerticalAlignment="Bottom" HorizontalAlignment="Right">
+                                                <Button Style="{StaticResource SecondaryButton}" Content="Report a test" Padding="12,6"
+                                                        Margin="0,0,8,0"
+                                                        Tag="{Binding ReportUrl}"
+                                                        ToolTip="Open this build's test report on portwatch-vi.xyz"
+                                                        Click="PortRepo_Click"/>
+                                                <Button Style="{StaticResource SecondaryButton}" Content="GitHub ↗" Padding="12,6"
+                                                        Tag="{Binding RepoUrl}" IsEnabled="{Binding HasRepo}"
+                                                        ToolTip="Open this project's repository"
+                                                        Click="PortRepo_Click"/>
+                                            </StackPanel>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -1593,6 +1609,21 @@
                         <TextBlock Text="Runners" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
                         <TextBlock Text="Click any runner to open its GitHub repository in your browser."
                                    FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                        <Button Tag="https://github.com/readmet3xt-lab/foxhound" Click="PortRepo_Click"
+                                HorizontalContentAlignment="Stretch" Background="#212838" BorderBrush="#2E3A52"
+                                BorderThickness="1" Padding="16,12" Margin="0,12,0,0" Cursor="Hand">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="FoxHound" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                    <TextBlock Text="Standalone program. Opens its GitHub repository." FontSize="12" Foreground="#94A3B8" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="Open GitHub ↗" FontSize="12.5" Foreground="#60A5FA" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Button>
                     </StackPanel>
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                         <ItemsControl x:Name="RunnersDirectoryList">
@@ -1759,7 +1790,7 @@
                         <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,16">
                             <StackPanel>
                                 <TextBlock Text="Save folder" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
-                                <TextBlock Text="Found automatically: %LOCALAPPDATA%\victory\data\&lt;TITLE_ID&gt;\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here."
+                                <TextBlock Text="Found automatically: %LOCALAPPDATA%\darner\data\&lt;TITLE_ID&gt;\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here."
                                            FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,10"/>
                                 <TextBox x:Name="SavePathBox" IsReadOnly="True" Style="{StaticResource ModernTextBox}" FontFamily="Consolas" FontSize="12.5" Margin="0,0,0,10"/>
                                 <WrapPanel Margin="0,0,0,8">
@@ -1781,7 +1812,7 @@
                         <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,16">
                             <StackPanel>
                                 <TextBlock Text="Mods folder" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
-                                <TextBlock Text="%LOCALAPPDATA%\victory\mods. The launcher creates it if it is missing. The runner loads every .dll in it at the next start. The folder cannot be changed here."
+                                <TextBlock Text="%LOCALAPPDATA%\darner\mods. The launcher creates it if it is missing. The runner loads every .dll in it at the next start. The folder cannot be changed here."
                                            FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,10"/>
                                 <TextBox x:Name="ModsPathBox" IsReadOnly="True" Style="{StaticResource ModernTextBox}" FontFamily="Consolas" FontSize="12.5" Margin="0,0,0,10"/>
                                 <WrapPanel Margin="0,0,0,12">
@@ -2243,7 +2274,7 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                             <TextBlock Text="Pipeline / Shader Cache" FontSize="13" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-                                            <TextBlock x:Name="PipelineCachePathText" Text="%LocalAppData%\victory\cache" FontSize="11" Foreground="#94A3B8"/>
+                                            <TextBlock x:Name="PipelineCachePathText" Text="%LocalAppData%\darner\cache" FontSize="11" Foreground="#94A3B8"/>
                                         </StackPanel>
                                         <TextBlock x:Name="PipelineCacheSizeText"
                                                    Grid.Column="1"

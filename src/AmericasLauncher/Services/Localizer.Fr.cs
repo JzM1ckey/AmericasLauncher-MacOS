@@ -80,16 +80,17 @@ Change Settings ||| Modifier les réglages
 New Setup ||| Nouvelle configuration
 Delete Setup ||| Supprimer la configuration
 Planned / Future Updates ||| Mises à jour prévues / à venir
-•  More launcher languages will be added over time (English, Russian and Spanish are already available). ||| •  D'autres langues seront ajoutées avec le temps (anglais, russe, espagnol et français sont déjà disponibles).
-•  The Foxhound and Kelvaroq runners will be added. Both are still being built by their own developers and will be added here once they are published. ||| •  Les runners Foxhound et Kelvaroq seront ajoutés. Leurs développeurs travaillent encore dessus et ils seront ajoutés ici une fois publiés.
+•  More launcher languages will be added over time (English, Russian, Spanish, French and Turkish are already available). ||| •  D'autres langues seront ajoutées au lanceur (anglais, russe, espagnol, français et turc sont déjà disponibles).
+•  The Kelvaroq runner will be added. It is still being built by its own developer and will be added here once it is published. ||| •  Le runner Kelvaroq sera ajouté. Son développeur travaille encore dessus, il sera ajouté ici une fois publié.
+•  Runner updates will be supported, and the launcher will be kept up to date with them. ||| •  Les mises à jour des runners seront prises en charge, et le lanceur sera maintenu à jour en conséquence.
 Release Notes ||| Notes de version
 Buy me a coffee ||| Offrez-moi un café
 Runner: {0}. Check Update, Build, then Play. ||| Runner : {0}. Vérifier les mises à jour, Compiler, puis Jouer.
 Set up once: pick a runner and its settings. After that it is just Check Update, Build and Play. ||| Configurez une fois : choisissez un runner et ses réglages. Ensuite, il ne reste que Vérifier les mises à jour, Compiler et Jouer.
-Darner has nothing to build: Update downloads victory.exe. ||| Darner n'a rien à compiler : Mettre à jour télécharge victory.exe.
+Darner has nothing to build: Update downloads darner.exe. ||| Darner n'a rien à compiler : Mettre à jour télécharge darner.exe.
 Setup saved. Press Check Update. ||| Configuration enregistrée. Appuyez sur Vérifier les mises à jour.
 Checking... ||| Vérification...
-victory.exe is not downloaded yet. Press Update. ||| victory.exe n'est pas encore téléchargé. Appuyez sur Mettre à jour.
+darner.exe is not downloaded yet. Press Update. ||| darner.exe n'est pas encore téléchargé. Appuyez sur Mettre à jour.
 A new release is available ({0}). Press Update. ||| Une nouvelle version est disponible ({0}). Appuyez sur Mettre à jour.
 A new release is available. Press Update. ||| Une nouvelle version est disponible. Appuyez sur Mettre à jour.
 Up to date. ||| À jour.
@@ -114,29 +115,29 @@ Delete the Quick Play setup? Installed runners and their settings are kept. ||| 
 Start a new setup? It replaces the current one. ||| Démarrer une nouvelle configuration ? Elle remplacera la configuration actuelle.
 # ---- nvidia page
   by TrustNo1-Coder |||   par TrustNo1-Coder
-Formerly Nvidia - VIctory: renamed to Darner, but it still runs the same. Best with Nvidia. Install downloads the newest victory.exe from the Darner releases on Codeberg; Play with Framegen starts it and shows its log below. ||| Anciennement Nvidia - VIctory : renommé Darner, mais il fonctionne de la même façon. Idéal avec Nvidia. Installer télécharge le victory.exe le plus récent depuis les versions de Darner sur Codeberg ; Jouer avec Framegen le lance et affiche son journal ci-dessous.
+Formerly Nvidia - VIctory: renamed to Darner, but it still runs the same. Best with Nvidia. Install downloads the newest darner.exe from the Darner releases on Codeberg; Play with Framegen starts it and shows its log below. ||| Anciennement Nvidia - VIctory : renommé Darner, mais il fonctionne de la même façon. Idéal avec Nvidia. Installer télécharge le darner.exe le plus récent depuis les versions de Darner sur Codeberg ; Jouer avec Framegen le lance et affiche son journal ci-dessous.
 1. Get the runner ||| 1. Obtenir le runner
 Install ▾ ||| Installer ▾
 Install last ||| Installer la dernière
 Install old ||| Installer une ancienne
-Downloads the newest victory.exe. ||| Télécharge le victory.exe le plus récent.
-Install last downloads the newest victory.exe. Install old lets you pick an earlier release. Both ask where to save it. ||| « Installer la dernière » télécharge le victory.exe le plus récent. « Installer une ancienne » vous laisse choisir une version antérieure. Les deux demandent où l'enregistrer.
-Pick an earlier release of victory.exe, for when the newest one is broken. ||| Choisissez une version antérieure de victory.exe, au cas où la plus récente ne fonctionne pas.
+Downloads the newest darner.exe. ||| Télécharge le darner.exe le plus récent.
+Install last downloads the newest darner.exe. Install old lets you pick an earlier release. Both ask where to save it. ||| « Installer la dernière » télécharge le darner.exe le plus récent. « Installer une ancienne » vous laisse choisir une version antérieure. Les deux demandent où l'enregistrer.
+Pick an earlier release of darner.exe, for when the newest one is broken. ||| Choisissez une version antérieure de darner.exe, au cas où la plus récente ne fonctionne pas.
 Install an older version ||| Installer une version antérieure
-Choose a release of victory.exe to download: ||| Choisissez une version de victory.exe à télécharger :
+Choose a release of darner.exe to download: ||| Choisissez une version de darner.exe à télécharger :
 Loading releases... ||| Chargement des versions...
 Could not load the releases: {0} ||| Impossible de charger les versions : {0}
-No releases with a victory.exe were found. ||| Aucune version avec un victory.exe n'a été trouvée.
+No releases with a darner.exe were found. ||| Aucune version avec un darner.exe n'a été trouvée.
 {0}  (installed) ||| {0}  (installée)
 Install old ||| Installer une ancienne
 Check for updates ||| Vérifier les mises à jour
 Checks whether the runner has a newer release. ||| Vérifie si le runner a une version plus récente.
 2. Play ||| 2. Jouer
 Play with Framegen ||| Jouer avec Framegen
-Starts the downloaded victory.exe. ||| Lance le victory.exe téléchargé.
+Starts the downloaded darner.exe. ||| Lance le darner.exe téléchargé.
 Stop ||| Arrêter
 3. DLSS settings ||| 3. Réglages DLSS
-The same settings as the game's F1 menu, saved to victory-settings.txt (only these are changed; the rest of the file stays as it is). Applies at the next start. ||| Les mêmes réglages que le menu F1 du jeu, enregistrés dans victory-settings.txt (seuls ceux-ci sont modifiés ; le reste du fichier reste tel quel). Ils s'appliquent au prochain démarrage.
+The same settings as the game's F1 menu, saved to darner-settings.txt (only these are changed; the rest of the file stays as it is). Applies at the next start. ||| Les mêmes réglages que le menu F1 du jeu, enregistrés dans darner-settings.txt (seuls ceux-ci sont modifiés ; le reste du fichier reste tel quel). Ils s'appliquent au prochain démarrage.
 To change these settings, install the Darner runner and run the game once. The settings file is created automatically when it runs. ||| Pour modifier ces réglages, installez le runner Darner et lancez le jeu une fois. Le fichier de réglages est créé automatiquement au lancement.
 FRAME GENERATION ||| GÉNÉRATION D'IMAGES
 FRAME GEN TYPE ||| TYPE DE GÉNÉRATION D'IMAGES
@@ -166,19 +167,19 @@ Log ||| Journal
 Installed: {0} (release {1}) ||| Installée : {0} (version {1})
 Installed: {0} ||| Installée : {0}
 Not installed yet. Click Install. ||| Pas encore installé. Cliquez sur Installer.
-Downloading victory.exe... ||| Téléchargement de victory.exe...
-Downloading victory.exe... {n0}% ||| Téléchargement de victory.exe... {n0} %
-Downloading victory.exe... {n0} MB ||| Téléchargement de victory.exe... {n0} Mo
+Downloading darner.exe... ||| Téléchargement de darner.exe...
+Downloading darner.exe... {n0}% ||| Téléchargement de darner.exe... {n0} %
+Downloading darner.exe... {n0} MB ||| Téléchargement de darner.exe... {n0} Mo
 Install failed: {0} ||| Échec de l'installation : {0}
 Latest release: {0}. The installed version is unknown: click Install to update. ||| Dernière version : {0}. La version installée est inconnue : cliquez sur Installer pour mettre à jour.
 Up to date (release {0}). ||| À jour (version {0}).
 An update is available ({0} -> {1}). Click Install to update. ||| Une mise à jour est disponible ({0} -> {1}). Cliquez sur Installer pour mettre à jour.
 Could not check (offline?). ||| Impossible de vérifier (hors ligne ?).
 Loaded from {0} ||| Chargé depuis {0}
-Saved. Applies at the next start of victory.exe. ||| Enregistré. S'appliquera au prochain lancement de victory.exe.
+Saved. Applies at the next start of darner.exe. ||| Enregistré. S'appliquera au prochain lancement de darner.exe.
 Could not save: {0} ||| Impossible d'enregistrer : {0}
 Choose the folder with your game files and exe ||| Choisissez le dossier contenant les fichiers et l'exe du jeu
-victory.exe must be downloaded into the folder where your game files and the game's exe are (the folder that contains game_scarlett_master.exe). ||| victory.exe doit être téléchargé dans le dossier où se trouvent les fichiers et l'exe du jeu (le dossier qui contient game_scarlett_master.exe).
+darner.exe must be downloaded into the folder where your game files and the game's exe are (the folder that contains game_scarlett_master.exe). ||| darner.exe doit être téléchargé dans le dossier où se trouvent les fichiers et l'exe du jeu (le dossier qui contient game_scarlett_master.exe).
 Next, choose that folder. ||| Ensuite, choisissez ce dossier.
 # ---- keybinds window
 Mouse and keyboard defaults (Darner) ||| Touches souris et clavier par défaut (Darner)
@@ -214,16 +215,18 @@ Stability ||| Stabilité
 What changed ||| Ce qui a changé
 Click any runner to open its GitHub repository in your browser. ||| Cliquez sur un runner pour ouvrir son dépôt GitHub dans le navigateur.
 Open GitHub ↗ ||| Ouvrir GitHub ↗
+Standalone program. Opens its GitHub repository. ||| Programme autonome. Ouvre son dépôt GitHub.
+Report a test ||| Signaler un test
 Failed to load: {0} ||| Échec du chargement : {0}
 # ---- save and mods
 All Victory-based runners support this page. ||| Tous les runners basés sur Victory prennent en charge cette page.
 Save folder ||| Dossier des sauvegardes
-Found automatically: %LOCALAPPDATA%\\victory\\data\\<TITLE_ID>\\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here. ||| Trouvé automatiquement : %LOCALAPPDATA%\\victory\\data\\<TITLE_ID>\\saves. L'ID du titre est différent sur chaque ordinateur, le launcher le recherche donc pour vous. Le dossier ne peut pas être modifié ici.
+Found automatically: %LOCALAPPDATA%\\darner\\data\\<TITLE_ID>\\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here. ||| Trouvé automatiquement : %LOCALAPPDATA%\\darner\\data\\<TITLE_ID>\\saves. L'ID du titre est différent sur chaque ordinateur, le launcher le recherche donc pour vous. Le dossier ne peut pas être modifié ici.
 Open save folder ||| Ouvrir le dossier des sauvegardes
 No save folder yet. Install the Darner runner and run the game once; the folder is created automatically. ||| Pas encore de dossier de sauvegardes. Installez le runner Darner et lancez le jeu une fois ; le dossier est créé automatiquement.
 Only works with the Darner based runner. ||| Ne fonctionne qu'avec le runner basé sur Darner.
 Mods folder ||| Dossier des mods
-%LOCALAPPDATA%\\victory\\mods. The launcher creates it if it is missing. The runner loads every .dll in it at the next start. The folder cannot be changed here. ||| %LOCALAPPDATA%\\victory\\mods. Le launcher le crée s'il est absent. Le runner charge tous les .dll qu'il contient au prochain démarrage. Le dossier ne peut pas être modifié ici.
+%LOCALAPPDATA%\\darner\\mods. The launcher creates it if it is missing. The runner loads every .dll in it at the next start. The folder cannot be changed here. ||| %LOCALAPPDATA%\\darner\\mods. Le launcher le crée s'il est absent. Le runner charge tous les .dll qu'il contient au prochain démarrage. Le dossier ne peut pas être modifié ici.
 Open mods folder ||| Ouvrir le dossier des mods
 No mods are installed. ||| Aucun mod n'est installé.
 Installed in the mods folder: {0} ||| Installés dans le dossier des mods : {0}
@@ -396,6 +399,12 @@ The smallest game buffer checked for changes on the card in place of the CPU. 64
 Constants heap in place ||| Tas de constantes en place
 On: The small graphics heap of the game lives in card memory in place, not as copies. A test: Off if the picture breaks. ||| Oui : le petit tas graphique du jeu vit dans la mémoire de la carte, sur place, et non sous forme de copies. Un test : désactivez si l'image se casse.
 Thin lists ||| Listes fines
+Video memory limit ||| Limite de mémoire vidéo
+Caps the video memory the game uses, leaving room for other programs. A number in MB, at least 2048. Empty: Windows' budget. ||| Limite la mémoire vidéo utilisée par le jeu, pour laisser de la place aux autres programmes. Un nombre en Mo, au moins 2048. Vide : le budget de Windows.
+Clear shader cache ||| Vider le cache des shaders
+On: Deletes the translated shaders at start, so they are built again. Use after an update breaks the picture. ||| Oui : supprime les shaders traduits au démarrage pour qu'ils soient reconstruits. À utiliser si une mise à jour casse l'image.
+Preload shaders ||| Précharger les shaders
+On: Builds all shaders before the game starts. Fewer stutters later, but a long first wait. ||| Oui : construit tous les shaders avant le lancement du jeu. Moins de saccades ensuite, mais une longue attente au départ.
 On: The drawing calls of the game are recorded on our threads. Usually faster. Frame generation needs it, or async submit. ||| Oui : les appels de dessin du jeu sont enregistrés sur nos threads. Généralement plus rapide. La génération d'images en a besoin, ou l'envoi asynchrone.
 Join parts ||| Regrouper les parties
 How many parts of the game work are sent to the card as one. 8 sends fewer, bigger pieces: Less CPU time. ||| Combien de parties du travail du jeu sont envoyées à la carte d'un seul coup. 8 envoie moins de morceaux, plus gros : moins de temps processeur.
@@ -408,11 +417,11 @@ Picture ||| Image
 Hardware ray tracing ||| Ray tracing matériel
 The rays of the game on the ray tracing cores of the card. A trial: in place of Ray tracing above, not with it. The ray tracing shaders are translated again. ||| Les rayons du jeu sur les cœurs de ray tracing de la carte. Un essai : à la place du ray tracing ci-dessus, et non avec lui. Les shaders de ray tracing sont de nouveau traduits.
 More options ||| Plus d'options
-Delete victory.exe in folder ||| Supprimer victory.exe du dossier
-Deletes the victory.exe in the folder you chose. ||| Supprime le victory.exe du dossier que vous avez choisi.
-Stop the game before deleting victory.exe. ||| Arrêtez le jeu avant de supprimer victory.exe.
-There is no victory.exe to delete yet. Install the runner first. ||| Il n'y a pas encore de victory.exe à supprimer. Installez d'abord le runner.
-Could not delete victory.exe: {0} ||| Impossible de supprimer victory.exe : {0}
+Delete darner.exe in folder ||| Supprimer darner.exe du dossier
+Deletes the darner.exe in the folder you chose. ||| Supprime le darner.exe du dossier que vous avez choisi.
+Stop the game before deleting darner.exe. ||| Arrêtez le jeu avant de supprimer darner.exe.
+There is no darner.exe to delete yet. Install the runner first. ||| Il n'y a pas encore de darner.exe à supprimer. Installez d'abord le runner.
+Could not delete darner.exe: {0} ||| Impossible de supprimer darner.exe : {0}
 1. Custom Runner 1 ||| 1. Runner personnalisé 1
 2. Custom Runner 2 ||| 2. Runner personnalisé 2
 3. Custom Runner 3 ||| 3. Runner personnalisé 3

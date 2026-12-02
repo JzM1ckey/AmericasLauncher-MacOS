@@ -80,9 +80,9 @@ public partial class MainWindow : Window
         GameExeBox.Text = _config.GameExe;
         AutoUpdateToggle.IsChecked = _config.AutoUpdate;
 
-        // Launcher language (English / Russian / Spanish / French).
+        // Launcher language (English / Russian / Spanish / French / Turkish).
         _languageInit = true;
-        LanguageBox.SelectedIndex = _config.Language == Localizer.Russian ? 1 : _config.Language == Localizer.Spanish ? 2 : _config.Language == Localizer.French ? 3 : 0;
+        LanguageBox.SelectedIndex = _config.Language == Localizer.Russian ? 1 : _config.Language == Localizer.Spanish ? 2 : _config.Language == Localizer.French ? 3 : _config.Language == Localizer.Turkish ? 4 : 0;
         _languageInit = false;
         Localizer.SetLanguage(_config.Language);
         UseRecommendedToggle.IsChecked = _config.UseRecommended;
@@ -114,6 +114,7 @@ public partial class MainWindow : Window
             UpdateConsoleState();
             UpdateGpuState();
             UpdateRunnerLegendAndButtons(Selected);
+            UpdateLeilaButtons();
             await RefreshVersionAsync();
         };
         Loaded += async (_, _) => await RefreshVersionAsync();
@@ -180,14 +181,19 @@ public partial class MainWindow : Window
     }
 
     /// <summary>"amd", "nvidia", or "off": the graphics card whose recommended settings are used for the selected runner.</summary>
+    private static bool IsXcl(RunnerProfile p) => string.Equals(p.Id, "xcl", StringComparison.OrdinalIgnoreCase);
+
     private string SelectedGpu => Selected == null ? "amd" :
-        _config.RunnerGpu.TryGetValue(Selected.Id, out var g) && (g == "amd" || g == "nvidia" || g == "off") ? g : Selected.DefaultGpu;
+        _config.RunnerGpu.TryGetValue(Selected.Id, out var g) && (g == "amd" || g == "nvidia" || g == "off") ? g
+        : "off"; // every runner starts with the GPU setting off; the user picks AMD or Nvidia
 
     private void UpdateGpuState()
     {
         if (GpuButton == null) return;
-        GpuButton.IsEnabled = Selected != null;
-        GpuButton.Content = SelectedGpu switch
+        // XCL and Leila have no AMD / Nvidia setting of their own: the button shows N/A and cannot be clicked.
+        var noGpu = Selected != null && (IsLeila(Selected) || IsXcl(Selected));
+        GpuButton.IsEnabled = Selected != null && !noGpu;
+        GpuButton.Content = noGpu ? "GPU: N/A" : SelectedGpu switch
         {
             "nvidia" => "GPU: Nvidia",
             "off" => "GPU: Off",
@@ -395,7 +401,8 @@ public partial class MainWindow : Window
                 Paths.Root,
                 RunnerService.EffectiveRunnersRoot,
                 RunnerService.PipelineCacheDir,
-                Path.Combine(localAppData, "victory"),
+                Path.Combine(localAppData, "darner"),
+                Path.Combine(localAppData, "victory"),   // the folder before the rename, if still there
                 Path.Combine(localAppData, "xcl")
             ];
 
@@ -431,9 +438,10 @@ public partial class MainWindow : Window
             if (Selected == null) return "x";
             if (_config.ConsoleMode.TryGetValue(Selected.Id, out var m) && (m == "x" || m == "s" || m == "off"))
                 return m;
+            // Every runner starts with the console setting off; a choice the user made (or an old Series S choice) is kept.
             if (_config.SeriesS.TryGetValue(Selected.Id, out var s) && s)
                 return "s";
-            return "x";
+            return "off";
         }
     }
 
@@ -441,7 +449,7 @@ public partial class MainWindow : Window
     {
         if (ConsoleButton == null) return;
         var supported = Selected is { SupportsConsole: true };
-        ConsoleButton.IsEnabled = supported;
+        ConsoleButton.IsEnabled = supported && !IsLeila(Selected!);
         ConsoleButton.Content = !supported ? "Console: N/A" : SelectedConsoleMode switch
         {
             "s" => "Xbox Series S",
@@ -488,7 +496,7 @@ public partial class MainWindow : Window
         return client;
     }
 
-    private string NvidiaExe => string.IsNullOrWhiteSpace(_config.NvidiaFolder) ? "" : Path.Combine(_config.NvidiaFolder, "victory.exe");
+    private string NvidiaExe => string.IsNullOrWhiteSpace(_config.NvidiaFolder) ? "" : Path.Combine(_config.NvidiaFolder, "darner.exe");
 
     private bool NvidiaInstalled => NvidiaExe != "" && File.Exists(NvidiaExe);
 
@@ -525,19 +533,19 @@ public partial class MainWindow : Window
 
     private void NvidiaGear_Click(object sender, RoutedEventArgs e) => NvidiaGearMenu.IsOpen = true;
 
-    /// <summary>Gear > Delete victory.exe in folder: removes the victory.exe of the folder chosen at Install.</summary>
+    /// <summary>Gear > Delete darner.exe in folder: removes the darner.exe of the folder chosen at Install.</summary>
     private void NvidiaDeleteExe_Click(object sender, RoutedEventArgs e)
     {
         NvidiaGearMenu.IsOpen = false;
         if (_nvidiaBusy || _nvidiaRunning)
         {
-            LocBox.Show("Stop the game before deleting victory.exe.", "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
+            LocBox.Show("Stop the game before deleting darner.exe.", "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         var exe = NvidiaExe;
         if (exe == "" || !File.Exists(exe))
         {
-            LocBox.Show("There is no victory.exe to delete yet. Install the runner first.", "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
+            LocBox.Show("There is no darner.exe to delete yet. Install the runner first.", "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         try
@@ -549,7 +557,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            LocBox.Show("Could not delete victory.exe: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            LocBox.Show("Could not delete darner.exe: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         UpdateNvidiaState();
     }
@@ -566,12 +574,12 @@ public partial class MainWindow : Window
         await ShowNvidiaOldReleasesAsync();
     }
 
-    /// <summary>Downloads victory.exe into a folder the user picks. No tag = the newest release; else that release's file.</summary>
+    /// <summary>Downloads darner.exe into a folder the user picks. No tag = the newest release; else that release's file.</summary>
     private async Task NvidiaInstallAsync(string? releaseTag, string? downloadUrl)
     {
         if (_nvidiaBusy || _nvidiaRunning) return;
         LocBox.Show(
-            "victory.exe must be downloaded into the folder where your game files and the game's exe are " +
+            "darner.exe must be downloaded into the folder where your game files and the game's exe are " +
             "(the folder that contains game_scarlett_master.exe).\n\nNext, choose that folder.",
             "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
 
@@ -584,24 +592,24 @@ public partial class MainWindow : Window
         if (dlg.ShowDialog(this) != true || string.IsNullOrWhiteSpace(dlg.FolderName)) return;
 
         var folder = dlg.FolderName;
-        var target = Path.Combine(folder, "victory.exe");
+        var target = Path.Combine(folder, "darner.exe");
         var part = target + ".part";
         _nvidiaBusy = true;
         UpdateNvidiaState();
-        NvidiaStatusText.Text = "Downloading victory.exe...";
+        NvidiaStatusText.Text = "Downloading darner.exe...";
         NvidiaLog(releaseTag == null
-            ? $"Downloading the newest victory.exe from {NvidiaSite}/{NvidiaRepo}/releases ..."
-            : $"Downloading victory.exe of release {releaseTag} from {NvidiaSite}/{NvidiaRepo}/releases ...");
+            ? $"Downloading the newest darner.exe from {NvidiaSite}/{NvidiaRepo}/releases ..."
+            : $"Downloading darner.exe of release {releaseTag} from {NvidiaSite}/{NvidiaRepo}/releases ...");
         try
         {
             var tag = releaseTag ?? "";
             if (releaseTag == null)
                 try { tag = await GetLatestNvidiaTagAsync(); } catch { /* the tag is only informational */ }
 
-            // Only the victory.exe file of the release is downloaded (never a zip).
+            // Only the darner.exe file of the release is downloaded (never a zip).
             var exeUrl = downloadUrl ?? (tag.Length > 0
-                ? $"{NvidiaSite}/{NvidiaRepo}/releases/download/{tag}/victory.exe"
-                : $"{NvidiaSite}/{NvidiaRepo}/releases/latest/download/victory.exe");
+                ? $"{NvidiaSite}/{NvidiaRepo}/releases/download/{tag}/darner.exe"
+                : $"{NvidiaSite}/{NvidiaRepo}/releases/latest/download/darner.exe");
             using (var resp = await NvidiaHttp.GetAsync(exeUrl,
                        System.Net.Http.HttpCompletionOption.ResponseHeadersRead))
             {
@@ -621,8 +629,8 @@ public partial class MainWindow : Window
                     {
                         lastShown = DateTime.UtcNow;
                         NvidiaStatusText.Text = total > 0
-                            ? $"Downloading victory.exe... {done * 100 / total}%"
-                            : $"Downloading victory.exe... {done / 1048576} MB";
+                            ? $"Downloading darner.exe... {done * 100 / total}%"
+                            : $"Downloading darner.exe... {done / 1048576} MB";
                     }
                 }
             }
@@ -692,7 +700,7 @@ public partial class MainWindow : Window
                 send => { _nvidiaSend = send; },
                 cts.Token,
                 preload ? new Dictionary<string, string?> { ["VICTORY_PRELOAD"] = "1" } : null);
-            NvidiaLog($"victory.exe exited with code {code}.");
+            NvidiaLog($"darner.exe exited with code {code}.");
         }
         catch (OperationCanceledException)
         {
@@ -730,7 +738,7 @@ public partial class MainWindow : Window
         NvidiaInputBox.Clear();
         NvidiaLog($"> {text}");
         if (_nvidiaSend != null) _nvidiaSend(text);
-        else NvidiaLog("(victory.exe is not running, so nothing received this.)");
+        else NvidiaLog("(darner.exe is not running, so nothing received this.)");
     }
 
     // ---- Darner: DLSS settings (the game's own settings file) -----------------------------------
@@ -742,14 +750,14 @@ public partial class MainWindow : Window
     private bool _nvLoading;
     private bool _nvDirty;
 
-    /// <summary>%LOCALAPPDATA%\victory\victory-settings.txt (or VICTORY_HOME), the file the game's F1 menu saves to.</summary>
+    /// <summary>%LOCALAPPDATA%\darner\darner-settings.txt (or VICTORY_HOME), the file the game's F1 menu saves to.</summary>
     private static string NvSettingsPath()
     {
         var home = Environment.GetEnvironmentVariable("VICTORY_HOME");
         var dir = !string.IsNullOrWhiteSpace(home)
             ? home
-            : Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? "", "victory");
-        return Path.Combine(dir, "victory-settings.txt");
+            : Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? "", "darner");
+        return Path.Combine(dir, "darner-settings.txt");
     }
 
     /// <summary>KEY=value lines of the file (the last one of a key wins); a missing file is empty.</summary>
@@ -765,7 +773,7 @@ public partial class MainWindow : Window
                 var i = line.IndexOf('=');
                 if (i <= 0) continue;
                 var key = line[..i].Trim();
-                if (key.StartsWith("VICTORY_", StringComparison.Ordinal)) d[key] = line[(i + 1)..].Trim();
+                if (key.StartsWith("DARNER_", StringComparison.Ordinal)) d[key] = line[(i + 1)..].Trim();
             }
         }
         catch { /* unreadable: the defaults are shown */ }
@@ -805,23 +813,23 @@ public partial class MainWindow : Window
         _nvLoading = true;
         try
         {
-            var dlss = Get("VICTORY_MENU_DLSS", "quality");
+            var dlss = Get("DARNER_MENU_DLSS", "quality");
             NvSelectTag(NvDlssBox, dlss, "quality");
-            var fg = Get("VICTORY_MENU_FRAMEGEN", "0");
+            var fg = Get("DARNER_MENU_FRAMEGEN", "0");
             NvSelectTag(NvFramegenBox, fg == "1" ? "2" : fg, "0");   // "1" is from an older file: 2x
-            NvSelectTag(NvFgTypeBox, Get("VICTORY_MENU_FG_TYPE", "auto"), "auto");
-            NvSelectTag(NvFpsBox, Get("VICTORY_MENU_FPS", "1000"), "1000");
-            NvSelectTag(NvConsoleBox, Get("VICTORY_MENU_CONSOLE", "series-x"), "series-x");
-            NvSelectTag(NvXResBox, Get("VICTORY_MENU_RES", "1440"), "1440");
-            NvSelectTag(NvSResBox, Get("VICTORY_MENU_S_RES", NvSizeForMode(dlss)), "720");
-            NvSelectTag(NvModelBox, Get("VICTORY_DLSS_PRESET", ""), "");
-            NvSelectTag(NvTexQualityBox, Get("VICTORY_TEXTURE_QUALITY", "full"), "full");
-            NvMfgCheck.IsChecked = Get("VICTORY_MFG_UNLOCKER", "") == "1";
-            NvFpsLineCheck.IsChecked = Get("VICTORY_FPS_LINE", "1") != "0";
-            NvPanelCheck.IsChecked = Get("VICTORY_PANEL", "0") == "1";
-            NvFullscreenCheck.IsChecked = Get("VICTORY_FULLSCREEN", "") == "1";
-            NvMouseCheck.IsChecked = Get("VICTORY_MOUSE_CAPTURE", "") == "1";
-            NvMnkCheck.IsChecked = Get("VICTORY_MNK", "") == "1";
+            NvSelectTag(NvFgTypeBox, Get("DARNER_MENU_FG_TYPE", "auto"), "auto");
+            NvSelectTag(NvFpsBox, Get("DARNER_MENU_FPS", "1000"), "1000");
+            NvSelectTag(NvConsoleBox, Get("DARNER_MENU_CONSOLE", "series-x"), "series-x");
+            NvSelectTag(NvXResBox, Get("DARNER_MENU_RES", "1440"), "1440");
+            NvSelectTag(NvSResBox, Get("DARNER_MENU_S_RES", NvSizeForMode(dlss)), "720");
+            NvSelectTag(NvModelBox, Get("DARNER_DLSS_PRESET", ""), "");
+            NvSelectTag(NvTexQualityBox, Get("DARNER_TEXTURE_QUALITY", "full"), "full");
+            NvMfgCheck.IsChecked = Get("DARNER_MFG_UNLOCKER", "") == "1";
+            NvFpsLineCheck.IsChecked = Get("DARNER_FPS_LINE", "1") != "0";
+            NvPanelCheck.IsChecked = Get("DARNER_PANEL", "0") == "1";
+            NvFullscreenCheck.IsChecked = Get("DARNER_FULLSCREEN", "") == "1";
+            NvMouseCheck.IsChecked = Get("DARNER_MOUSE_CAPTURE", "") == "1";
+            NvMnkCheck.IsChecked = Get("DARNER_MNK", "") == "1";
             LoadNvOther(d);
             NvUpdatePictureRows();
         }
@@ -930,8 +938,8 @@ public partial class MainWindow : Window
             if (!_nvOtherControls.TryGetValue(def.Key, out var control)) continue;
             var value = file.TryGetValue(def.Key, out var v) ? v : def.Default;
             // The game's own reading: water light is on unless "0"; an empty shadow lift is 0.
-            if (def.Key == "VICTORY_WATER_LIGHT" && value != "0") value = "";
-            if (def.Key == "VICTORY_SHADOW_LIFT" && value == "") value = "0";
+            if (def.Key == "DARNER_WATER_LIGHT" && value != "0") value = "";
+            if (def.Key == "DARNER_SHADOW_LIFT" && value == "") value = "0";
 
             switch (control)
             {
@@ -1013,7 +1021,7 @@ public partial class MainWindow : Window
         NvUpdatePictureRows();
     }
 
-    /// <summary>Writes the settings above into victory-settings.txt; every other line of the file stays as it is.</summary>
+    /// <summary>Writes the settings above into darner-settings.txt; every other line of the file stays as it is.</summary>
     private void NvSaveSettings_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -1023,24 +1031,24 @@ public partial class MainWindow : Window
             // (key, value, the value the game assumes when the key is missing: then a missing key stays missing)
             var wanted = new List<(string Key, string Value, string Default)>
             {
-                ("VICTORY_MENU_DLSS", dlss, "quality"),
-                ("VICTORY_MENU_FRAMEGEN", NvSelectedTag(NvFramegenBox), "0"),
-                ("VICTORY_MENU_FG_TYPE", NvSelectedTag(NvFgTypeBox), "auto"),
-                ("VICTORY_MFG_UNLOCKER", NvMfgCheck.IsChecked == true ? "1" : "", ""),
-                ("VICTORY_MENU_FPS", NvSelectedTag(NvFpsBox), "1000"),
-                ("VICTORY_FPS_LINE", NvFpsLineCheck.IsChecked == true ? "1" : "0", "1"),
-                ("VICTORY_PANEL", NvPanelCheck.IsChecked == true ? "1" : "0", "0"),
-                ("VICTORY_FULLSCREEN", NvFullscreenCheck.IsChecked == true ? "1" : "", ""),
-                ("VICTORY_MOUSE_CAPTURE", NvMouseCheck.IsChecked == true ? "1" : "", ""),
-                ("VICTORY_MNK", NvMnkCheck.IsChecked == true ? "1" : "", ""),
-                ("VICTORY_MENU_CONSOLE", series, "series-x"),
-                ("VICTORY_DLSS_PRESET", NvSelectedTag(NvModelBox), ""),
-                ("VICTORY_TEXTURE_QUALITY", NvSelectedTag(NvTexQualityBox), "full")
+                ("DARNER_MENU_DLSS", dlss, "quality"),
+                ("DARNER_MENU_FRAMEGEN", NvSelectedTag(NvFramegenBox), "0"),
+                ("DARNER_MENU_FG_TYPE", NvSelectedTag(NvFgTypeBox), "auto"),
+                ("DARNER_MFG_UNLOCKER", NvMfgCheck.IsChecked == true ? "1" : "", ""),
+                ("DARNER_MENU_FPS", NvSelectedTag(NvFpsBox), "1000"),
+                ("DARNER_FPS_LINE", NvFpsLineCheck.IsChecked == true ? "1" : "0", "1"),
+                ("DARNER_PANEL", NvPanelCheck.IsChecked == true ? "1" : "0", "0"),
+                ("DARNER_FULLSCREEN", NvFullscreenCheck.IsChecked == true ? "1" : "", ""),
+                ("DARNER_MOUSE_CAPTURE", NvMouseCheck.IsChecked == true ? "1" : "", ""),
+                ("DARNER_MNK", NvMnkCheck.IsChecked == true ? "1" : "", ""),
+                ("DARNER_MENU_CONSOLE", series, "series-x"),
+                ("DARNER_DLSS_PRESET", NvSelectedTag(NvModelBox), ""),
+                ("DARNER_TEXTURE_QUALITY", NvSelectedTag(NvTexQualityBox), "full")
             };
             if (series == "series-s")
-                wanted.Add(("VICTORY_MENU_S_RES", NvSelectedTag(NvSResBox), NvSizeForMode(dlss)));
+                wanted.Add(("DARNER_MENU_S_RES", NvSelectedTag(NvSResBox), NvSizeForMode(dlss)));
             else
-                wanted.Add(("VICTORY_MENU_RES", NvSelectedTag(NvXResBox), "1440"));
+                wanted.Add(("DARNER_MENU_RES", NvSelectedTag(NvXResBox), "1440"));
 
             wanted.AddRange(NvOtherWanted());
 
@@ -1065,7 +1073,7 @@ public partial class MainWindow : Window
 
             File.WriteAllText(path, string.Join("\r\n", lines) + "\r\n", new System.Text.UTF8Encoding(false));
             _nvDirty = false;
-            NvSettingsStatus.Text = "Saved. Applies at the next start of victory.exe.";
+            NvSettingsStatus.Text = "Saved. Applies at the next start of darner.exe.";
             NvidiaLog("Settings saved to " + path);
         }
         catch (Exception ex)
@@ -1186,7 +1194,7 @@ public partial class MainWindow : Window
         FlushLaunchOptionsSave();
         LaunchEnvRows.ItemsSource = _envRows;
 
-        var installed = _launchProfiles.Where(p => _runners.IsInstalled(p)).ToList();
+        var installed = _launchProfiles.Where(p => RunnerInstalled(p)).ToList();
         var requested = _launchOptionsTarget;
         _launchOptionsTarget = null;
         // Quick Play sets a runner up before it is installed: it is listed anyway.
@@ -1255,7 +1263,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!_runners.IsInstalled(profile))
+        if (!RunnerInstalled(profile))
         {
             Log($"{profile.Name} is not installed yet. Install it to give it launch options.");
             return;
@@ -1813,14 +1821,14 @@ public partial class MainWindow : Window
             if (ticket != _refreshCounter) return;
             if (!gitAvailable)
             {
-                VersionText.Text = _runners.IsInstalled(profile)
+                VersionText.Text = RunnerInstalled(profile)
                     ? "Emulator version: " + (BuiltVersion(profile) ?? "unknown")
                     : "Emulator version: not installed";
                 SetStatus("Git is unavailable", Brushes.LightSlateGray);
                 return;
             }
 
-            if (!_runners.IsInstalled(profile))
+            if (!RunnerInstalled(profile))
             {
                 var source = await _runners.GetSourceVersionAsync(profile);
                 if (ticket != _refreshCounter) return;
@@ -1893,6 +1901,7 @@ public partial class MainWindow : Window
         LaunchButton.IsEnabled = !busy && !missingCustom;
         RunnerBox.IsEnabled = !busy;
         Progress.IsIndeterminate = busy;
+        UpdateLeilaButtons();
     }
 
     /// <summary>Switches the Launch button between "Launch Game" and "Stop Game" and locks the rest of the UI.</summary>
@@ -1906,6 +1915,7 @@ public partial class MainWindow : Window
         InstallButton.IsEnabled = !active && !isBroken && !missingCustom;
         RunnerBox.IsEnabled = !active;
         Progress.IsIndeterminate = active;
+        UpdateLeilaButtons();
     }
 
     private void EndLaunch(CancellationTokenSource cts)
@@ -1921,7 +1931,7 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Works at any time after Launch was clicked: while the game runs.
-    /// Stops the game and any leftover process of the runner's exe (e.g. victory.exe).
+    /// Stops the game and any leftover process of the runner's exe (e.g. darner.exe).
     /// </summary>
     private void StopGame()
     {
@@ -2061,6 +2071,7 @@ public partial class MainWindow : Window
     private async void Install_Click(object sender, RoutedEventArgs e)
     {
         if (Selected is not { } profile) return;
+        if (IsLeila(profile)) { await LeilaInstallAsync(null, null); return; }   // prebuilt: nothing is built
         SetBusy(true);
         try
         {
@@ -2105,7 +2116,14 @@ public partial class MainWindow : Window
         if (Selected is not { } profile) return;
         FlushLaunchOptionsSave();
 
-        if (!_runners.IsInstalled(profile))
+        if (IsLeila(profile))
+        {
+            if (!LeilaInstalled) { Log("Click 'Install last' first."); return; }
+            LaunchLeila(profile);
+            return;
+        }
+
+        if (!RunnerInstalled(profile))
         {
             Log(_config.ReviewBeforeBuild ? "Click 'Update Source', then 'Build' first." : "Click 'Install / Update' first.");
             return;
