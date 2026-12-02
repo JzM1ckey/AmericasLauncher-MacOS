@@ -90,7 +90,7 @@ and draw straight to Metal. All of them are **experimental and not playable yet*
 | Native VIctory for macOS | VIctory, without Wine | Port Status only (public code frozen since 28 November) | [LakshanSivakumar/Native-Victory-macOS](https://github.com/LakshanSivakumar/Native-Victory-macOS) |
 | ScarlettMac | XCL | Planned (needs a hand-made CrossOver bottle) | [paveledits/ScarlettMac](https://github.com/paveledits/ScarlettMac) |
 | XCL Mac | XCL | Planned | [utkarshxdev/xcl-mac](https://github.com/utkarshxdev/xcl-mac) |
-| VIctory Halfwave | VIctory-macOS | ⏸ Temporarily removed: its repository was taken down (DMCA, December 2026). An installed copy stays on disk. | halfwave50/VIctory-macOS-halfwave50 |
+| VIctory Halfwave | VIctory-macOS | ⏸ Temporarily removed: its repository was taken down (DMCA, December 2026). | halfwave50/VIctory-macOS-halfwave50 |
 
 On a 16 GB M1 Pro (Series S, the game's own upscaler, 15 minutes in the world) VIctory-macOS ran at a median of
 0.50 fps and slowed as swap grew to about 5.5 GB; memory is what holds 16 GB Macs back. The first start after a runner update can show a black screen for about 10 minutes while
