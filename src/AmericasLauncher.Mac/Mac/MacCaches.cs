@@ -52,10 +52,12 @@ public static class MacCaches
         return freed;
     }
 
-    /// <summary>The exes the runners build (victory.exe, xcl.exe, VIctory's test builds victory_gpu-*.exe).</summary>
+    /// <summary>The exes the runners build (victory.exe, xcl.exe, MacBox's gdk-run.exe, VIctory's test builds
+    /// victory_gpu-*.exe).</summary>
     private static bool IsRunnerExe(string name) =>
         name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
-        (name.StartsWith("victory", StringComparison.OrdinalIgnoreCase) || name.StartsWith("xcl", StringComparison.OrdinalIgnoreCase));
+        (name.StartsWith("victory", StringComparison.OrdinalIgnoreCase) || name.StartsWith("xcl", StringComparison.OrdinalIgnoreCase) ||
+         name.StartsWith("gdk-run", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>BareMetalVI's cache folder, as baremetal-core's config.rs finds it: BAREMETAL_CACHE_DIR, else
     /// baremetal/cache under LOCALAPPDATA, XDG_CACHE_HOME or ~/.cache. Its sibling "data" holds saves.</summary>

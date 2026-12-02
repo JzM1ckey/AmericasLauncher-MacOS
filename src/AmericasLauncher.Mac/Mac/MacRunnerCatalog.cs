@@ -49,7 +49,7 @@ public sealed class MacRunnerCatalog
         {
             if (!item.TryGetProperty("id", out var id) || !item.TryGetProperty("mac", out var mac)) continue;
             extras[id.GetString() ?? ""] = new MacRunnerExtras(
-                Str(mac, "builtFile"), List(mac, "checks"), List(mac, "upscalers"), Str(mac, "winePrefix"),
+                Str(mac, "builtFile"), List(mac, "checks"), List(mac, "upscalers"), HomePath(Str(mac, "winePrefix")),
                 Str(mac, "console") is "s" or "off" ? Str(mac, "console") : "x",
                 mac.TryGetProperty("consoleFirst", out var first) && first.ValueKind == JsonValueKind.True,
                 Str(mac, "shaderConverterEnv"));
@@ -73,6 +73,13 @@ public sealed class MacRunnerCatalog
         var built = Extras(p).BuiltFile;
         return built != "" && File.Exists(Path.Combine(RunnerService.SourceDir(p), built));
     }
+
+    /// <summary>"~/..." made absolute: a runner may keep its Wine prefix outside its checkout (MacBox's runtime
+    /// refuses caches inside its source tree). Other paths stay relative to the runner's source folder.</summary>
+    private static string HomePath(string path) =>
+        path.StartsWith("~/", StringComparison.Ordinal)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), path[2..])
+            : path;
 
     private static string Str(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";

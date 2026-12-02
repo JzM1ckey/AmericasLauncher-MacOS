@@ -87,6 +87,7 @@ and draw straight to Metal. All of them are **experimental and not playable yet*
 |---|---|---|---|
 | VIctory-macOS | VIctory | ✅ Install, update, launch; Quick Play's main runner | [pragyaangaur/VIctory-macOS](https://github.com/pragyaangaur/VIctory-macOS) |
 | BareMetalVI | VIctory, without Wine (native Metal) | ✅ Install, update, launch (experimental) | [BareMetalVI/BareMetalVI](https://github.com/BareMetalVI/BareMetalVI) |
+| MacBox GDK | Its own clean-room layer: CrossOver Wine with a native Metal backend | ✅ Install, update, launch (experimental, new in 2.0.10) | [0xjohnnydev/macbox-gdk](https://github.com/0xjohnnydev/macbox-gdk) |
 | Native VIctory for macOS | VIctory, without Wine | Port Status only (public code frozen since 28 November) | [LakshanSivakumar/Native-Victory-macOS](https://github.com/LakshanSivakumar/Native-Victory-macOS) |
 | ScarlettMac | XCL | Planned (needs a hand-made CrossOver bottle) | [paveledits/ScarlettMac](https://github.com/paveledits/ScarlettMac) |
 | XCL Mac | XCL | Planned | [utkarshxdev/xcl-mac](https://github.com/utkarshxdev/xcl-mac) |
@@ -162,7 +163,7 @@ More in [src/AmericasLauncher.Mac/README.md](src/AmericasLauncher.Mac/README.md)
 
 Americas Launcher was created by [isaac-btw](https://github.com/isaac-btw/AmericasLauncher). This fork only adds
 the macOS version. Port Status uses [MetalWatch-VI](https://metalwatch-vi.github.io/) and the
-[GTA VI Mac Tracker](https://gta6-mac-tracker.vercel.app/) by [@Sentaxic](https://x.com/Sentaxic); VIctory Halfwave is by halfwave50; BareMetalVI is by the [BareMetalVI](https://github.com/BareMetalVI) project.
+[GTA VI Mac Tracker](https://gta6-mac-tracker.vercel.app/) by [@Sentaxic](https://x.com/Sentaxic); VIctory Halfwave is by halfwave50; BareMetalVI is by the [BareMetalVI](https://github.com/BareMetalVI) project; MacBox GDK is by [0xjohnnydev](https://github.com/0xjohnnydev/macbox-gdk).
 
 ## Support development
 

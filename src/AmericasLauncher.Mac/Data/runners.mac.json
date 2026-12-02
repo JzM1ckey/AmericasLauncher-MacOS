@@ -357,5 +357,32 @@
       "consoleFirst": true,
       "shaderConverterEnv": "BAREMETAL_MSC_DYLIB"
     }
+  },
+  {
+    "id": "macbox",
+    "name": "MacBox GDK",
+    "gitUrl": "https://github.com/0xjohnnydev/macbox-gdk",
+    "dependencies": [],
+    "buildCommands": [
+      "./setup.sh"
+    ],
+    "exe": "tools/macos/run.sh",
+    "launchArgs": "run --execute \"{gameExe}\"",
+    "notes": "Wine with a native Metal backend (experimental)",
+    "mac": {
+      "builtFile": "target/x86_64-pc-windows-gnullvm/release/gdk-run.exe",
+      "checks": [
+        "arm64",
+        "macos15",
+        "rosetta",
+        "xcode",
+        "brew",
+        "gptk",
+        "disk15"
+      ],
+      "upscalers": [],
+      "winePrefix": "~/Library/Caches/macbox-gdk/wineprefix",
+      "console": "s"
+    }
   }
 ]

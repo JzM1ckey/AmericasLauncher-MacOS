@@ -8,10 +8,10 @@ namespace AmericasLauncher.Tests;
 public class MacRunnerCatalogTests
 {
     [AvaloniaFact]
-    public void Catalog_Lists_VictoryMacOS_BareMetalVI_And_Three_Custom_Slots()
+    public void Catalog_Lists_VictoryMacOS_BareMetalVI_MacBox_And_Three_Custom_Slots()
     {
         var catalog = MacRunnerCatalog.Load();
-        Assert.Equal(["custom", "custom2", "custom3", "victory-macos", "baremetalvi"], catalog.Profiles.Select(p => p.Id));
+        Assert.Equal(["custom", "custom2", "custom3", "victory-macos", "baremetalvi", "macbox"], catalog.Profiles.Select(p => p.Id));
         var victory = catalog.Profiles.Single(p => p.Id == "victory-macos");
         Assert.Equal("https://github.com/pragyaangaur/VIctory-macOS", victory.GitUrl);
         Assert.Equal(["./setup.sh"], victory.BuildCommands);
@@ -21,6 +21,24 @@ public class MacRunnerCatalogTests
         Assert.Equal("target/x86_64-pc-windows-gnullvm/release/victory.exe", extras.BuiltFile);
         Assert.Equal("target/wineprefix-play", extras.WinePrefix);
         Assert.Equal(["game", "fsr"], extras.Upscalers);
+        Assert.Contains("gptk", extras.Checks);
+    }
+
+    [AvaloniaFact]
+    public void MacBox_Builds_Gdk_Run_And_Keeps_Its_Wine_Prefix_Outside_Its_Checkout()
+    {
+        var catalog = MacRunnerCatalog.Load();
+        var macbox = catalog.Profiles.Single(p => p.Id == "macbox");
+        Assert.Equal("https://github.com/0xjohnnydev/macbox-gdk", macbox.GitUrl);
+        Assert.Equal(["./setup.sh"], macbox.BuildCommands);
+        Assert.Equal("tools/macos/run.sh", macbox.Exe);
+        Assert.True(catalog.SupportsConsole(macbox));
+        var extras = catalog.Extras(macbox);
+        Assert.Equal("target/x86_64-pc-windows-gnullvm/release/gdk-run.exe", extras.BuiltFile);
+        Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            "Library/Caches/macbox-gdk/wineprefix"), extras.WinePrefix);
+        Assert.Empty(extras.Upscalers);
+        Assert.Equal("s", extras.Console);
         Assert.Contains("gptk", extras.Checks);
     }
 
