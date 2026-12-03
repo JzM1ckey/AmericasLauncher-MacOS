@@ -45,7 +45,7 @@ Not installed yet. Press Update to download it, then Build. ||| Ещё не ус
 Could not check (offline or git missing). ||| Не удалось проверить (нет сети или не установлен git).
 Could not check: {0} ||| Не удалось проверить: {0}
 Runner: {0}. Check Update, Build, then Play. ||| Раннер: {0}. Проверить обновления, Собрать, затем Играть.
-Set up once: pick a runner (VIctory-macOS is recommended) and its settings. After that it is just Check Update, Build and Play. ||| Настройте один раз: выберите раннер (рекомендуется VIctory-macOS) и его настройки. Дальше только «Проверить обновление», «Собрать» и «Играть».
+Set up once: pick a runner (MacBox GDK is recommended) and its settings. After that it is just Check Update, Build and Play. ||| Настройте один раз: выберите раннер (рекомендуется MacBox GDK) и его настройки. Дальше только «Проверить обновление», «Собрать» и «Играть».
 VIctory Halfwave is temporarily removed: its GitHub repository was taken down. Set up Quick Play with another runner. ||| VIctory Halfwave временно удалён: его репозиторий на GitHub закрыли. Настройте Быструю игру с другим раннером.
 Update ||| Обновить
 Save and finish setup ||| Сохранить и завершить настройку
@@ -118,6 +118,8 @@ Stability ||| Стабильность
 Mac runners ||| Раннеры для Mac
 What changed ||| Что изменилось
 Click any runner to open its GitHub repository in your browser. ||| Нажмите на любой раннер, чтобы открыть его репозиторий GitHub в браузере.
+Repository blocked (DMCA): installed copies still launch, updates fail ||| Репозиторий заблокирован (DMCA): установленная копия запускается, обновления не работают
+Runners can be taken down from GitHub at any moment (for example by DMCA requests), and many already have been. A runner listed here may stop downloading or updating without warning; keep a copy of the one that works for you. ||| Раннеры могут исчезнуть с GitHub в любой момент (например, из-за DMCA-запросов), и многие уже исчезли. Раннер из списка может без предупреждения перестать скачиваться или обновляться; сохраните копию того, что у вас работает.
 Open GitHub ↗ ||| Открыть GitHub ↗
 Failed to load: {0} ||| Не удалось загрузить: {0}
 Updated ||| Обновлено

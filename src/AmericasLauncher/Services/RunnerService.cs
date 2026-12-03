@@ -285,6 +285,8 @@ public sealed class RunnerService
             }
         }
 
+        await ApplyPatchesAsync(p, dir, log, ct);
+
         var after = await GetHeadAsync(dir, ct, full: true);
         var shortAfter = after.Length > 7 ? after[..7] : after;
         if (before == "")
@@ -310,6 +312,36 @@ public sealed class RunnerService
 
         if (reviewStep) log($"Review the source in {dir}, then click 'Build'.");
         return true;
+    }
+
+    /// <summary>Folder with the launcher's own runner patches (Data/patches next to the app).</summary>
+    public static string PatchesDir => Path.Combine(AppContext.BaseDirectory, "Data", "patches");
+
+    /// <summary>
+    /// Applies the runner's local patches to its freshly reset source. A patch that no longer applies
+    /// (upstream changed the same lines) is reported and skipped; the runner still builds without it.
+    /// </summary>
+    private static async Task ApplyPatchesAsync(RunnerProfile p, string dir, Action<string> log, CancellationToken ct)
+    {
+        foreach (var name in p.Patches)
+        {
+            var patch = Path.Combine(PatchesDir, name);
+            if (!File.Exists(patch))
+            {
+                log($"[!!] Launcher patch {name} is missing, skipped.");
+                continue;
+            }
+            // Already applied (e.g. the source was not reset): reverse-check succeeds, nothing to do.
+            if (await ProcessRunner.RunAsync("git", $"apply --check --reverse \"{patch}\"", dir, _ => { }, ct) == 0)
+            {
+                log($"[ok] Launcher patch {name} is already applied.");
+                continue;
+            }
+            if (await ProcessRunner.RunAsync("git", $"apply --whitespace=nowarn \"{patch}\"", dir, log, ct) == 0)
+                log($"[ok] Applied launcher patch {name}.");
+            else
+                log($"[!!] Launcher patch {name} does not apply to this version of {p.Name}, skipped.");
+        }
     }
 
     /// <summary>

@@ -102,9 +102,10 @@ public partial class MainWindow
     private bool _oneClickUpdateReady;   // the button says "Update" (a check found something)
 
     /// <summary>Quick Play's main runner: first in its setup list, picked already and marked Recommended. It was
-    /// VIctory Halfwave until its GitHub repository was taken down (DMCA, December 2026); see
-    /// <see cref="RemovedRunnerId"/>.</summary>
-    internal const string QuickPlayMainRunnerId = "victory-macos";
+    /// VIctory Halfwave until its GitHub repository was taken down (DMCA, December 2026; see
+    /// <see cref="RemovedRunnerId"/>), then VIctory-macOS until GitHub blocked its repository too (DMCA,
+    /// 3 December 2026): a copy already installed still launches, but it can no longer be downloaded.</summary>
+    internal const string QuickPlayMainRunnerId = "macbox";
 
     /// <summary>VIctory Halfwave, temporarily out of the runner list: its repository was taken down. A Quick Play
     /// setup that still names it says so.</summary>
@@ -126,7 +127,7 @@ public partial class MainWindow
             ? $"Runner: {p!.Name}. Check Update, Build, then Play."
             : _config.OneClickRunnerId == RemovedRunnerId
                 ? "VIctory Halfwave is temporarily removed: its GitHub repository was taken down. Set up Quick Play with another runner."
-                : "Set up once: pick a runner (VIctory-macOS is recommended) and its settings. After that it is just Check Update, Build and Play.";
+                : "Set up once: pick a runner (MacBox GDK is recommended) and its settings. After that it is just Check Update, Build and Play.";
         OneClickSetupButton.IsVisible = !has;
         OneClickCheckButton.IsVisible = OneClickBuildButton.IsVisible = OneClickPlayButton.IsVisible = has;
         OneClickCheckButton.Content = _oneClickUpdateReady ? "Update" : "Check Update";

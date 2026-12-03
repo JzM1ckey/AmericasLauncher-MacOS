@@ -45,7 +45,7 @@ Not installed yet. Press Update to download it, then Build. ||| Ще не вст
 Could not check (offline or git missing). ||| Не вдалося перевірити (немає мережі або git).
 Could not check: {0} ||| Не вдалося перевірити: {0}
 Runner: {0}. Check Update, Build, then Play. ||| Раннер: {0}. Перевірте оновлення, зберіть, потім грайте.
-Set up once: pick a runner (VIctory-macOS is recommended) and its settings. After that it is just Check Update, Build and Play. ||| Налаштуйте один раз: оберіть раннер (рекомендовано VIctory-macOS) і його налаштування. Далі лише «Перевірити оновлення», «Зібрати» і «Грати».
+Set up once: pick a runner (MacBox GDK is recommended) and its settings. After that it is just Check Update, Build and Play. ||| Налаштуйте один раз: оберіть раннер (рекомендовано MacBox GDK) і його налаштування. Далі лише «Перевірити оновлення», «Зібрати» і «Грати».
 VIctory Halfwave is temporarily removed: its GitHub repository was taken down. Set up Quick Play with another runner. ||| VIctory Halfwave тимчасово видалено: його репозиторій на GitHub закрили. Налаштуйте Швидку гру з іншим раннером.
 Update ||| Оновити
 Save and finish setup ||| Зберегти й завершити
@@ -118,6 +118,8 @@ Stability ||| Стабільність
 Mac runners ||| Раннери для Mac
 What changed ||| Що змінилося
 Click any runner to open its GitHub repository in your browser. ||| Натисніть на раннер, щоб відкрити його репозиторій GitHub у браузері.
+Repository blocked (DMCA): installed copies still launch, updates fail ||| Репозиторій заблоковано (DMCA): встановлена копія запускається, оновлення не працюють
+Runners can be taken down from GitHub at any moment (for example by DMCA requests), and many already have been. A runner listed here may stop downloading or updating without warning; keep a copy of the one that works for you. ||| Раннери можуть зникнути з GitHub будь-якої миті (наприклад, через DMCA-запити), і багато вже зникли. Раннер зі списку може без попередження перестати завантажуватися чи оновлюватися; збережіть копію того, що у вас працює.
 Open GitHub ↗ ||| Відкрити GitHub ↗
 Failed to load: {0} ||| Не вдалося завантажити: {0}
 Updated ||| Оновлено

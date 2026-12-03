@@ -288,7 +288,15 @@
                         <TextBlock Text="Welcome to Americas Launcher" FontSize="36" FontWeight="Bold" Foreground="#F8FAFC"
                                    TextWrapping="Wrap" Margin="0,6,0,8"/>
                         <TextBlock Text="Install a runner, choose your settings and launch your own copy of the game. The Launcher is free and will always remain free."
-                                   FontSize="13.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,20"/>
+                                   FontSize="13.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                        <!-- Yellow notice: runners can disappear from GitHub at any time -->
+                        <Border Background="#422006" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,20">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <TextBlock Text="⚠" FontSize="14" Foreground="#FBBF24" Margin="0,0,10,0" VerticalAlignment="Top"/>
+                                <TextBlock Grid.Column="1" Text="Runners can be taken down from GitHub at any moment (for example by DMCA requests), and many already have been. A runner listed here may stop downloading or updating without warning; keep a copy of the one that works for you."
+                                           FontSize="13" FontWeight="SemiBold" Foreground="#FDE68A" TextWrapping="Wrap"/>
+                            </Grid>
+                        </Border>
                         <Grid ColumnDefinitions="*,16,*">
                             <StackPanel x:Name="HomeLeftColumn" Grid.Column="0">
                                 <!-- Quick Play: set a runner up once, then Check Update, Build and Play -->
@@ -560,7 +568,14 @@
                     <StackPanel Grid.Row="0" Margin="0,0,0,16">
                         <TextBlock Text="Runners" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
                         <TextBlock Text="Click any runner to open its GitHub repository in your browser."
-                                   FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                                   FontSize="13" Foreground="#94A3B8" Margin="0,4,0,12"/>
+                        <Border Background="#422006" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,0">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <TextBlock Text="⚠" FontSize="14" Foreground="#FBBF24" Margin="0,0,10,0" VerticalAlignment="Top"/>
+                                <TextBlock Grid.Column="1" Text="Runners can be taken down from GitHub at any moment (for example by DMCA requests), and many already have been. A runner listed here may stop downloading or updating without warning; keep a copy of the one that works for you."
+                                           FontSize="13" FontWeight="SemiBold" Foreground="#FDE68A" TextWrapping="Wrap"/>
+                            </Grid>
+                        </Border>
                     </StackPanel>
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                         <ItemsControl x:Name="RunnersDirectoryList">

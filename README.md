@@ -11,6 +11,10 @@ interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple 
 > **Work in progress.** The launcher installs and starts VIctory-macOS and the native BareMetalVI,
 > which reach the world, but no runner is playable (10 fps or more) on a Mac yet; see [Mac runners](#mac-runners).
 
+> **Runners can disappear at any moment.** Many runner repositories have already been taken down from GitHub
+> (DMCA requests), VIctory-macOS among them on 3 December 2026. A runner listed here may stop downloading or
+> updating without warning; keep a copy of the one that works for you. The launcher shows the same notice.
+
 > This project is intended **only for games you legally own**, unpacked on your own computer. Americas Launcher does
 > **not** include, download, or distribute games, keys, or console SDK files.
 
@@ -31,7 +35,7 @@ interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple 
 
 What works on the Mac:
 
-- **Quick Play** on Home: pick a runner once (VIctory-macOS is recommended and picked already) and its
+- **Quick Play** on Home: pick a runner once (MacBox GDK is recommended and picked already) and its
   settings, then it is just **Check Update**, **Build** and **Play**. The launcher opens on Home, with the
   release notes beside Quick Play.
 - **Install / Update** a Mac runner: the launcher first checks your Mac (Apple Silicon, macOS 15+, Rosetta 2,
@@ -85,10 +89,11 @@ and draw straight to Metal. All of them are **experimental and not playable yet*
 
 | Runner | Based on | In the launcher | Repository |
 |---|---|---|---|
-| VIctory-macOS | VIctory | ✅ Install, update, launch; Quick Play's main runner | [pragyaangaur/VIctory-macOS](https://github.com/pragyaangaur/VIctory-macOS) |
+| VIctory-macOS | VIctory | ⚠ Repository blocked by GitHub (DMCA, 3 December 2026): new installs and updates fail; a copy already installed still launches | pragyaangaur/VIctory-macOS |
 | BareMetalVI | VIctory, without Wine (native Metal) | ✅ Install, update, launch (experimental) | [BareMetalVI/BareMetalVI](https://github.com/BareMetalVI/BareMetalVI) |
-| MacBox GDK | Its own clean-room layer: CrossOver Wine with a native Metal backend | ✅ Install, update, launch (experimental, new in 2.0.10) | [0xjohnnydev/macbox-gdk](https://github.com/0xjohnnydev/macbox-gdk) |
-| Native VIctory for macOS | VIctory, without Wine | Port Status only (public code frozen since 28 November) | [LakshanSivakumar/Native-Victory-macOS](https://github.com/LakshanSivakumar/Native-Victory-macOS) |
+| MacBox GDK | Its own clean-room layer: CrossOver Wine with a native Metal backend | ✅ Install, update, launch; Quick Play's main runner (experimental, new in 2.0.10). The launcher adds its own 16 GB memory patch after each download | [0xjohnnydev/macbox-gdk](https://github.com/0xjohnnydev/macbox-gdk) |
+| Native VIctory for macOS | VIctory, without Wine | ⏸ Its repository is no longer available (December 2026) | LakshanSivakumar/Native-Victory-macOS |
+| gdkrt-macos | Its own runtime: CrossOver Wine and Rosetta 2 with a native Metal backend | 🧪 Being tested, not in the launcher yet | [64bitMango/gdkrt-macos](https://github.com/64bitMango/gdkrt-macos) |
 | ScarlettMac | XCL | Planned (needs a hand-made CrossOver bottle) | [paveledits/ScarlettMac](https://github.com/paveledits/ScarlettMac) |
 | XCL Mac | XCL | Planned | [utkarshxdev/xcl-mac](https://github.com/utkarshxdev/xcl-mac) |
 | VIctory Halfwave | VIctory-macOS | ⏸ Temporarily removed: its repository was taken down (DMCA, December 2026). | halfwave50/VIctory-macOS-halfwave50 |
@@ -163,7 +168,7 @@ More in [src/AmericasLauncher.Mac/README.md](src/AmericasLauncher.Mac/README.md)
 
 Americas Launcher was created by [isaac-btw](https://github.com/isaac-btw/AmericasLauncher). This fork only adds
 the macOS version. Port Status uses [MetalWatch-VI](https://metalwatch-vi.github.io/) and the
-[GTA VI Mac Tracker](https://gta6-mac-tracker.vercel.app/) by [@Sentaxic](https://x.com/Sentaxic); VIctory Halfwave is by halfwave50; BareMetalVI is by the [BareMetalVI](https://github.com/BareMetalVI) project; MacBox GDK is by [0xjohnnydev](https://github.com/0xjohnnydev/macbox-gdk).
+[GTA VI Mac Tracker](https://gta6-mac-tracker.vercel.app/) by [@Sentaxic](https://x.com/Sentaxic); VIctory Halfwave is by halfwave50; BareMetalVI is by the [BareMetalVI](https://github.com/BareMetalVI) project; MacBox GDK is by [0xjohnnydev](https://github.com/0xjohnnydev/macbox-gdk); gdkrt-macos is by [64bitMango](https://github.com/64bitMango/gdkrt-macos).
 
 ## Support development
 
@@ -173,7 +178,7 @@ The launcher is free and will stay free. If it helps you, you can support the Ma
 
 ## License
 
-[GNU GPL v2](LICENSE) (`GPL-2.0-only`), the same as the original project.
+[GNU GPL v3](LICENSE) (`GPL-3.0-only`), the same as the original project, which moved from GPL v2 to GPL v3 in its v2.1.
 
 ## Disclaimer
 

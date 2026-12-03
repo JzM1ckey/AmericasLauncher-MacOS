@@ -77,7 +77,7 @@ public sealed class MacPrerequisites(
                 return MacShaderConverter.Find() != null
                     ? null
                     : "Apple's Metal Shader Converter is missing. Install it from https://developer.apple.com/metal/shader-converter/ " +
-                      "(a free Apple account works), or install VIctory-macOS first: its Wine carries a copy this runner can use.";
+                      "(a free Apple account works). A VIctory-macOS already installed also carries a copy this runner can use.";
             case "disk15":
                 // Only the first setup builds Wine; later runs reuse it.
                 if (File.Exists(Path.Combine(sourceDir, "target", "wine-cx", "bin", "wine"))) return null;

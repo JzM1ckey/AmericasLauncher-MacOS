@@ -45,7 +45,7 @@ Not installed yet. Press Update to download it, then Build. ||| Aún no está in
 Could not check (offline or git missing). ||| No se pudo comprobar (sin conexión o falta git).
 Could not check: {0} ||| No se pudo comprobar: {0}
 Runner: {0}. Check Update, Build, then Play. ||| Runner: {0}. Buscar actualización, Compilar y luego Jugar.
-Set up once: pick a runner (VIctory-macOS is recommended) and its settings. After that it is just Check Update, Build and Play. ||| Configúralo una vez: elige un runner (se recomienda VIctory-macOS) y sus ajustes. Después solo es Buscar actualización, Compilar y Jugar.
+Set up once: pick a runner (MacBox GDK is recommended) and its settings. After that it is just Check Update, Build and Play. ||| Configúralo una vez: elige un runner (se recomienda MacBox GDK) y sus ajustes. Después solo es Buscar actualización, Compilar y Jugar.
 VIctory Halfwave is temporarily removed: its GitHub repository was taken down. Set up Quick Play with another runner. ||| VIctory Halfwave se ha retirado temporalmente: su repositorio de GitHub fue eliminado. Configura Juego rápido con otro runner.
 Update ||| Actualizar
 Save and finish setup ||| Guardar y terminar la configuración
@@ -118,6 +118,8 @@ Stability ||| Estabilidad
 Mac runners ||| Runners para Mac
 What changed ||| Qué ha cambiado
 Click any runner to open its GitHub repository in your browser. ||| Haz clic en cualquier runner para abrir su repositorio de GitHub en el navegador.
+Repository blocked (DMCA): installed copies still launch, updates fail ||| Repositorio bloqueado (DMCA): una copia instalada se inicia, las actualizaciones fallan
+Runners can be taken down from GitHub at any moment (for example by DMCA requests), and many already have been. A runner listed here may stop downloading or updating without warning; keep a copy of the one that works for you. ||| Los runners pueden ser retirados de GitHub en cualquier momento (por ejemplo, por solicitudes DMCA), y muchos ya lo han sido. Un runner de esta lista puede dejar de descargarse o actualizarse sin aviso; guarda una copia del que te funcione.
 Open GitHub ↗ ||| Abrir GitHub ↗
 Failed to load: {0} ||| Error al cargar: {0}
 Updated ||| Actualizado

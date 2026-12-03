@@ -122,5 +122,11 @@ public sealed class RunnerProfile : INotifyPropertyChanged
 
     [JsonPropertyName("notes")] public string? Notes { get; set; }
 
+    /// <summary>
+    /// Local patches (file names in the launcher's Data/patches folder) applied to the runner's source with
+    /// "git apply" after every download or update, so launcher-side fixes survive the hard reset.
+    /// </summary>
+    [JsonPropertyName("patches")] public List<string> Patches { get; set; } = new();
+
     public override string ToString() => Name;
 }

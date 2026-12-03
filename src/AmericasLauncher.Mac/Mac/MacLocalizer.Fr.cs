@@ -45,7 +45,7 @@ Not installed yet. Press Update to download it, then Build. ||| Pas encore insta
 Could not check (offline or git missing). ||| Vérification impossible (hors ligne ou git absent).
 Could not check: {0} ||| Vérification impossible : {0}
 Runner: {0}. Check Update, Build, then Play. ||| Runner : {0}. Vérifier la mise à jour, Compiler, puis Jouer.
-Set up once: pick a runner (VIctory-macOS is recommended) and its settings. After that it is just Check Update, Build and Play. ||| Configurez une seule fois : choisissez un runner (VIctory-macOS est recommandé) et ses paramètres. Ensuite, il suffit de Vérifier la mise à jour, Compiler et Jouer.
+Set up once: pick a runner (MacBox GDK is recommended) and its settings. After that it is just Check Update, Build and Play. ||| Configurez une seule fois : choisissez un runner (MacBox GDK est recommandé) et ses paramètres. Ensuite, il suffit de Vérifier la mise à jour, Compiler et Jouer.
 VIctory Halfwave is temporarily removed: its GitHub repository was taken down. Set up Quick Play with another runner. ||| VIctory Halfwave est temporairement retiré : son dépôt GitHub a été supprimé. Configurez Jeu rapide avec un autre runner.
 Update ||| Mettre à jour
 Save and finish setup ||| Enregistrer et terminer la configuration
@@ -118,6 +118,8 @@ Stability ||| Stabilité
 Mac runners ||| Runners Mac
 What changed ||| Ce qui a changé
 Click any runner to open its GitHub repository in your browser. ||| Cliquez sur un runner pour ouvrir son dépôt GitHub dans votre navigateur.
+Repository blocked (DMCA): installed copies still launch, updates fail ||| Dépôt bloqué (DMCA) : une copie installée se lance, les mises à jour échouent
+Runners can be taken down from GitHub at any moment (for example by DMCA requests), and many already have been. A runner listed here may stop downloading or updating without warning; keep a copy of the one that works for you. ||| Les runners peuvent être retirés de GitHub à tout moment (par exemple par des demandes DMCA), et beaucoup l'ont déjà été. Un runner de cette liste peut cesser de se télécharger ou de se mettre à jour sans prévenir ; gardez une copie de celui qui fonctionne pour vous.
 Open GitHub ↗ ||| Ouvrir GitHub ↗
 Failed to load: {0} ||| Échec du chargement : {0}
 Updated ||| Mis à jour

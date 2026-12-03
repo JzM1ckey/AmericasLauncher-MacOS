@@ -1,0 +1,636 @@
+diff --git a/crates/gdk-gpu/src/alias.rs b/crates/gdk-gpu/src/alias.rs
+index 39fceda..c2673a1 100644
+--- a/crates/gdk-gpu/src/alias.rs
++++ b/crates/gdk-gpu/src/alias.rs
+@@ -861,7 +861,21 @@ impl MetalPhysicalHeap {
+         if len == 0 || !len.is_multiple_of(PAGE) {
+             return None;
+         }
+-        let buf = crate::metal::metal()?.new_buffer(len)?;
++        let m = crate::metal::metal()?;
++        let buf = if crate::metal::texture::targets_in_title() {
++            match m.new_placement_buffer(len) {
++                Some(b) => {
++                    tracing::info!(mb = len >> 20, handle = b.handle, "metal: physical section in a placement heap");
++                    b
++                }
++                None => {
++                    tracing::warn!(mb = len >> 20, "metal: no placement heap for a physical section");
++                    m.new_buffer(len)?
++                }
++            }
++        } else {
++            m.new_buffer(len)?
++        };
+         Some(Self {
+             handle: buf.handle,
+             gpu: buf.gpu,
+diff --git a/crates/gdk-gpu/src/lib.rs b/crates/gdk-gpu/src/lib.rs
+index 998deec..4409415 100644
+--- a/crates/gdk-gpu/src/lib.rs
++++ b/crates/gdk-gpu/src/lib.rs
+@@ -254,6 +254,7 @@ pub fn title_memory_committed(at: usize, len: usize) {
+ pub fn metal_memory_unmapping(at: usize, len: usize) {
+     if metal::on() && at != 0 {
+         metal::memory::unwrap(at, len);
++        metal::texture::placed_unmapped(&[(at, len)]);
+     }
+ }
+ 
+@@ -261,6 +262,7 @@ pub fn metal_memory_unmapping(at: usize, len: usize) {
+ #[cfg(windows)]
+ pub fn metal_memory_unmapping_physical(at: usize, len: usize) -> Option<u64> {
+     if metal::on() && at != 0 {
++        metal::texture::placed_unmapped(&[(at, len)]);
+         metal::memory::unwrap_deferred(at, len)
+     } else {
+         None
+@@ -271,6 +273,7 @@ pub fn metal_memory_unmapping_physical(at: usize, len: usize) -> Option<u64> {
+ #[cfg(windows)]
+ pub fn metal_memory_unmapping_physical_batch(ranges: &[(usize, usize)]) -> Option<u64> {
+     if metal::on() && !ranges.is_empty() {
++        metal::texture::placed_unmapped(ranges);
+         metal::memory::unwrap_deferred_batch(ranges)
+     } else {
+         None
+diff --git a/crates/gdk-gpu/src/list/metal.rs b/crates/gdk-gpu/src/list/metal.rs
+index 5805f10..c06e732 100644
+--- a/crates/gdk-gpu/src/list/metal.rs
++++ b/crates/gdk-gpu/src/list/metal.rs
+@@ -2753,11 +2753,14 @@ fn texture_at(resource: This, index: u32) -> Option<(Arc<MetalTexture>, u32, u32
+     let t = crate::metal::texture::texture(resource)?;
+     let (mips, layers) = (t.mips.max(1), if t.kind == 7 { 1 } else { t.depth_or_layers.max(1) });
+     let (level, slice, plane) = (index % mips, index / mips % layers, index / mips / layers);
++    // Local: a level left out of Metal memory is not copied; others are Metal levels.
++    let level = level.checked_sub(t.drop)?;
+     (plane == 0).then_some((t, level, slice, desc.format))
+ }
+ 
+-/// A level's size in texels (and depth, for a 3D texture).
++/// A Metal level's size in texels (and depth, for a 3D texture).
+ fn level_size(t: &MetalTexture, level: u32) -> [u32; 3] {
++    let level = level + t.drop;
+     let depth = if t.kind == 7 { (t.depth_or_layers >> level).max(1) } else { 1 };
+     [(t.width >> level).max(1), (t.height >> level).max(1), depth]
+ }
+diff --git a/crates/gdk-gpu/src/metal/bridge.rs b/crates/gdk-gpu/src/metal/bridge.rs
+index ccb2ef7..46bff7d 100644
+--- a/crates/gdk-gpu/src/metal/bridge.rs
++++ b/crates/gdk-gpu/src/metal/bridge.rs
+@@ -279,6 +279,13 @@ pub(crate) struct TextureArgs {
+     pub(crate) ok: u64,
+     pub(crate) handle: u64,
+     pub(crate) resource_id: u64,
++    /// Local: a buffer filling a placement heap to make the texture in, at
++    /// byte `place_offset` of it, if Metal's size fits `place_limit` (0: none).
++    pub(crate) place: u64,
++    pub(crate) place_offset: u64,
++    pub(crate) place_limit: u64,
++    /// Bytes a row of a linear texture over a buffer outside such heaps (0: none).
++    pub(crate) place_row: u64,
+ }
+ 
+ /// `MTLSamplerMinMagFilter`, `MTLSamplerMipFilter`, `MTLSamplerAddressMode`,
+diff --git a/crates/gdk-gpu/src/metal/memory.rs b/crates/gdk-gpu/src/metal/memory.rs
+index 7ff9858..08435a4 100644
+--- a/crates/gdk-gpu/src/metal/memory.rs
++++ b/crates/gdk-gpu/src/metal/memory.rs
+@@ -1285,7 +1285,7 @@ pub(crate) fn wrap(at: usize, len: usize) {
+ /// Wraps `[at, at + len)` of title memory for the GPU with every page
+ /// temporarily writable so Metal maps the pages read-write in the GPU MMU
+ /// even when the write watch currently guards them read-only.
+-fn wrap_writable(m: &super::Metal, at: usize, len: usize) -> Option<super::Wrapped> {
++pub(crate) fn wrap_writable(m: &super::Metal, at: usize, len: usize) -> Option<super::Wrapped> {
+     use windows_sys::Win32::System::Memory::{
+         MEM_COMMIT, MEMORY_BASIC_INFORMATION, PAGE_EXECUTE_READWRITE, PAGE_READWRITE, VirtualProtect, VirtualQuery,
+     };
+diff --git a/crates/gdk-gpu/src/metal/mod.rs b/crates/gdk-gpu/src/metal/mod.rs
+index 536a9dc..9cdbe36 100644
+--- a/crates/gdk-gpu/src/metal/mod.rs
++++ b/crates/gdk-gpu/src/metal/mod.rs
+@@ -206,6 +206,12 @@ impl Metal {
+         self.new_buffer_with_flags(len, 1)
+     }
+ 
++    /// Local: like [`new_buffer`], filling a placement heap so textures can be
++    /// placed over its memory (`MACBOX_TARGETS_IN_TITLE`).
++    pub(crate) fn new_placement_buffer(&self, len: usize) -> Option<SharedBuffer> {
++        self.new_buffer_with_flags(len, 2)
++    }
++
+     fn new_buffer_with_flags(&self, len: usize, flags: u64) -> Option<SharedBuffer> {
+         let mut a = NewBufferArgs { len: len as u64, flags, ..Default::default() };
+         // SAFETY: the entry's struct.
+diff --git a/crates/gdk-gpu/src/metal/texture.rs b/crates/gdk-gpu/src/metal/texture.rs
+index ce364ed..c4c39d1 100644
+--- a/crates/gdk-gpu/src/metal/texture.rs
++++ b/crates/gdk-gpu/src/metal/texture.rs
+@@ -84,6 +84,15 @@ pub(crate) struct MetalTexture {
+     /// Depth of a 3D texture, else array slices.
+     pub(crate) depth_or_layers: u32,
+     pub(crate) mips: u32,
++    /// Local: finest levels left out of the Metal texture (`MACBOX_TEXTURE_DROP_TOP_MIP`);
++    /// Metal level = title level - `drop`. `width`, `height` and `mips` stay the title's.
++    pub(crate) drop: u32,
++    /// Local: made over the title's own memory (`MACBOX_TARGETS_IN_TITLE`):
++    /// Metal's bytes are in that memory, so nothing copies into it.
++    pub(crate) placed: bool,
++    /// Local: a no-copy buffer over the title memory a placed texture is made
++    /// over, when that memory is pages of more than one run (0: none).
++    place_buf: Handle,
+     pub(crate) samples: u32,
+     /// The GPU writes it (render target, depth, unordered access): never
+     /// uploaded from title memory.
+@@ -162,6 +171,9 @@ impl Drop for MetalTexture {
+         if self.handle != 0 {
+             super::memory::bury(self.handle);
+         }
++        if self.place_buf != 0 {
++            super::memory::bury(self.place_buf);
++        }
+     }
+ }
+ 
+@@ -238,6 +250,13 @@ pub(crate) fn evict_unused(frame: u64) {
+         let th = (console_ram * 3 / 4).clamp(4 << 30, 10 << 30);
+         (uh, uh / 2, th, th.saturating_add(2 << 30))
+     };
++    // Local: `MACBOX_TEXTURE_UNUSED_MB` caps cold unreferenced textures kept
++    // for reuse (and ages them out after 30 frames) on small-memory hosts.
++    static UNUSED_CAP: OnceLock<u64> = OnceLock::new();
++    let cap = *UNUSED_CAP.get_or_init(|| {
++        std::env::var("MACBOX_TEXTURE_UNUSED_MB").ok().and_then(|v| v.trim().parse::<u64>().ok()).map_or(0, |mb| mb << 20)
++    });
++    let (unused_high, unused_low) = if cap > 0 { (cap, cap / 2) } else { (unused_high, unused_low) };
+     let (live_b, unused_b, mut cands) = {
+         let (mut lb, mut ub) = (0u64, 0u64);
+         for shard in &TEXTURES {
+@@ -258,7 +277,7 @@ pub(crate) fn evict_unused(frame: u64) {
+         if ub <= unused_floor || (ub <= unused_high && lb + ub <= total_high) {
+             return;
+         }
+-        let min_age: u64 = if lb + ub > total_high { 60 } else { 300 };
++        let min_age: u64 = if cap > 0 { 30 } else if lb + ub > total_high { 60 } else { 300 };
+         let mut cands: Vec<(u64, (MemoryKey, u64), usize, u64)> = Vec::new();
+         for shard in &TEXTURES {
+             let map = shard.read().unwrap_or_else(|e| e.into_inner());
+@@ -277,10 +296,10 @@ pub(crate) fn evict_unused(frame: u64) {
+     };
+     let over_hard = live_b + unused_b > hard_high;
+     let unused_floor = if over_hard { 0 } else { (unused_low / 2).min(256 << 20) };
+-    let min_age: u64 = if live_b + unused_b > total_high { 60 } else { 300 };
++    let min_age: u64 = if cap > 0 { 30 } else if live_b + unused_b > total_high { 60 } else { 300 };
+     // Spread normal LRU trimming across calls so releasing thousands of cold
+     // Metal textures never stalls a gameplay frame; allow full drain above hard_high.
+-    let max_evict = if over_hard { usize::MAX } else { 256 };
++    let max_evict = if over_hard || cap > 0 { usize::MAX } else { 256 };
+     if !cands.is_empty() {
+         cands.sort_unstable_by_key(|&(lu, _, _, _)| lu);
+         let mut rem_unused = unused_b;
+@@ -1123,6 +1142,191 @@ fn usage_for(desc: &ResourceDesc) -> u64 {
+         | if desc.flags & UNORDERED != 0 && writable { 2 } else { 0 }
+ }
+ 
++/// Local: how many finest levels of a texture to leave out of Metal memory
++/// (`MACBOX_TEXTURE_DROP_TOP_MIP=<n>`, for textures whose larger side is at least
++/// `MACBOX_TEXTURE_DROP_MIN_SIZE`, default 1024): only sampled-only block-compressed
++/// 2D textures with more levels than that. Saves about 3/4 of each such texture.
++fn drop_levels(target: bool, samples: u32, kind: u64, format: u64, width: u64, height: u32, mips: u32) -> u32 {
++    static CFG: OnceLock<(u32, u64)> = OnceLock::new();
++    let &(n, min) = CFG.get_or_init(|| {
++        let n = std::env::var("MACBOX_TEXTURE_DROP_TOP_MIP").ok().and_then(|v| v.trim().parse().ok()).unwrap_or(0u32).min(4);
++        let min = std::env::var("MACBOX_TEXTURE_DROP_MIN_SIZE").ok().and_then(|v| v.trim().parse().ok()).unwrap_or(1024u64);
++        if n > 0 {
++            tracing::info!(levels = n, min_size = min, "metal: dropping finest texture levels");
++        }
++        (n, min)
++    });
++    if n == 0
++        || target
++        || samples != 1
++        || !(kind == kind::TWO || kind == kind::TWO_ARRAY)
++        || !format::compressed(format)
++        || width.max(u64::from(height)) < min
++        || mips <= n
++    {
++        return 0;
++    }
++    n
++}
++
++/// Local: whether render targets go over the title's own memory
++/// (`MACBOX_TARGETS_IN_TITLE=1`), as on the console, instead of in memory of
++/// their own. Needs physical sections in placement heaps (`alias::physical_heap`).
++pub(crate) fn targets_in_title() -> bool {
++    static ON: OnceLock<bool> = OnceLock::new();
++    *ON.get_or_init(|| {
++        let on = std::env::var("MACBOX_TARGETS_IN_TITLE").is_ok_and(|v| v.trim() == "1");
++        if on {
++            tracing::info!("metal: render targets over title memory");
++        }
++        on
++    })
++}
++
++/// Local diagnostics: bytes of render targets placed, and missed for want of a
++/// wrap, for being depth/mips/layers/blocks outside a placement heap, or refused.
++static PLACE_STATS: [AtomicU64; 10] = [const { AtomicU64::new(0) }; 10];
++
++/// Local: `args` made over title memory `memory` (a placement heap's
++/// physical section, or a linear texture over a no-copy wrap), if Metal's
++/// size fits both the wrap and the title's own size for the texture.
++fn place_in_title(m: &super::Metal, memory: usize, desc: &ResourceDesc, mut args: TextureArgs) -> Option<(Object, Handle)> {
++    if !targets_in_title() || memory == 0 {
++        return None;
++    }
++    let title = crate::resource::texture_layout(desc).map(|t| t.size).unwrap_or(0);
++    let linear = args.kind == kind::TWO
++        && args.levels == 1
++        && args.layers <= 1
++        && !format::has_depth(args.format)
++        && !format::has_stencil(args.format);
++    args.place_row = match crate::resource::element(desc.format) {
++        Some((bytes, 1)) if linear => bytes * args.width,
++        _ => 0,
++    };
++    let mut reason = 1; // no wrap
++    let made = (|| {
++        if title == 0 {
++            return None;
++        }
++        let place = super::memory::translate(memory as u64, 1)?;
++        reason = if args.place_row == 0 { 2 } else { 3 };
++        args.place = place.handle;
++        args.place_offset = place.offset;
++        args.place_limit = title.min(place.left as u64);
++        if let Some(t) = m.texture(args) {
++            return Some((t, 0));
++        }
++        // Pages of more than one run under it: a no-copy buffer over the
++        // title's contiguous addresses of them, and a linear texture over that.
++        // Off by default: Metal counts the new buffer against its working
++        // set although its pages are the title's (`MACBOX_TARGETS_SCATTERED=1`).
++        static SCATTERED: OnceLock<bool> = OnceLock::new();
++        if args.place_row == 0 || !*SCATTERED.get_or_init(|| std::env::var("MACBOX_TARGETS_SCATTERED").is_ok_and(|v| v.trim() == "1")) {
++            return None;
++        }
++        let row = args.place_row.next_multiple_of(256);
++        let need = row.saturating_mul(args.height);
++        if need > title {
++            return None;
++        }
++        let len = (need as usize).next_multiple_of(16 << 10);
++        let w = super::memory::wrap_writable(m, memory, len)?;
++        args.place = w.handle;
++        args.place_offset = 0;
++        args.place_limit = need;
++        args.place_row = row;
++        match m.texture(args) {
++            Some(t) => {
++                reason = 4;
++                Some((t, w.handle))
++            }
++            None => {
++                super::memory::bury(w.handle);
++                None
++            }
++        }
++    })();
++    let slot = if made.is_some() { if reason == 4 { 4 } else { 0 } } else { reason };
++    PLACE_STATS[slot * 2].fetch_add(1, Ordering::Relaxed);
++    PLACE_STATS[slot * 2 + 1].fetch_add(title, Ordering::Relaxed);
++    let total = PLACE_STATS.iter().step_by(2).map(|c| c.load(Ordering::Relaxed)).sum::<u64>();
++    if total.is_power_of_two() || total % 256 == 0 {
++        let v = |i: usize| (PLACE_STATS[i * 2].load(Ordering::Relaxed), PLACE_STATS[i * 2 + 1].load(Ordering::Relaxed) >> 20);
++        tracing::info!(placed = ?v(0), scattered = ?v(4), no_wrap = ?v(1), not_linear = ?v(2), refused = ?v(3), "metal: render targets over title memory (count, MiB)");
++    }
++    if made.is_some() {
++        PLACED_AT.lock().unwrap_or_else(|e| e.into_inner()).insert(memory, memory + title as usize);
++    }
++    made
++}
++
++/// Local: title memory under placed textures (start to end).
++static PLACED_AT: Mutex<std::collections::BTreeMap<usize, usize>> = Mutex::new(std::collections::BTreeMap::new());
++
++/// Local: the title unmaps or remaps pages in `ranges` (`len` 0: one page):
++/// placed textures over them go, to be made again over the new pages.
++pub(crate) fn placed_unmapped(ranges: &[(usize, usize)]) {
++    if !targets_in_title() {
++        return;
++    }
++    let hits: Vec<usize> = {
++        let mut placed = PLACED_AT.lock().unwrap_or_else(|e| e.into_inner());
++        if placed.is_empty() {
++            return;
++        }
++        let mut hits = Vec::new();
++        for &(at, len) in ranges {
++            let end = at.saturating_add(len.max(1));
++            // Starts before `end` whose end is after `at`.
++            for (&s, &e) in placed.range(..end).rev() {
++                if e > at {
++                    hits.push(s);
++                }
++                if e + (64 << 20) < at {
++                    break;
++                }
++            }
++        }
++        hits.sort_unstable();
++        hits.dedup();
++        for s in &hits {
++            placed.remove(s);
++        }
++        hits
++    };
++    for memory in hits {
++        let keys = {
++            let by = BY_MEMORY.lock().unwrap_or_else(|e| e.into_inner());
++            by.as_ref().and_then(|m| m.get(&memory).cloned()).unwrap_or_default()
++        };
++        let mut gone = Vec::new();
++        {
++            let mut map = texture_shard(memory).write().unwrap_or_else(|e| e.into_inner());
++            if let Some(m) = map.as_mut() {
++                for k in &keys {
++                    if m.get(k).is_some_and(|t| t.placed)
++                        && let Some(t) = m.remove(k)
++                    {
++                        gone.push((*k, t));
++                    }
++                }
++            }
++        }
++        if !gone.is_empty() {
++            let mut by = BY_MEMORY.lock().unwrap_or_else(|e| e.into_inner());
++            if let Some(v) = by.as_mut().and_then(|m| m.get_mut(&memory)) {
++                v.retain(|k| !gone.iter().any(|(g, _)| g == k));
++            }
++            static N: AtomicU64 = AtomicU64::new(0);
++            let n = N.fetch_add(gone.len() as u64, Ordering::Relaxed) + gone.len() as u64;
++            if n.is_power_of_two() {
++                tracing::info!(n, "metal: placed render targets dropped as their pages were unmapped");
++            }
++        }
++    }
++}
++
+ /// A texture for `desc` at `memory`, with `more` usage than it needs.
+ fn make(memory: usize, desc: &ResourceDesc, more: u64) -> Option<MetalTexture> {
+     let m = super::metal()?;
+@@ -1188,20 +1392,28 @@ fn make(memory: usize, desc: &ResourceDesc, more: u64) -> Option<MetalTexture> {
+                 .saturating_mul(4)
+         })
+         .max(4096);
+-    let made = m.texture(TextureArgs {
++    let drop = drop_levels(target, samples, kind, format, desc.width, desc.height.max(1), mips);
++    let est_bytes = (est_bytes >> (2 * drop)).max(4096);
++    let args = TextureArgs {
+         kind,
+         format,
+-        width: desc.width,
+-        height: u64::from(desc.height.max(1)),
++        width: (desc.width >> drop).max(1),
++        height: u64::from((desc.height.max(1) >> drop).max(1)),
+         depth: u64::from(depth),
+         layers: u64::from(layers),
+-        levels: u64::from(mips),
++        levels: u64::from(mips - drop),
+         samples: u64::from(samples),
+         usage,
+         // Private: the GPU's memory only; uploads come by blit.
+         storage: 2,
+         ..Default::default()
+-    })?;
++    };
++    let placed_made = if target && samples == 1 { place_in_title(m, memory, desc, args) } else { None };
++    let placed = placed_made.is_some();
++    let (made, place_buf) = match placed_made {
++        Some(made) => made,
++        None => (m.texture(args)?, 0),
++    };
+     Some(MetalTexture {
+         handle: made.handle,
+         resource_id: made.resource_id,
+@@ -1212,6 +1424,9 @@ fn make(memory: usize, desc: &ResourceDesc, more: u64) -> Option<MetalTexture> {
+         height: desc.height.max(1),
+         depth_or_layers: if desc.dimension == TEXTURE_3D { depth } else { layers },
+         mips,
++        drop,
++        placed,
++        place_buf,
+         samples,
+         target,
+         gpu_written: AtomicBool::new(target),
+@@ -1539,6 +1754,15 @@ impl MetalTexture {
+     /// that is all of it in its own format with identity swizzle.
+     pub(crate) fn view(&self, key: ViewKey) -> Option<Object> {
+         let (format, kind, level, levels, slice, slices, swizzle) = key;
++        // Local: title levels to Metal levels when the finest are left out.
++        let (level, levels) = if self.drop > 0 {
++            let end = level.saturating_add(levels).min(self.mips).saturating_sub(self.drop);
++            let l = level.saturating_sub(self.drop).min(self.mips - self.drop - 1);
++            (l, end.saturating_sub(l).max(1))
++        } else {
++            (level, levels)
++        };
++        let mips = self.mips - self.drop;
+         // Metal stops the process on a view it does not make.
+         if !format::view_compatible(self.format, format) {
+             return None;
+@@ -1547,7 +1771,7 @@ impl MetalTexture {
+         if format == self.format
+             && kind == self.kind
+             && level == 0
+-            && levels == self.mips
++            && levels == mips
+             && slice == 0
+             && slices == full_slices
+             && swizzle == 0
+@@ -1621,6 +1845,9 @@ impl MetalTexture {
+                         height: self.height,
+                         depth_or_layers: self.depth_or_layers,
+                         mips: self.mips,
++                        drop: 0,
++                        placed: false,
++                        place_buf: 0,
+                         samples: 1,
+                         target: true,
+                         gpu_written: AtomicBool::new(true),
+@@ -1943,7 +2170,8 @@ impl MetalTexture {
+             let min_mip = {
+                 let v = self.min_viewed_mip.load(Ordering::Acquire);
+                 if v == u8::MAX || u32::from(v) >= mips { 0 } else { u32::from(v) }
+-            };
++            }
++            .max(self.drop);
+             // Clamp dirty-page hashing to the byte range of viewed mips (`min_mip..mips`)
+             // so writes to unviewed fine mips skip hashing completely.
+             let (mut viewed_lo, mut viewed_hi) = (usize::MAX, 0usize);
+@@ -2170,6 +2398,9 @@ impl MetalTexture {
+             let mut failed_subs: Vec<usize> = Vec::new();
+             for (sub, band) in plan {
+                 let (slice, mip) = (sub as u32 / mips, sub as u32 % mips);
++                if mip < self.drop {
++                    continue;
++                }
+                 let info = &layout.mips[mip as usize];
+                 let row = u64::from(info.width) * u64::from(element);
+                 let rows_total = u64::from(info.height);
+@@ -2206,7 +2437,7 @@ impl MetalTexture {
+                             row,
+                             image: band_bytes as u64,
+                             tex: self.handle,
+-                            mip,
++                            mip: mip - self.drop,
+                             slice,
+                             origin: [0, y_px, 0],
+                             size: [mip_w, h_px, 1],
+@@ -2277,7 +2508,7 @@ impl MetalTexture {
+                     row,
+                     image,
+                     tex: self.handle,
+-                    mip,
++                    mip: mip - self.drop,
+                     slice,
+                     origin: [0; 3],
+                     size: [mip_w, mip_h, depth],
+diff --git a/crates/gdk-gpu/src/texback.rs b/crates/gdk-gpu/src/texback.rs
+index 991e1d8..e1a7139 100644
+--- a/crates/gdk-gpu/src/texback.rs
++++ b/crates/gdk-gpu/src/texback.rs
+@@ -795,6 +795,9 @@ pub(crate) fn record_metal(
+     }
+     let m = crate::metal::metal()?;
+     let t = target.texture;
++    if t.drop > 0 || t.placed {
++        return None;
++    }
+     let mips = t.mips.max(1);
+     let slices = if t.kind == crate::metal::texture::kind::THREE { 1 } else { t.depth_or_layers.max(1) };
+     if (mips, slices) != (target.layout.desc.mips, target.layout.slices) {
+diff --git a/tools/macos/metal-bridge.sh b/tools/macos/metal-bridge.sh
+index c8bbf4c..443a280 100755
+--- a/tools/macos/metal-bridge.sh
++++ b/tools/macos/metal-bridge.sh
+@@ -1383,7 +1383,7 @@ static void configure(IRCompiler *compiler)
+     // (below Apple 10), position invariance 16, sample NaN to zero 32 (below
+     // Apple 10), D3DMetal's 0x80 and 0x100 (below Apple 10), and 0x600.
+     uint64_t flags = 1 | 2 | 4 | 16 | 0x80 | 0x600;
+-    if (family < 1010) flags |= 8 | 32 | 0x100;
++    if (family < 1010) flags |= 8 | 32;   // local: 0x100 dropped (macbox-gdk PR #4)
+     if (fast >= 1) flags &= ~(uint64_t)(1 | 32);
+     if (fast >= 2) flags &= ~(uint64_t)(2 | 16 | 0x100);
+     if (ir.CompatibilityFlags) ir.CompatibilityFlags(compiler, flags);
+@@ -4389,8 +4389,21 @@ static void prune_empty_tex_heaps(void)
+     os_unfair_lock_unlock(&buf_heap_lock);
+ }
+ 
++// local: MACBOX_TIGHT_HEAPS=1 makes private textures on their own (exact size,
++// nothing held by half-empty heaps) and staging heaps 64 MiB, for small-memory Macs.
++static int tight_heaps(void)
++{
++    static int on = -1;
++    if (on < 0) {
++        const char *v = getenv("MACBOX_TIGHT_HEAPS");
++        on = v && v[0] == '1';
++    }
++    return on;
++}
++
+ static id<MTLTexture> alloc_private_texture(MTLTextureDescriptor *d)
+ {
++    if (tight_heaps()) return nil;
+     MTLSizeAndAlign sa = [device heapTextureSizeAndAlignWithDescriptor:d];
+     if (sa.size == 0 || sa.size > TEX_HEAP_MAX_ALLOC) return nil;
+     int is_rt = (d.usage & MTLTextureUsageRenderTarget) != 0;
+@@ -4438,7 +4451,7 @@ static id<MTLTexture> alloc_private_texture(MTLTextureDescriptor *d)
+ 
+ // 9: a texture, made resident. `usage` and `storage` are MTLTextureUsage and
+ // MTLStorageMode values; `resource_id` is its gpuResourceID for heap entries.
+-struct texture_args { u64 type, format, width, height, depth, layers, levels, samples, usage, storage, ok, handle, resource_id; };
++struct texture_args { u64 type, format, width, height, depth, layers, levels, samples, usage, storage, ok, handle, resource_id, place, place_offset, place_limit, place_row; };
+ 
+ static NTSTATUS make_texture(void *p)
+ {
+@@ -4459,6 +4472,40 @@ static NTSTATUS make_texture(void *p)
+         d.hazardTrackingMode = MTLHazardTrackingModeUntracked;
+         id<MTLTexture> t = nil;
+         int pooled = 0;
++        // local: `place` names a buffer that fills a placement heap (a physical
++        // section, `make_buffer` flags & 2); the texture goes in that heap at the
++        // buffer's byte `place_offset`, over the title's own memory, when Metal's
++        // size fits in `place_limit` bytes there. Otherwise nothing is made.
++        if (a->place) {
++            id<MTLBuffer> b = OBJ(a->place);
++            id<MTLHeap> h = b.heap;
++            d.storageMode = MTLStorageModeShared;
++            if (!h || h.type != MTLHeapTypePlacement) {
++                // Any other buffer (title memory wrapped with no copy): a
++                // linear texture over it, `place_row` bytes a row unpadded
++                // (0: not linear-able: depth, mips, layers, blocks).
++                if (!a->place_row) return 0;
++                NSUInteger la = [device minimumLinearTextureAlignmentForPixelFormat:d.pixelFormat];
++                if (la == 0) return 0;
++                u64 row = (a->place_row + la - 1) / la * la;
++                if (a->place_offset % la || row * d.height > a->place_limit || a->place_offset + row * d.height > b.length) return 0;
++                t = [b newTextureWithDescriptor:d offset:a->place_offset bytesPerRow:row];
++                if (!t) return 0;
++                a->resource_id = t.gpuResourceID._impl;
++                a->handle = hand_out(t);
++                a->ok = 1;
++                return 0;
++            }
++            MTLSizeAndAlign sa = [device heapTextureSizeAndAlignWithDescriptor:d];
++            u64 off = (u64)b.heapOffset + a->place_offset;
++            if (sa.size == 0 || sa.align == 0 || off % sa.align || sa.size > a->place_limit || off + sa.size > h.size) return 0;
++            t = [h newTextureWithDescriptor:d offset:off];
++            if (!t) return 0;
++            a->resource_id = t.gpuResourceID._impl;
++            a->handle = hand_out(t);
++            a->ok = 1;
++            return 0;
++        }
+         if (a->storage == MTLStorageModePrivate) {
+             t = alloc_private_texture(d);
+             pooled = (t != nil);
+@@ -4598,7 +4645,8 @@ static NTSTATUS make_buffer_view(void *p)
+ // Shared buffer heap pool for PhysicalHeap sections <= 32 MiB (64 KiB aligned),
+ // keeping the residency set small even when the title allocates many small
+ // physical-page sections.
+-static const NSUInteger BUF_HEAP_BYTES = 256ull << 20;
++static const NSUInteger BUF_HEAP_BYTES_DEFAULT = 256ull << 20;
++#define BUF_HEAP_BYTES (tight_heaps() ? (64ull << 20) : BUF_HEAP_BYTES_DEFAULT)
+ static const NSUInteger BUF_HEAP_MAX_ALLOC = 32ull << 20;
+ 
+ // 16: allocates a shared, untracked Metal buffer of `len` bytes (zeroed unless
+@@ -4613,6 +4661,28 @@ static NTSTATUS make_buffer(void *p)
+         MTLResourceOptions opts = MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked;
+         id<MTLBuffer> b = nil;
+         int pooled = 0;
++        // local: flags & 2, a placement heap filled by the buffer, so textures
++        // can be placed over the buffer's memory (`make_texture` `place`).
++        if (a->flags & 2) {
++            MTLHeapDescriptor *hd = [MTLHeapDescriptor new];
++            hd.type = MTLHeapTypePlacement;
++            hd.storageMode = MTLStorageModeShared;
++            hd.cpuCacheMode = MTLCPUCacheModeDefaultCache;
++            hd.hazardTrackingMode = MTLHazardTrackingModeUntracked;
++            hd.size = a->len;
++            id<MTLHeap> h = [device newHeapWithDescriptor:hd];
++            id<MTLBuffer> hb = h ? [h newBufferWithLength:a->len options:opts offset:0] : nil;
++            if (hb && ((uintptr_t)hb.contents & 0x3fffull) == 0) {
++                make_resident(h);
++                atomic_fetch_add(&res_sbuf_cnt, 1);
++                atomic_fetch_add(&res_sbuf_bytes, (u64)h.size);
++                a->handle = hand_out(hb);
++                a->gpu = hb.gpuAddress;
++                a->cpu = (u64)(uintptr_t)hb.contents;
++                a->ok = 1;
++                return 0;
++            }
++        }
+         // Suballocate 64 KiB-multiple sections up to 32 MiB from 256 MiB shared
+         // heaps; verify 16 KiB page alignment required by mach_vm_remap.
+         if (a->len <= BUF_HEAP_MAX_ALLOC && (a->len & 0xffffull) == 0) {

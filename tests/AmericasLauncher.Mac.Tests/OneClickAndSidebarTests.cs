@@ -32,15 +32,15 @@ public class OneClickAndSidebarTests
     }
 
     [AvaloniaFact]
-    public void Quick_Play_Offers_VIctory_macOS_First_As_The_Main_Runner()
+    public void Quick_Play_Offers_MacBox_First_As_The_Main_Runner()
     {
         var w = Open("""{ "SelectedRunnerId": "baremetalvi" }""");
         var choices = w.QuickPlayChoices();
-        Assert.Equal("victory-macos", choices[0].Id);
-        Assert.Equal("victory-macos", MainWindow.QuickPlayMainRunnerId);
+        Assert.Equal("macbox", choices[0].Id);
+        Assert.Equal("macbox", MainWindow.QuickPlayMainRunnerId);
         var cards = w.FindControl<ListBox>("RunnerBox")!.Items.OfType<RunnerProfile>().Select(p => p.Id).ToList();
-        Assert.Equal(cards.Where(id => id != "victory-macos"), choices.Skip(1).Select(p => p.Id));   // the rest keep their order
-        Assert.Contains("VIctory-macOS is recommended", w.FindControl<TextBlock>("OneClickInfoText")!.Text);
+        Assert.Equal(cards.Where(id => id != "macbox"), choices.Skip(1).Select(p => p.Id));   // the rest keep their order
+        Assert.Contains("MacBox GDK is recommended", w.FindControl<TextBlock>("OneClickInfoText")!.Text);
         w.Close();
     }
 
