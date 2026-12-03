@@ -80,7 +80,7 @@ Change Settings ||| Изменить настройки
 New Setup ||| Новая настройка
 Delete Setup ||| Удалить настройку
 Planned / Future Updates ||| Планируемые обновления
-•  More launcher languages will be added over time (English, Russian, Spanish, French and Turkish are already available). ||| •  Языки лаунчера будут добавляться (уже доступны английский, русский, испанский, французский и турецкий).
+•  More launcher languages will be added over time (English, Russian, Spanish, French, Turkish, Polish, Portuguese and Simplified Chinese are already available). ||| •  Языки лаунчера будут добавляться (уже доступны английский, русский, испанский, французский, турецкий, польский, португальский и упрощённый китайский).
 •  The Kelvaroq runner will be added. It is still being built by its own developer and will be added here once it is published. ||| •  Будет добавлен раннер Kelvaroq. Его ещё разрабатывает автор, и он появится здесь после публичного выпуска.
 •  Runner updates will be supported, and the launcher will be kept up to date with them. ||| •  Обновления раннеров будут поддерживаться, и лаунчер будет к ним обновляться.
 Release Notes ||| Примечания к выпуску
@@ -115,7 +115,7 @@ Delete the Quick Play setup? Installed runners and their settings are kept. ||| 
 Start a new setup? It replaces the current one. ||| Начать новую настройку? Она заменит текущую.
 # ---- nvidia page
   by TrustNo1-Coder |||   от TrustNo1-Coder
-Formerly Nvidia - VIctory: renamed to Darner, but it still runs the same. Best with Nvidia. Install downloads the newest darner.exe from the Darner releases on Codeberg; Play with Framegen starts it and shows its log below. ||| Раньше назывался Nvidia - VIctory: переименован в Darner, но работает так же. Лучше всего с Nvidia. «Установить» скачивает новейший darner.exe из релизов Darner на Codeberg; «Играть с Framegen» запускает его и показывает лог ниже.
+Formerly Nvidia - VIctory: renamed to Darner, but it still runs the same. Best with Nvidia. Install downloads the newest darner.exe from the Darner releases on Codefloe; Play with Framegen starts it and shows its log below. ||| Раньше назывался Nvidia - VIctory: переименован в Darner, но работает так же. Лучше всего с Nvidia. «Установить» скачивает новейший darner.exe из релизов Darner на Codefloe; «Играть с Framegen» запускает его и показывает лог ниже.
 1. Get the runner ||| 1. Получить раннер
 Install ▾ ||| Установить ▾
 Install last ||| Установить последнюю
@@ -326,6 +326,9 @@ Auto Update failed: {0} ||| Автообновление не удалось: {0
 Downloading update... ||| Загрузка обновления...
 Extracting update... ||| Распаковка обновления...
 Restarting launcher... ||| Перезапуск лаунчера...
+Downloading update... {0}% ||| Загрузка обновления... {0}%
+Checking the download... ||| Проверка загрузки...
+Installing update... ||| Установка обновления...
 # ---- dialogs
 Error ||| Ошибка
 Cool Start (Clean Reset) ||| Cool Start (полный сброс)
@@ -491,5 +494,25 @@ Failed to load: ||| Не удалось загрузить:
 Install failed: ||| Установка не удалась:
 Loaded from ||| Загружено из
 Update failed: ||| Обновление не удалось:
+Custom Runner 1 ||| Пользовательский runner 1
+Custom Runner 2 ||| Пользовательский runner 2
+Custom Runner 3 ||| Пользовательский runner 3
+Prebuilt: Install last or Install old downloads leila.exe. Nothing is built. ||| Готовый файл: «Установить последнюю» или «Установить старую» скачивает leila.exe. Ничего не собирается.
+Could not load the FoxHound releases: {0} ||| Не удалось загрузить релизы FoxHound: {0}
+(experimental) ||| (экспериментальная)
+(installed) ||| (установлена)
+No releases with a foxhound zip were found. ||| Релизы с архивом foxhound не найдены.
+Choose a FoxHound release to download: ||| Выберите релиз FoxHound для скачивания:
+Install last downloads the newest stable FoxHound. Install old lets you pick any release, experimental ones included. ||| «Установить последнюю» скачивает новейший стабильный FoxHound. «Установить старую» позволяет выбрать любой релиз, включая экспериментальные.
+Downloads the newest stable foxhound-windows-x64.zip. Experimental releases are not used. ||| Скачивает новейший стабильный foxhound-windows-x64.zip. Экспериментальные релизы не используются.
+Pick any FoxHound release, including experimental ones. ||| Выбрать любой релиз FoxHound, включая экспериментальные.
+Darner Save ||| Сохранения Darner
+VIctory Based Runners Save ||| Сохранения раннеров на базе VIctory
+Darner Mods ||| Моды Darner
+VIctory Based Runners Mods ||| Моды раннеров на базе VIctory
+Works with the Victory based runners. ||| Работает с раннерами на базе Victory.
+No save folder yet. Run a Victory-based runner once; the folder is created automatically. ||| Папки сохранений пока нет. Запустите раннер на базе Victory один раз; папка создастся автоматически.
+Found automatically: %LOCALAPPDATA%\victory\data\<TITLE_ID>\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here. ||| Находится автоматически: %LOCALAPPDATA%\victory\data\<TITLE_ID>\saves. Title ID у каждого компьютера свой, поэтому лаунчер находит его сам. Папку здесь нельзя изменить.
+%LOCALAPPDATA%\victory\mods. The launcher creates it if it is missing. The folder cannot be changed here. ||| %LOCALAPPDATA%\victory\mods. Лаунчер создаёт её, если её нет. Папку здесь нельзя изменить.
 """;
 }

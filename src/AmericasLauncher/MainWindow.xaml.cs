@@ -25,8 +25,7 @@ public partial class MainWindow : Window
     private readonly List<RunnerProfile> _launchProfiles;   // _profiles without the Nvidia page runner
     private bool _portLoadedOnce;
     private string? _latestReleaseUrl;
-    private string? _latestDownloadUrl;
-    private string? _latestVersion;
+    private LauncherUpdateResult? _latestUpdate;   // the newer release, when one was found
 
     private Process? _runningProcess;
     private Task<bool>? _gitAvailability;
@@ -80,9 +79,9 @@ public partial class MainWindow : Window
         GameExeBox.Text = _config.GameExe;
         AutoUpdateToggle.IsChecked = _config.AutoUpdate;
 
-        // Launcher language (English / Russian / Spanish / French / Turkish).
+        // Launcher language (English / Russian / Spanish / French / Turkish / Polish / Portuguese / Simplified Chinese).
         _languageInit = true;
-        LanguageBox.SelectedIndex = _config.Language == Localizer.Russian ? 1 : _config.Language == Localizer.Spanish ? 2 : _config.Language == Localizer.French ? 3 : _config.Language == Localizer.Turkish ? 4 : 0;
+        LanguageBox.SelectedIndex = _config.Language == Localizer.Russian ? 1 : _config.Language == Localizer.Spanish ? 2 : _config.Language == Localizer.French ? 3 : _config.Language == Localizer.Turkish ? 4 : _config.Language == Localizer.Polish ? 5 : _config.Language == Localizer.Portuguese ? 6 : _config.Language == Localizer.SimplifiedChinese ? 7 : 0;
         _languageInit = false;
         Localizer.SetLanguage(_config.Language);
         UseRecommendedToggle.IsChecked = _config.UseRecommended;
@@ -485,8 +484,11 @@ public partial class MainWindow : Window
 
     private static bool IsNvidiaProfile(RunnerProfile p) => string.Equals(p.Id, "nvidia", StringComparison.OrdinalIgnoreCase);
 
-    private const string NvidiaSite = "https://codeberg.org";
-    private const string NvidiaRepo = "TrustNo1-Coder/Darner";
+    private const string NvidiaSite = "https://codefloe.com";
+    private const string NvidiaRepo = "TrustNo1/Darner";
+    // The versions and their download links come from this file in the launcher repository (read from the
+    // GitHub API, not the raw CDN, so a new line shows up at once). Line format: "Darner <tag> = <download url>"
+    private const string NvidiaLinkFile = "https://api.github.com/repos/isaac-btw/americaslauncher/contents/link-for-darner/link.txt?ref=main";
     private static readonly System.Net.Http.HttpClient NvidiaHttp = CreateNvidiaHttp();
 
     private static System.Net.Http.HttpClient CreateNvidiaHttp()
@@ -521,13 +523,43 @@ public partial class MainWindow : Window
 
     private void NvidiaLog(string msg) => _nvidiaLogQueue.Enqueue(msg);
 
-    private static async Task<string> GetLatestNvidiaTagAsync()
+    /// <summary>
+    /// Reads every "Darner &lt;tag&gt; = &lt;url&gt;" line of link.txt, newest first. The order of the lines in the file
+    /// does not matter: the tags are compared by their numbers (v2026.12.02.02 is newer than v2026.12.02.01).
+    /// </summary>
+    private static async Task<List<(string Tag, string Url)>> GetNvidiaLinksAsync()
     {
-        using var resp = await NvidiaHttp.GetAsync($"{NvidiaSite}/api/v1/repos/{NvidiaRepo}/releases/latest");
+        using var req = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get, NvidiaLinkFile);
+        req.Headers.Accept.ParseAdd("application/vnd.github.raw");
+        using var resp = await NvidiaHttp.SendAsync(req);
         resp.EnsureSuccessStatusCode();
-        using var doc = System.Text.Json.JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
-        return doc.RootElement.TryGetProperty("tag_name", out var t) ? t.GetString() ?? "" : "";
+        var text = await resp.Content.ReadAsStringAsync();
+        var list = new List<(string Tag, string Url)>();
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text, @"Darner\s+(\S+)\s*=\s*(https?://\S+)"))
+            list.Add((m.Groups[1].Value, m.Groups[2].Value));
+        if (list.Count == 0) throw new InvalidOperationException("link.txt has no Darner download link.");
+        list.Sort((a, b) => CompareTags(b.Tag, a.Tag));
+        return list;
     }
+
+    /// <summary>Compares two tags by the numbers they contain (v2026.12.02.10 &gt; v2026.12.02.9).</summary>
+    private static int CompareTags(string a, string b)
+    {
+        static long[] Numbers(string t) =>
+            System.Text.RegularExpressions.Regex.Matches(t, @"\d+").Select(m => long.Parse(m.Value)).ToArray();
+        var x = Numbers(a);
+        var y = Numbers(b);
+        for (var i = 0; i < Math.Max(x.Length, y.Length); i++)
+        {
+            var xi = i < x.Length ? x[i] : 0;
+            var yi = i < y.Length ? y[i] : 0;
+            if (xi != yi) return xi.CompareTo(yi);
+        }
+        return 0;
+    }
+
+    /// <summary>Reads link.txt: the newest Darner tag and the direct download link of its darner.exe.</summary>
+    private static async Task<(string Tag, string Url)> GetLatestNvidiaAsync() => (await GetNvidiaLinksAsync())[0];
 
     private void NvidiaInstall_Click(object sender, RoutedEventArgs e) => NvidiaInstallMenu.IsOpen = true;
 
@@ -603,13 +635,19 @@ public partial class MainWindow : Window
         try
         {
             var tag = releaseTag ?? "";
+            string exeUrl;
             if (releaseTag == null)
-                try { tag = await GetLatestNvidiaTagAsync(); } catch { /* the tag is only informational */ }
-
-            // Only the darner.exe file of the release is downloaded (never a zip).
-            var exeUrl = downloadUrl ?? (tag.Length > 0
-                ? $"{NvidiaSite}/{NvidiaRepo}/releases/download/{tag}/darner.exe"
-                : $"{NvidiaSite}/{NvidiaRepo}/releases/latest/download/darner.exe");
+            {
+                // Install last: the tag and the download link come from link.txt.
+                var latest = await GetLatestNvidiaAsync();
+                tag = latest.Tag;
+                exeUrl = latest.Url;
+            }
+            else
+            {
+                // Install old: only the darner.exe file of the chosen release (never a zip).
+                exeUrl = downloadUrl ?? $"{NvidiaSite}/{NvidiaRepo}/releases/download/{tag}/darner.exe";
+            }
             using (var resp = await NvidiaHttp.GetAsync(exeUrl,
                        System.Net.Http.HttpCompletionOption.ResponseHeadersRead))
             {
@@ -662,7 +700,7 @@ public partial class MainWindow : Window
         string message;
         try
         {
-            var latest = await GetLatestNvidiaTagAsync();
+            var latest = (await GetLatestNvidiaAsync()).Tag;
             if (latest.Length == 0) message = "Could not read the latest release.";
             else if (string.IsNullOrEmpty(_config.NvidiaTag)) message = $"Latest release: {latest}. The installed version is unknown: click Install to update.";
             else if (string.Equals(latest, _config.NvidiaTag, StringComparison.OrdinalIgnoreCase)) message = $"Up to date (release {latest}).";
@@ -1151,9 +1189,9 @@ public partial class MainWindow : Window
         HomeView.Visibility = HomeNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (HomeNavButton.IsChecked == true) { LoadReleaseNotes(); UpdateOneClickState(); }
         SaveView.Visibility = SaveNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        if (SaveNavButton.IsChecked == true) RefreshSavePage();
+        if (SaveNavButton.IsChecked == true) { RefreshSavePage(); RefreshVictorySavePage(); }
         ModsView.Visibility = ModsNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        if (ModsNavButton.IsChecked == true) RefreshModsPage();
+        if (ModsNavButton.IsChecked == true) { RefreshModsPage(); RefreshVictoryModsPage(); }
         LaunchView.Visibility = LaunchNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         NvidiaView.Visibility = NvidiaNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (NvidiaNavButton.IsChecked == true) { UpdateNvidiaState(); LoadNvidiaSettings(); }
@@ -1609,9 +1647,8 @@ public partial class MainWindow : Window
                 : res.HasRelease ? Brushes.LimeGreen : Brushes.LightSlateGray;
 
             _latestReleaseUrl = res.ReleaseUrl;
-            _latestDownloadUrl = res.DownloadUrl;
-            _latestVersion = res.LatestVersion;
-            OpenReleaseButton.Content = !string.IsNullOrWhiteSpace(res.DownloadUrl) ? "Update Now" : "Open Release";
+            _latestUpdate = res.IsUpdateAvailable ? res : null;
+            OpenReleaseButton.Content = CanInstall(res) ? "Update Now" : "Open Release";
             OpenReleaseButton.Visibility = res.IsUpdateAvailable &&
                 (!string.IsNullOrWhiteSpace(res.DownloadUrl) || !string.IsNullOrWhiteSpace(res.ReleaseUrl))
                 ? Visibility.Visible
@@ -1630,19 +1667,20 @@ public partial class MainWindow : Window
 
     private async void OpenRelease_Click(object sender, RoutedEventArgs e)
     {
-        if (!string.IsNullOrWhiteSpace(_latestDownloadUrl))
+        if (_latestUpdate is { } update && CanInstall(update))
         {
             CheckLauncherUpdateButton.IsEnabled = false;
             OpenReleaseButton.IsEnabled = false;
             try
             {
                 await _launcherUpdates.DownloadAndApplyUpdateAsync(
-                    _latestDownloadUrl,
+                    update,
                     msg => Dispatcher.Invoke(() => LauncherUpdateStatusText.Text = msg));
                 Application.Current.Shutdown();
             }
             catch (Exception ex)
             {
+                LauncherUpdateService.LogProblem($"manual update to {update.LatestVersion} failed: " + ex);
                 LauncherUpdateStatusText.Text = "Update failed: " + ex.Message;
                 LauncherUpdateStatusText.Foreground = Brushes.IndianRed;
                 CheckLauncherUpdateButton.IsEnabled = true;
@@ -1655,6 +1693,10 @@ public partial class MainWindow : Window
             Process.Start(new ProcessStartInfo(_latestReleaseUrl) { UseShellExecute = true });
     }
 
+    /// <summary>"Update Now" installs in place; a release without its zip yet, or a development build, opens the page.</summary>
+    private static bool CanInstall(LauncherUpdateResult res) =>
+        res.IsUpdateAvailable && !string.IsNullOrWhiteSpace(res.DownloadUrl) && LauncherUpdateService.CanSelfUpdate;
+
     private async Task AutoCheckUpdateAsync()
     {
         // Auto Update ON: the new version is downloaded and installed right away, no click needed.
@@ -1665,8 +1707,9 @@ public partial class MainWindow : Window
             {
                 var res = await _launcherUpdates.CheckForUpdateAsync();
                 SetUpdateIndicator(res.IsUpdateAvailable);
-                if (res.IsUpdateAvailable) { _latestReleaseUrl = res.ReleaseUrl; _latestDownloadUrl = res.DownloadUrl; _latestVersion = res.LatestVersion; }
-                if (_config.AutoUpdate && res.IsUpdateAvailable)
+                if (res.IsUpdateAvailable) { _latestReleaseUrl = res.ReleaseUrl; _latestUpdate = res; }
+                // A development build (run from the source tree) never installs over its own build output.
+                if (_config.AutoUpdate && res.IsUpdateAvailable && LauncherUpdateService.CanSelfUpdate)
                 {
                     if (string.IsNullOrWhiteSpace(res.DownloadUrl))
                     {
@@ -1678,7 +1721,7 @@ public partial class MainWindow : Window
                     AutoUpdateBanner.Visibility = Visibility.Visible;
                     try
                     {
-                        await _launcherUpdates.DownloadAndApplyUpdateAsync(res.DownloadUrl, msg => Dispatcher.Invoke(() =>
+                        await _launcherUpdates.DownloadAndApplyUpdateAsync(res, msg => Dispatcher.Invoke(() =>
                         {
                             AutoUpdateBannerText.Text = $"Updating to {res.LatestVersion}: {msg}";
                             LauncherUpdateStatusText.Text = msg;

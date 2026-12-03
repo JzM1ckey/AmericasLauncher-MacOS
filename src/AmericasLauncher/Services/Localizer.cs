@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using System.Collections.Concurrent;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -12,7 +13,7 @@ using System.Windows.Threading;
 namespace AmericasLauncher.Services;
 
 /// <summary>
-/// Launcher language (English, Russian, Spanish, French or Turkish). The interface text is written in English in XAML and in code; this class
+/// Launcher language (English, Russian, Spanish, French, Turkish, Polish or Portuguese). The interface text is written in English in XAML and in code; this class
 /// swaps it for the translation on screen: <see cref="T"/> translates one string, and <see cref="ApplyAll"/> walks every open
 /// window and translates the text it finds (it keeps the English original, so switching back restores it). While a translation is
 /// on, a timer repeats the walk so text that code sets later is translated too. Logs and release notes stay in English.
@@ -24,6 +25,10 @@ public static partial class Localizer
     public const string Spanish = "es";
     public const string French = "fr";
     public const string Turkish = "tr";
+    public const string Polish = "pl";
+    public const string Portuguese = "pt";
+    public const string SimplifiedChinese = "zh-Hans";
+    public const string SimplifiedChineseRegion = "zh-CN";
 
     /// <summary>True while a language other than English is on.</summary>
     public static bool Translating => Language != English;
@@ -38,7 +43,7 @@ public static partial class Localizer
     private static readonly Regex Placeholder = new(@"\{(n?)(\d)\}", RegexOptions.CultureInvariant);
     private static string _loadedFor = "";
 
-    // The translation table of the language on (Russian or Spanish), read again when the language changes.
+    // The translation table of the language on (Russian, Spanish, French, Turkish, Polish or Portuguese), read again when the language changes.
     private static void Load()
     {
         if (_loadedFor == Language) return;
@@ -46,7 +51,16 @@ public static partial class Localizer
         Exact.Clear();
         Patterns.Clear();
         Cache.Clear();
-        var data = Language == Spanish ? EsData : Language == French ? FrData : Language == Turkish ? TrData : RuData;
+        var data = Language switch
+        {
+            Spanish => EsData,
+            French => FrData,
+            Turkish => TrData,
+            Polish => PlData,
+            Portuguese => PtData,
+            SimplifiedChinese => ZhData,
+            _ => RuData
+        };
         foreach (var raw in data.Split('\n'))
         {
             var line = raw.TrimEnd('\r');
@@ -156,7 +170,17 @@ public static partial class Localizer
     /// <summary>Sets the language and updates every open window. Russian keeps a timer running for text that code sets later.</summary>
     public static void SetLanguage(string language)
     {
-        Language = language == Russian ? Russian : language == Spanish ? Spanish : language == French ? French : language == Turkish ? Turkish : English;
+        Language = language switch
+        {
+            Russian => Russian,
+            Spanish => Spanish,
+            French => French,
+            Turkish => Turkish,
+            Polish => Polish,
+            Portuguese => Portuguese,
+            SimplifiedChinese or SimplifiedChineseRegion => SimplifiedChinese,
+            _ => English
+        };
         Cache.Clear();
         ApplyAll();
         if (Translating)
@@ -215,8 +239,22 @@ public static partial class Localizer
             if (t != null) run.SetCurrentValue(Run.TextProperty, t);
         }
 
-        // Items of a drop-down are left alone: the box shows a copy of the selected item that would not follow.
-        if (d is ContentControl cc && d is not ComboBoxItem && cc.Content is string content)
+        // Drop-down entries are translated too. The closed box keeps a copy of the selected entry, so it is
+        // refreshed after a change; otherwise it would keep showing the item's old English text.
+        if (d is ComboBox combo)
+        {
+            var changed = false;
+            foreach (var item in combo.Items)
+            {
+                if (item is not ComboBoxItem ci || ci.Content is not string itemText) continue;
+                var itemTranslation = Next(ci, 1, itemText);
+                if (itemTranslation == null) continue;
+                ci.SetCurrentValue(ContentControl.ContentProperty, itemTranslation);
+                changed = true;
+            }
+            if (changed) RefreshSelectionBox(combo);
+        }
+        else if (d is ContentControl cc && cc.Content is string content)
         {
             var t = Next(cc, 1, content);
             if (t != null) cc.SetCurrentValue(ContentControl.ContentProperty, t);
@@ -238,6 +276,20 @@ public static partial class Localizer
         }
     }
 
+    private static readonly MethodInfo? UpdateSelectionBoxItem =
+        typeof(ComboBox).GetMethod("UpdateSelectionBoxItem", BindingFlags.Instance | BindingFlags.NonPublic);
+
+    /// <summary>Makes the closed box show the translated copy of the selected entry.</summary>
+    private static void RefreshSelectionBox(ComboBox combo)
+    {
+        try
+        {
+            if (UpdateSelectionBoxItem != null) UpdateSelectionBoxItem.Invoke(combo, null);
+            else combo.Items.Refresh();
+        }
+        catch { /* the interface must never break over a translation */ }
+    }
+
     private static Dictionary<string, string>? _toEnglish;
 
     // Every translated text of the Russian and Spanish tables, mapped to its English original (exact entries only).
@@ -246,7 +298,7 @@ public static partial class Localizer
         if (_toEnglish == null)
         {
             var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var data in new[] { RuData, EsData, FrData, TrData })
+            foreach (var data in new[] { RuData, EsData, FrData, TrData, PlData, PtData, ZhData })
                 foreach (var raw in data.Split('\n'))
                 {
                     var line = raw.TrimEnd('\r');
@@ -278,6 +330,9 @@ public static partial class Localizer
         // This does not depend on what was remembered for the control, so nothing is left in the old language.
         if (!Translating)
         {
+            // The remembered English original also restores text with placeholders, which the exact map cannot reverse.
+            if (Entries.TryGetValue(owner, out var back) && back.Slots[slot].Original is { } original)
+                return original == current ? null : original;
             var english = ToEnglish(current);
             return english == current ? null : english;
         }
