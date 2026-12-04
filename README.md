@@ -93,7 +93,6 @@ and draw straight to Metal. All of them are **experimental and not playable yet*
 | BareMetalVI | VIctory, without Wine (native Metal) | ✅ Install, update, launch (experimental) | [BareMetalVI/BareMetalVI](https://github.com/BareMetalVI/BareMetalVI) |
 | MacBox GDK | Its own clean-room layer: CrossOver Wine with a native Metal backend | ✅ Install, update, launch; Quick Play's main runner (experimental, new in 2.0.10). The launcher adds its own 16 GB memory patch after each download | [0xjohnnydev/macbox-gdk](https://github.com/0xjohnnydev/macbox-gdk) |
 | Native VIctory for macOS | VIctory, without Wine | ⏸ Its repository is no longer available (December 2026) | LakshanSivakumar/Native-Victory-macOS |
-| gdkrt-macos | Its own runtime: CrossOver Wine and Rosetta 2 with a native Metal backend | 🧪 Being tested, not in the launcher yet | [64bitMango/gdkrt-macos](https://github.com/64bitMango/gdkrt-macos) |
 | ScarlettMac | XCL | Planned (needs a hand-made CrossOver bottle) | [paveledits/ScarlettMac](https://github.com/paveledits/ScarlettMac) |
 | XCL Mac | XCL | Planned | [utkarshxdev/xcl-mac](https://github.com/utkarshxdev/xcl-mac) |
 | VIctory Halfwave | VIctory-macOS | ⏸ Temporarily removed: its repository was taken down (DMCA, December 2026). | halfwave50/VIctory-macOS-halfwave50 |
@@ -168,7 +167,7 @@ More in [src/AmericasLauncher.Mac/README.md](src/AmericasLauncher.Mac/README.md)
 
 Americas Launcher was created by [isaac-btw](https://github.com/isaac-btw/AmericasLauncher). This fork only adds
 the macOS version. Port Status uses [MetalWatch-VI](https://metalwatch-vi.github.io/) and the
-[GTA VI Mac Tracker](https://gta6-mac-tracker.vercel.app/) by [@Sentaxic](https://x.com/Sentaxic); VIctory Halfwave is by halfwave50; BareMetalVI is by the [BareMetalVI](https://github.com/BareMetalVI) project; MacBox GDK is by [0xjohnnydev](https://github.com/0xjohnnydev/macbox-gdk); gdkrt-macos is by [64bitMango](https://github.com/64bitMango/gdkrt-macos).
+[GTA VI Mac Tracker](https://gta6-mac-tracker.vercel.app/) by [@Sentaxic](https://x.com/Sentaxic); VIctory Halfwave is by halfwave50; BareMetalVI is by the [BareMetalVI](https://github.com/BareMetalVI) project; and MacBox GDK is by [0xjohnnydev](https://github.com/0xjohnnydev/macbox-gdk).
 
 ## Support development
 
