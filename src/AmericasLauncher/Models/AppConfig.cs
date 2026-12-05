@@ -8,6 +8,8 @@ public sealed class AppConfig
 
     /// <summary>FoxHound page: the release tag of the FoxHound zip that was unpacked.</summary>
     public string FoxHoundTag { get; set; } = "";
+    public string ReVIctoryTag { get; set; } = "";
+    public string ReVIctoryFolder { get; set; } = "";
 
     /// <summary>Darner page: the release tag of the darner.exe that was downloaded.</summary>
     public string NvidiaTag { get; set; } = "";
@@ -26,7 +28,7 @@ public sealed class AppConfig
 
     public string GameFolder { get; set; } = "";
     public string GameExe { get; set; } = "";
-    public string SelectedRunnerId { get; set; } = "xcl";
+    public string SelectedRunnerId { get; set; } = "nvidia";
     /// <summary>Apply each runner's recommended settings when it starts (your own Launch Options win over them).</summary>
     public bool UseRecommended { get; set; } = true;
     public bool AutoUpdate { get; set; } = false;
@@ -58,4 +60,12 @@ public sealed class AppConfig
 
     /// <summary>Runner id -> installed source revision (short git hash).</summary>
     public Dictionary<string, string> InstalledVersions { get; set; } = new();
+
+    /// <summary>Auto Save: runner label ("Darner" or "VIctory") -> the name of the save installed there.</summary>
+    public Dictionary<string, string> AutoSaveInstalled { get; set; } = new();
+
+    /// <summary>ViceX-Darner: runner key (Darner or VIctory) to the release tag installed for it.</summary>
+    public Dictionary<string, string> ViceXInstalled { get; set; } = new();
+    /// <summary>World Smith Trainer VI: runner key ("Darner" or "VIctory") -> installed release tag.</summary>
+    public Dictionary<string, string> WorldSmithInstalled { get; set; } = new();
 }

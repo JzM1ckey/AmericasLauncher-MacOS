@@ -79,9 +79,9 @@ public partial class MainWindow : Window
         GameExeBox.Text = _config.GameExe;
         AutoUpdateToggle.IsChecked = _config.AutoUpdate;
 
-        // Launcher language (English / Russian / Spanish / French / Turkish / Polish / Portuguese / Simplified Chinese).
+        // Launcher language (English / Russian / Spanish / French / Turkish / Polish / Portuguese / Simplified Chinese / Italian).
         _languageInit = true;
-        LanguageBox.SelectedIndex = _config.Language == Localizer.Russian ? 1 : _config.Language == Localizer.Spanish ? 2 : _config.Language == Localizer.French ? 3 : _config.Language == Localizer.Turkish ? 4 : _config.Language == Localizer.Polish ? 5 : _config.Language == Localizer.Portuguese ? 6 : _config.Language == Localizer.SimplifiedChinese ? 7 : 0;
+        LanguageBox.SelectedIndex = _config.Language == Localizer.Russian ? 1 : _config.Language == Localizer.Spanish ? 2 : _config.Language == Localizer.French ? 3 : _config.Language == Localizer.Turkish ? 4 : _config.Language == Localizer.Polish ? 5 : _config.Language == Localizer.Portuguese ? 6 : _config.Language == Localizer.SimplifiedChinese ? 7 : _config.Language == Localizer.Italian ? 8 : 0;
         _languageInit = false;
         Localizer.SetLanguage(_config.Language);
         UseRecommendedToggle.IsChecked = _config.UseRecommended;
@@ -150,6 +150,7 @@ public partial class MainWindow : Window
         {
             FlushLog(_logQueue, LogBox);
             FlushLog(_nvidiaLogQueue, NvidiaLogBox);
+            FlushLog(_reviLogQueue, ReVIctoryLogBox);
         };
         _logTimer.Start();
         Closed += (_, _) => _logTimer!.Stop();
@@ -484,11 +485,18 @@ public partial class MainWindow : Window
 
     private static bool IsNvidiaProfile(RunnerProfile p) => string.Equals(p.Id, "nvidia", StringComparison.OrdinalIgnoreCase);
 
-    private const string NvidiaSite = "https://codefloe.com";
+    private const string NvidiaSite = "https://git.gtahub.st";
     private const string NvidiaRepo = "TrustNo1/Darner";
-    // The versions and their download links come from this file in the launcher repository (read from the
-    // GitHub API, not the raw CDN, so a new line shows up at once). Line format: "Darner <tag> = <download url>"
-    private const string NvidiaLinkFile = "https://api.github.com/repos/isaac-btw/americaslauncher/contents/link-for-darner/link.txt?ref=main";
+
+    // Install old always lists these three versions first, even offline. Their links are fixed here, the launcher does
+    // not read link.txt. Newest first.
+    private static readonly (string Tag, string Url)[] NvidiaBundledVersions =
+    {
+        ("v2026.12.02.03-test", "https://fluxerusercontent.com/attachments/1577726860270252033/1577946068081967106/darner.v2026.12.02.03-test.exe?ex=6b12684b&is=6b1116cb&hm=75a25f5bbe40b3c149227a6da0a6f65ba9b86e64341d61d67762530418d35949"),
+        ("v2026.12.02.02", "https://fluxerusercontent.com/attachments/1577726860270252033/1577849534250221570/darner.exe?ex=6b120e63&is=6b10bce3&hm=f2d77843c1c20f774ebf99328861a0fe63fa9b736fe962e91cb0ec1a67468a43"),
+        ("v2026.12.02.01", "https://fluxerusercontent.com/attachments/1577726860270252033/1577736132261576705/darner.exe?ex=6b11a4c6&is=6b105346&hm=9b58ddccadfeb75327e40f28155650c1e674093461dfc9018423ca5d6406398f"),
+    };
+
     private static readonly System.Net.Http.HttpClient NvidiaHttp = CreateNvidiaHttp();
 
     private static System.Net.Http.HttpClient CreateNvidiaHttp()
@@ -504,6 +512,7 @@ public partial class MainWindow : Window
 
     private bool _nvidiaBusy;
     private bool _nvidiaRunning;
+    private bool _preloadOnce;   // the Preload shaders button: for the next launch only
     private CancellationTokenSource? _nvidiaCts;
     private Action<string>? _nvidiaSend;
 
@@ -519,47 +528,74 @@ public partial class MainWindow : Window
         NvidiaCheckButton.IsEnabled = !_nvidiaBusy && installed;
         NvidiaFramegenButton.IsEnabled = !_nvidiaBusy && !_nvidiaRunning && installed;
         NvidiaStopButton.IsEnabled = _nvidiaRunning;
+        NvidiaPreloadButton.IsEnabled = !_nvidiaBusy && !_nvidiaRunning && installed;
     }
 
     private void NvidiaLog(string msg) => _nvidiaLogQueue.Enqueue(msg);
 
-    /// <summary>
-    /// Reads every "Darner &lt;tag&gt; = &lt;url&gt;" line of link.txt, newest first. The order of the lines in the file
-    /// does not matter: the tags are compared by their numbers (v2026.12.02.02 is newer than v2026.12.02.01).
-    /// </summary>
-    private static async Task<List<(string Tag, string Url)>> GetNvidiaLinksAsync()
+    /// <summary>Reads a JSON answer of the Darner releases API (on the release host).</summary>
+    private static async Task<System.Text.Json.JsonElement> GetNvidiaApiAsync(string path)
     {
-        using var req = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get, NvidiaLinkFile);
-        req.Headers.Accept.ParseAdd("application/vnd.github.raw");
-        using var resp = await NvidiaHttp.SendAsync(req);
+        using var resp = await NvidiaHttp.GetAsync($"{NvidiaSite}/api/v1/repos/{NvidiaRepo}/{path}");
         resp.EnsureSuccessStatusCode();
-        var text = await resp.Content.ReadAsStringAsync();
-        var list = new List<(string Tag, string Url)>();
-        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text, @"Darner\s+(\S+)\s*=\s*(https?://\S+)"))
-            list.Add((m.Groups[1].Value, m.Groups[2].Value));
-        if (list.Count == 0) throw new InvalidOperationException("link.txt has no Darner download link.");
-        list.Sort((a, b) => CompareTags(b.Tag, a.Tag));
-        return list;
+        using var doc = System.Text.Json.JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+        return doc.RootElement.Clone();
     }
 
-    /// <summary>Compares two tags by the numbers they contain (v2026.12.02.10 &gt; v2026.12.02.9).</summary>
-    private static int CompareTags(string a, string b)
+    /// <summary>The download link of a release's darner.exe ("" when the release has none).</summary>
+    private static string DarnerAssetUrl(System.Text.Json.JsonElement release)
     {
-        static long[] Numbers(string t) =>
-            System.Text.RegularExpressions.Regex.Matches(t, @"\d+").Select(m => long.Parse(m.Value)).ToArray();
-        var x = Numbers(a);
-        var y = Numbers(b);
-        for (var i = 0; i < Math.Max(x.Length, y.Length); i++)
+        if (!release.TryGetProperty("assets", out var assets) || assets.ValueKind != System.Text.Json.JsonValueKind.Array) return "";
+        var fallback = "";
+        foreach (var asset in assets.EnumerateArray())
         {
-            var xi = i < x.Length ? x[i] : 0;
-            var yi = i < y.Length ? y[i] : 0;
-            if (xi != yi) return xi.CompareTo(yi);
+            var name = JsonText(asset, "name");
+            var url = JsonText(asset, "browser_download_url");
+            if (string.Equals(name, "darner.exe", StringComparison.OrdinalIgnoreCase)) return url;
+            if (fallback.Length == 0 && name.StartsWith("darner", StringComparison.OrdinalIgnoreCase)
+                && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) fallback = url;
         }
-        return 0;
+        return fallback;
     }
 
-    /// <summary>Reads link.txt: the newest Darner tag and the direct download link of its darner.exe.</summary>
-    private static async Task<(string Tag, string Url)> GetLatestNvidiaAsync() => (await GetNvidiaLinksAsync())[0];
+    /// <summary>Install last / Check for updates: the newest release on the release host and its darner.exe.</summary>
+    private static async Task<(string Tag, string Url)> GetLatestNvidiaAsync()
+    {
+        var release = await GetNvidiaApiAsync("releases/latest");
+        var tag = JsonText(release, "tag_name");
+        var url = DarnerAssetUrl(release);
+        if (tag.Length == 0 || url.Length == 0)
+            throw new InvalidOperationException("the latest release has no darner.exe.");
+        return (tag, url);
+    }
+
+    /// <summary>
+    /// Install old: the three bundled versions first, then every other release with a darner.exe on the release host.
+    /// If the release host cannot be read, the bundled versions are still returned, with the reason in <paramref name="warning"/>.
+    /// </summary>
+    private static async Task<(List<(string Tag, string Url)> Versions, string? Warning)> GetNvidiaLinksAsync()
+    {
+        var list = new List<(string Tag, string Url)>(NvidiaBundledVersions);
+        string? warning = null;
+        var seen = new HashSet<string>(list.Select(v => v.Tag), StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var releases = await GetNvidiaApiAsync("releases?limit=50");
+            if (releases.ValueKind == System.Text.Json.JsonValueKind.Array)
+                foreach (var release in releases.EnumerateArray())
+                {
+                    var tag = JsonText(release, "tag_name");
+                    var url = DarnerAssetUrl(release);
+                    if (tag.Length == 0 || url.Length == 0 || !seen.Add(tag)) continue;
+                    list.Add((tag, url));
+                }
+        }
+        catch (Exception ex)
+        {
+            warning = ex.Message;
+        }
+        return (list, warning);
+    }
 
     private void NvidiaInstall_Click(object sender, RoutedEventArgs e) => NvidiaInstallMenu.IsOpen = true;
 
@@ -592,6 +628,43 @@ public partial class MainWindow : Window
             LocBox.Show("Could not delete darner.exe: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         UpdateNvidiaState();
+    }
+
+    /// <summary>Gear > Delete everything about darner: darner.exe, and the darner folder in %LOCALAPPDATA%.</summary>
+    private void NvidiaDeleteAll_Click(object sender, RoutedEventArgs e)
+    {
+        NvidiaGearMenu.IsOpen = false;
+        if (_nvidiaBusy || _nvidiaRunning)
+        {
+            LocBox.Show("Stop the game before deleting darner.", "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var localDarner = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "darner");
+        var exe = NvidiaExe;
+        if (exe == "" && !Directory.Exists(localDarner))
+        {
+            LocBox.Show("There is nothing to delete yet. Install the runner first.", "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (LocBox.Show("This deletes darner.exe and the whole folder " + localDarner + ", including its settings, cache, NVIDIA files and any Darner saves. Continue?",
+                "Darner", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+        try
+        {
+            if (exe != "" && File.Exists(exe)) File.Delete(exe);
+            if (exe != "" && File.Exists(exe + ".part")) File.Delete(exe + ".part");
+            RunnerService.DeleteDirectorySafe(localDarner);
+            _config.NvidiaTag = "";
+            _config.AutoSaveInstalled.Remove(AutoSaveDarner);   // its saves are gone, so Auto Save stops saying "Installed: Darner"
+            _configService.Save(_config);
+            RebuildAutoSaveList();
+        }
+        catch (Exception ex)
+        {
+            LocBox.Show("Could not delete everything about darner: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        UpdateNvidiaState();
+        LoadNvidiaSettings();
     }
 
     private async void NvidiaInstallLast_Click(object sender, RoutedEventArgs e)
@@ -692,6 +765,99 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Gear > Check manually added exe: uses a darner.exe the user put in place, as if it had been downloaded.
+    /// Its release is found by its SHA-256 among all releases (asset digest or a hash in the release notes); when no
+    /// release has that hash, the version is "unknown".</summary>
+    private async void NvidiaCheckManual_Click(object sender, RoutedEventArgs e)
+    {
+        NvidiaGearMenu.IsOpen = false;
+        if (_nvidiaBusy || _nvidiaRunning)
+        {
+            LocBox.Show("Wait until darner has finished.", "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Choose the darner.exe you added yourself",
+            Filter = "darner.exe|darner.exe",
+            InitialDirectory = Directory.Exists(_config.NvidiaFolder) ? _config.NvidiaFolder : ""
+        };
+        if (dlg.ShowDialog(this) != true) return;
+
+        var path = dlg.FileName;
+        if (!string.Equals(Path.GetFileName(path), "darner.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            LocBox.Show("The file must be darner.exe.", "Darner", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        _nvidiaBusy = true;
+        UpdateNvidiaState();
+        NvidiaStatusText.Text = "Checking darner.exe against all releases...";
+        string tag = "unknown";
+        string? problem = null;
+        try
+        {
+            using (var fs = File.OpenRead(path))
+            {
+                var hash = Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(fs)).ToLowerInvariant();
+                tag = await FindNvidiaReleaseByHashAsync(hash) ?? "unknown";
+            }
+        }
+        catch (Exception ex)
+        {
+            problem = ex.Message;
+        }
+        finally
+        {
+            _nvidiaBusy = false;
+        }
+        if (problem != null)
+        {
+            LocBox.Show("Could not check the release page: " + problem, "Darner", MessageBoxButton.OK, MessageBoxImage.Warning);
+            tag = "unknown";
+        }
+
+        _config.NvidiaFolder = Path.GetDirectoryName(path)!;
+        _config.NvidiaTag = tag;
+        _configService.Save(_config);
+        if (!File.Exists(Path.Combine(_config.NvidiaFolder, "game_scarlett_master.exe")))
+            LocBox.Show("darner.exe is set. Note: game_scarlett_master.exe was not found in that folder; darner must be in the game's folder.",
+                "Darner", MessageBoxButton.OK, MessageBoxImage.Warning);
+        UpdateNvidiaState();
+    }
+
+    /// <summary>
+    /// The release tag whose darner.exe has this SHA-256: from the asset's digest ("sha256:&lt;hex&gt;") or a hash in the
+    /// release notes. Reads every page of the releases. Null when no release has it.
+    /// </summary>
+    private static async Task<string?> FindNvidiaReleaseByHashAsync(string sha256)
+    {
+        for (var page = 1; page <= 50; page++)
+        {
+            var releases = await GetNvidiaApiAsync($"releases?limit=50&page={page}");
+            if (releases.ValueKind != System.Text.Json.JsonValueKind.Array) break;
+            var count = 0;
+            foreach (var release in releases.EnumerateArray())
+            {
+                count++;
+                var tag = JsonText(release, "tag_name");
+                if (tag.Length == 0) continue;
+                if (release.TryGetProperty("assets", out var assets) && assets.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    foreach (var asset in assets.EnumerateArray())
+                    {
+                        var digest = JsonText(asset, "digest");
+                        if (digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
+                            && string.Equals(digest[7..], sha256, StringComparison.OrdinalIgnoreCase))
+                            return tag;
+                    }
+                if (JsonText(release, "body").Contains(sha256, StringComparison.OrdinalIgnoreCase)) return tag;
+            }
+            if (count < 50) break;
+        }
+        return null;
+    }
+
     private async void NvidiaCheck_Click(object sender, RoutedEventArgs e)
     {
         _nvidiaBusy = true;
@@ -703,6 +869,7 @@ public partial class MainWindow : Window
             var latest = (await GetLatestNvidiaAsync()).Tag;
             if (latest.Length == 0) message = "Could not read the latest release.";
             else if (string.IsNullOrEmpty(_config.NvidiaTag)) message = $"Latest release: {latest}. The installed version is unknown: click Install to update.";
+            else if (string.Equals(_config.NvidiaTag, "unknown", StringComparison.OrdinalIgnoreCase)) message = $"The installed version is unknown. Latest release: {latest}. Click Install to get it.";
             else if (string.Equals(latest, _config.NvidiaTag, StringComparison.OrdinalIgnoreCase)) message = $"Up to date (release {latest}).";
             else message = $"An update is available ({_config.NvidiaTag} -> {latest}). Click Install to update.";
         }
@@ -725,10 +892,10 @@ public partial class MainWindow : Window
         UpdateNvidiaState();
         NvidiaLog($"> {exe}");
         // "Preload shaders" is for this start only.
-        var preload = NvPreloadCheck.IsChecked == true;
+        var preload = _preloadOnce;
+        _preloadOnce = false;
         if (preload)
         {
-            NvPreloadCheck.IsChecked = false;
             NvidiaLog("Preloading shaders first (VICTORY_PRELOAD=1): this can take a while.");
         }
         try
@@ -781,21 +948,47 @@ public partial class MainWindow : Window
 
     // ---- Darner: DLSS settings (the game's own settings file) -----------------------------------
 
-    /// <summary>The Series S scene sizes and the DLSS mode of each: one choice (1080 = DLAA, 720 = Quality, ...).</summary>
+    /// <summary>The Series S scene size each DLSS mode saves as (DLAA's 1080 is not supported on Series S; it is shown disabled).</summary>
     private static readonly (string Size, string Mode)[] NvSeriesSModes =
-        { ("1080", "dlaa"), ("720", "quality"), ("626", "balanced"), ("540", "performance"), ("360", "ultraperformance") };
+        { ("720", "quality"), ("626", "balanced"), ("540", "performance"), ("360", "ultraperformance") };
 
     private bool _nvLoading;
     private bool _nvDirty;
 
-    /// <summary>%LOCALAPPDATA%\darner\darner-settings.txt (or VICTORY_HOME), the file the game's F1 menu saves to.</summary>
+    /// <summary>
+    /// The file the game's F1 menu saves to, found the way darner.exe finds it: DARNER_MENU_FILE,
+    /// else DARNER_HOME (or the older VICTORY_HOME), else %LOCALAPPDATA%\darner.
+    /// </summary>
     private static string NvSettingsPath()
     {
-        var home = Environment.GetEnvironmentVariable("VICTORY_HOME");
-        var dir = !string.IsNullOrWhiteSpace(home)
-            ? home
-            : Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? "", "darner");
-        return Path.Combine(dir, "darner-settings.txt");
+        string? Env(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } v ? v : null;
+        if (Env("DARNER_MENU_FILE") is { } file) return file;
+        var home = Env("DARNER_HOME") ?? Env("VICTORY_HOME")
+            ?? Path.Combine(Env("LOCALAPPDATA") ?? "", "darner");
+        return Path.Combine(home, "darner-settings.txt");
+    }
+
+    private string _nvFileStamp = "";
+    private DispatcherTimer? _nvWatchTimer;
+
+    /// <summary>Changes when the settings file is created or saved by the game (or by anything else).</summary>
+    private static string NvSettingsStamp()
+    {
+        var path = NvSettingsPath();
+        return File.Exists(path) ? path + "|" + File.GetLastWriteTimeUtc(path).Ticks : "";
+    }
+
+    /// <summary>While the Nvidia page is open, reloads the settings whenever the file appears or changes.</summary>
+    private void NvWatchSettingsFile()
+    {
+        if (_nvWatchTimer != null) return;
+        _nvWatchTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _nvWatchTimer.Tick += (_, _) =>
+        {
+            if (NvidiaNavButton.IsChecked != true || _nvLoading || _nvDirty) return;
+            if (NvSettingsStamp() != _nvFileStamp) LoadNvidiaSettings();
+        };
+        _nvWatchTimer.Start();
     }
 
     /// <summary>KEY=value lines of the file (the last one of a key wins); a missing file is empty.</summary>
@@ -839,6 +1032,8 @@ public partial class MainWindow : Window
     private void LoadNvidiaSettings()
     {
         if (NvDlssBox == null) return;
+        NvWatchSettingsFile();
+        _nvFileStamp = NvSettingsStamp();
         // The file is created by the game's first run: without it the settings stay locked.
         var exists = File.Exists(NvSettingsPath());
         NvSettingsBody.IsEnabled = exists;
@@ -853,13 +1048,17 @@ public partial class MainWindow : Window
         {
             var dlss = Get("DARNER_MENU_DLSS", "quality");
             NvSelectTag(NvDlssBox, dlss, "quality");
+            NvSelectTag(NvXInputBox, dlss, "quality");
+            NvSelectTag(NvXInputBox, dlss, "quality");
             var fg = Get("DARNER_MENU_FRAMEGEN", "0");
             NvSelectTag(NvFramegenBox, fg == "1" ? "2" : fg, "0");   // "1" is from an older file: 2x
             NvSelectTag(NvFgTypeBox, Get("DARNER_MENU_FG_TYPE", "auto"), "auto");
             NvSelectTag(NvFpsBox, Get("DARNER_MENU_FPS", "1000"), "1000");
+            NvSelectTag(NvReflexBox, Get("DARNER_REFLEX", ""), "");
             NvSelectTag(NvConsoleBox, Get("DARNER_MENU_CONSOLE", "series-x"), "series-x");
             NvSelectTag(NvXResBox, Get("DARNER_MENU_RES", "1440"), "1440");
-            NvSelectTag(NvSResBox, Get("DARNER_MENU_S_RES", NvSizeForMode(dlss)), "720");
+            NvSelectTag(NvSResBox, dlss, "quality");   // Series S input is the DLSS mode too
+            NvSelectTag(NvSOutBox, Get("DARNER_MENU_S_OUT", ""), "");
             NvSelectTag(NvModelBox, Get("DARNER_DLSS_PRESET", ""), "");
             NvSelectTag(NvTexQualityBox, Get("DARNER_TEXTURE_QUALITY", "full"), "full");
             NvMfgCheck.IsChecked = Get("DARNER_MFG_UNLOCKER", "") == "1";
@@ -870,6 +1069,7 @@ public partial class MainWindow : Window
             NvMnkCheck.IsChecked = Get("DARNER_MNK", "") == "1";
             LoadNvOther(d);
             NvUpdatePictureRows();
+            UpdateUpscaleInfo();
         }
         finally { _nvLoading = false; }
         NvSettingsStatus.Text = "Loaded from " + NvSettingsPath();
@@ -1017,43 +1217,63 @@ public partial class MainWindow : Window
     {
         var s = NvSelectedTag(NvConsoleBox) == "series-s";
         NvSResRow.Visibility = s ? Visibility.Visible : Visibility.Collapsed;
+        NvSOutRow.Visibility = s ? Visibility.Visible : Visibility.Collapsed;
+        NvXInputRow.Visibility = s ? Visibility.Collapsed : Visibility.Visible;
         NvXResRow.Visibility = s ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void NvSetting_Changed(object sender, RoutedEventArgs e)
     {
+        UpdateUpscaleInfo();
         if (!_nvLoading && IsLoaded) _nvDirty = true;
     }
 
     /// <summary>On Series S the picture size and the DLSS mode are one setting: DLSS sets the size, the size sets DLSS.</summary>
     private void NvDlss_Changed(object sender, RoutedEventArgs e)
     {
+        UpdateUpscaleInfo();
         if (_nvLoading || !IsLoaded) return;   // (also skips the events of InitializeComponent)
         _nvDirty = true;
-        if (NvSelectedTag(NvConsoleBox) != "series-s") return;
+        var dlss = NvSelectedTag(NvDlssBox);
         _nvLoading = true;
-        try { NvSelectTag(NvSResBox, NvSizeForMode(NvSelectedTag(NvDlssBox)), "720"); }
+        try
+        {
+            NvSelectTag(NvXInputBox, dlss, "quality");   // Series X input follows the DLSS mode
+            if (NvSelectedTag(NvConsoleBox) == "series-s")
+                NvSelectTag(NvSResBox, dlss, "quality");
+        }
         finally { _nvLoading = false; }
+        UpdateUpscaleInfo();
     }
 
+    /// <summary>Series X input: picking it sets the DLSS mode, as the Series S picture does.</summary>
+    private void NvXInput_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_nvLoading || !IsLoaded) return;
+        _nvDirty = true;
+        if (NvSelectedTag(NvConsoleBox) == "series-s") return;
+        _nvLoading = true;
+        try { NvSelectTag(NvDlssBox, NvSelectedTag(NvXInputBox), "quality"); }
+        finally { _nvLoading = false; }
+        UpdateUpscaleInfo();
+    }
+
+    /// <summary>Series S input: picking it sets the DLSS mode, as the Series X input does.</summary>
     private void NvSRes_Changed(object sender, RoutedEventArgs e)
     {
+        UpdateUpscaleInfo();
         if (_nvLoading || !IsLoaded) return;   // (also skips the events of InitializeComponent)
         _nvDirty = true;
         if (NvSelectedTag(NvConsoleBox) != "series-s") return;
-        var size = NvSelectedTag(NvSResBox);
-        var dlssOff = NvSelectedTag(NvDlssBox) == "off";
-        // DLSS off is the game's own 720; 720 picked then leaves it off.
-        if (dlssOff && size == "720") return;
-        var mode = NvSeriesSModes.FirstOrDefault(m => m.Size == size).Mode;
-        if (mode == null) return;
         _nvLoading = true;
-        try { NvSelectTag(NvDlssBox, mode, "quality"); }
+        try { NvSelectTag(NvDlssBox, NvSelectedTag(NvSResBox), "quality"); }
         finally { _nvLoading = false; }
+        UpdateUpscaleInfo();
     }
 
     private void NvConsole_Changed(object sender, RoutedEventArgs e)
     {
+        UpdateUpscaleInfo();
         if (_nvLoading || !IsLoaded) return;   // (also skips the events of InitializeComponent)
         _nvDirty = true;
         NvUpdatePictureRows();
@@ -1074,6 +1294,7 @@ public partial class MainWindow : Window
                 ("DARNER_MENU_FG_TYPE", NvSelectedTag(NvFgTypeBox), "auto"),
                 ("DARNER_MFG_UNLOCKER", NvMfgCheck.IsChecked == true ? "1" : "", ""),
                 ("DARNER_MENU_FPS", NvSelectedTag(NvFpsBox), "1000"),
+                ("DARNER_REFLEX", NvSelectedTag(NvReflexBox), ""),
                 ("DARNER_FPS_LINE", NvFpsLineCheck.IsChecked == true ? "1" : "0", "1"),
                 ("DARNER_PANEL", NvPanelCheck.IsChecked == true ? "1" : "0", "0"),
                 ("DARNER_FULLSCREEN", NvFullscreenCheck.IsChecked == true ? "1" : "", ""),
@@ -1084,7 +1305,10 @@ public partial class MainWindow : Window
                 ("DARNER_TEXTURE_QUALITY", NvSelectedTag(NvTexQualityBox), "full")
             };
             if (series == "series-s")
-                wanted.Add(("DARNER_MENU_S_RES", NvSelectedTag(NvSResBox), NvSizeForMode(dlss)));
+            {
+                wanted.Add(("DARNER_MENU_S_RES", NvSizeForMode(dlss), NvSizeForMode(dlss)));
+                wanted.Add(("DARNER_MENU_S_OUT", NvSelectedTag(NvSOutBox), ""));
+            }
             else
                 wanted.Add(("DARNER_MENU_RES", NvSelectedTag(NvXResBox), "1440"));
 
@@ -1184,12 +1408,12 @@ public partial class MainWindow : Window
 
     private async void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        if (LaunchView == null || PortStatusView == null || RunnersView == null || SettingsView == null || NvidiaView == null || FoxHoundView == null || HomeView == null || SaveView == null || ModsView == null) return;
+        if (LaunchView == null || PortStatusView == null || RunnersView == null || SettingsView == null || NvidiaView == null || FoxHoundView == null || ReVIctoryView == null || HomeView == null || SaveView == null || ModsView == null) return;
         FlushLaunchOptionsSave();   // an edit made just before leaving Settings is saved
         HomeView.Visibility = HomeNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (HomeNavButton.IsChecked == true) { LoadReleaseNotes(); UpdateOneClickState(); }
         SaveView.Visibility = SaveNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        if (SaveNavButton.IsChecked == true) { RefreshSavePage(); RefreshVictorySavePage(); }
+        if (SaveNavButton.IsChecked == true) { RefreshSavePage(); RefreshVictorySavePage(); _ = RefreshAutoSaveListAsync(); }
         ModsView.Visibility = ModsNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (ModsNavButton.IsChecked == true) { RefreshModsPage(); RefreshVictoryModsPage(); }
         LaunchView.Visibility = LaunchNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -1197,6 +1421,8 @@ public partial class MainWindow : Window
         if (NvidiaNavButton.IsChecked == true) { UpdateNvidiaState(); LoadNvidiaSettings(); }
         FoxHoundView.Visibility = FoxHoundNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (FoxHoundNavButton.IsChecked == true) { UpdateFoxHoundState(); LoadFoxSettings(); }
+        ReVIctoryView.Visibility = ReVIctoryNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (ReVIctoryNavButton.IsChecked == true) UpdateReVIctoryState();
         PortStatusView.Visibility = PortStatusNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         RunnersView.Visibility = RunnersNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         SettingsView.Visibility = SettingsNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -1546,6 +1772,29 @@ public partial class MainWindow : Window
         PipelineCacheSizeText.Text = Directory.Exists(cacheDir) ? RunnerService.FormatBytes(cacheBytes) : "0 B";
         DeletePipelineCacheButton.IsEnabled = Directory.Exists(cacheDir);
         RunnerStorageList.ItemsSource = items;
+
+        var darnerCache = DarnerCacheDir;
+        var darnerBytes = await Task.Run(() => RunnerService.GetDirectorySize(darnerCache));
+        DarnerCachePathText.Text = darnerCache;
+        DarnerCacheSizeText.Text = Directory.Exists(darnerCache) ? RunnerService.FormatBytes(darnerBytes) : "0 B";
+        DeleteDarnerCacheButton.IsEnabled = Directory.Exists(darnerCache);
+    }
+
+    /// <summary>%LOCALAPPDATA%\darner\cache: the shared cache folder inside the Darner folder.</summary>
+    private static string DarnerCacheDir =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "darner", "cache");
+
+    private async void DeleteDarnerCache_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await Task.Run(() => RunnerService.DeleteDirectorySafe(DarnerCacheDir));
+            await RefreshStorageAsync();
+        }
+        catch (Exception ex)
+        {
+            LocBox.Show("Failed to delete Darner cache: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private async void DeletePipelineCache_Click(object sender, RoutedEventArgs e)
