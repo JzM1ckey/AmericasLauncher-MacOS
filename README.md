@@ -31,7 +31,7 @@ interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple 
 | 2 | Quick Play, the Save page, settings for 16 GB Macs | ✅ Done |
 | 2 | BareMetalVI, a native runner (no Wine), with settings for 16 GB Macs | ✅ Preview |
 | 3 | A `.app` you can download ([Releases](https://github.com/JzM1ckey/AmericasLauncher-MacOS/releases)) that updates itself | ✅ Preview |
-| 4 | More Mac runners (ScarlettMac, XCL Mac), notarized app | 🚧 Planned |
+| 4 | More Mac runners, notarized app | 🚧 Planned |
 
 What works on the Mac:
 
@@ -90,8 +90,6 @@ and draw straight to Metal. All of them are **experimental and not playable yet*
 |---|---|---|---|
 | BareMetalVI | VIctory, without Wine (native Metal) | ✅ Install, update, launch (experimental) | [BareMetalVI/BareMetalVI](https://github.com/BareMetalVI/BareMetalVI) |
 | MacBox GDK | Its own clean-room layer: CrossOver Wine with a native Metal backend | ✅ Install, update, launch; Quick Play's main runner (experimental, new in 2.0.10). The launcher adds its own 16 GB memory patch after each download | [0xjohnnydev/macbox-gdk](https://github.com/0xjohnnydev/macbox-gdk) |
-| ScarlettMac | XCL | Planned (needs a hand-made CrossOver bottle) | [paveledits/ScarlettMac](https://github.com/paveledits/ScarlettMac) |
-| XCL Mac | XCL | Planned | [utkarshxdev/xcl-mac](https://github.com/utkarshxdev/xcl-mac) |
 
 Removed because their repositories were taken down or blocked (December 2026): VIctory-macOS
 (pragyaangaur/VIctory-macOS), VIctory Halfwave and Native VIctory for macOS. A Quick Play setup that used one asks
