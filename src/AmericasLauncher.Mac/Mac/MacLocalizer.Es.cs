@@ -46,7 +46,7 @@ Could not check (offline or git missing). ||| No se pudo comprobar (sin conexió
 Could not check: {0} ||| No se pudo comprobar: {0}
 Runner: {0}. Check Update, Build, then Play. ||| Runner: {0}. Buscar actualización, Compilar y luego Jugar.
 Set up once: pick a runner (MacBox GDK is recommended) and its settings. After that it is just Check Update, Build and Play. ||| Configúralo una vez: elige un runner (se recomienda MacBox GDK) y sus ajustes. Después solo es Buscar actualización, Compilar y Jugar.
-VIctory Halfwave is temporarily removed: its GitHub repository was taken down. Set up Quick Play with another runner. ||| VIctory Halfwave se ha retirado temporalmente: su repositorio de GitHub fue eliminado. Configura Juego rápido con otro runner.
+This runner was removed: its GitHub repository was taken down. Set up Quick Play with another runner. ||| Este runner se ha retirado: su repositorio de GitHub fue eliminado. Configura Juego rápido con otro runner.
 Update ||| Actualizar
 Save and finish setup ||| Guardar y terminar la configuración
 Save and close ||| Guardar y cerrar
@@ -91,7 +91,7 @@ Black: Runner is not built yet. ||| Negro: el runner aún no está compilado.
 Black: Runner is not installed yet. ||| Negro: el runner aún no está instalado.
 {0} — Apple Silicon ||| {0} — Apple Silicon
 # ---- save page
-Only VIctory based runners support this page (VIctory-macOS and Custom Runners built from VIctory). ||| Solo los runners basados en VIctory admiten esta página (VIctory-macOS y los runners personalizados hechos a partir de VIctory).
+Only VIctory based runners support this page (Custom Runners built from VIctory). ||| Solo los runners basados en VIctory admiten esta página (los runners personalizados hechos a partir de VIctory).
 Save folder ||| Carpeta de partidas
 Found automatically in the runner's Wine prefix: drive_c/users/<user>/AppData/Local/victory/data/<TITLE_ID>/saves. Each runner keeps its own saves. The folder cannot be changed here. ||| Se encuentra automáticamente en el prefijo de Wine del runner: drive_c/users/<user>/AppData/Local/victory/data/<TITLE_ID>/saves. Cada runner guarda sus propias partidas. La carpeta no se puede cambiar aquí.
 Open save folder ||| Abrir carpeta de partidas

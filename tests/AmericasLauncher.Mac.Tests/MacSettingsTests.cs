@@ -14,7 +14,7 @@ public class MacSettingsTests
         if (File.Exists(MacPaths.SettingsFile)) File.Delete(MacPaths.SettingsFile);
         var w = new MainWindow();
         w.Show();
-        w.FindControl<ListBox>("RunnerBox")!.SelectedItem = w.VisibleRunners.First(p => p.Id == "victory-macos");
+        w.FindControl<ListBox>("RunnerBox")!.SelectedItem = w.VisibleRunners.First(p => p.Id == "custom");
         return w;
     }
 
@@ -30,10 +30,10 @@ public class MacSettingsTests
         Assert.Equal("Upscaler: FSR", button.Content);
         Click(button);
         Assert.Equal("Upscaler: Off", button.Content);
-        Assert.Equal("off", MacSettings.Load().Upscaler["victory-macos"]);
+        Assert.Equal("off", MacSettings.Load().Upscaler["custom"]);
         Click(button);
         Assert.Equal("Upscaler: Game", button.Content);
-        Assert.Equal("game", MacSettings.Load().Upscaler["victory-macos"]);
+        Assert.Equal("game", MacSettings.Load().Upscaler["custom"]);
         w.Close();
     }
 
@@ -93,12 +93,12 @@ public class MacSettingsCoolStartTests
         TestAppBuilder.ResetConfig();
         var w = new MainWindow();
         w.Show();
-        w.FindControl<ListBox>("RunnerBox")!.SelectedItem = w.VisibleRunners.First(p => p.Id == "victory-macos");
+        w.FindControl<ListBox>("RunnerBox")!.SelectedItem = w.VisibleRunners.First(p => p.Id == "custom");
         w.FindControl<Button>("UpscalerButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));   // -> FSR, saved
         w.CoolStartReset();
         w.FindControl<Button>("ConsoleButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));   // saves config again
         Assert.Equal("Upscaler: Game", w.FindControl<Button>("UpscalerButton")!.Content);
-        Assert.False(MacSettings.Load().Upscaler.ContainsKey("victory-macos"));
+        Assert.False(MacSettings.Load().Upscaler.ContainsKey("custom"));
         w.Close();
     }
 }

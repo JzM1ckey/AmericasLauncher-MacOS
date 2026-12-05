@@ -46,7 +46,7 @@ Could not check (offline or git missing). ||| Vérification impossible (hors lig
 Could not check: {0} ||| Vérification impossible : {0}
 Runner: {0}. Check Update, Build, then Play. ||| Runner : {0}. Vérifier la mise à jour, Compiler, puis Jouer.
 Set up once: pick a runner (MacBox GDK is recommended) and its settings. After that it is just Check Update, Build and Play. ||| Configurez une seule fois : choisissez un runner (MacBox GDK est recommandé) et ses paramètres. Ensuite, il suffit de Vérifier la mise à jour, Compiler et Jouer.
-VIctory Halfwave is temporarily removed: its GitHub repository was taken down. Set up Quick Play with another runner. ||| VIctory Halfwave est temporairement retiré : son dépôt GitHub a été supprimé. Configurez Jeu rapide avec un autre runner.
+This runner was removed: its GitHub repository was taken down. Set up Quick Play with another runner. ||| Ce runner a été retiré : son dépôt GitHub a été supprimé. Configurez Jeu rapide avec un autre runner.
 Update ||| Mettre à jour
 Save and finish setup ||| Enregistrer et terminer la configuration
 Save and close ||| Enregistrer et fermer
@@ -91,7 +91,7 @@ Black: Runner is not built yet. ||| Noir : le runner n'est pas encore compilé.
 Black: Runner is not installed yet. ||| Noir : le runner n'est pas encore installé.
 {0} — Apple Silicon ||| {0} — Apple Silicon
 # ---- save page
-Only VIctory based runners support this page (VIctory-macOS and Custom Runners built from VIctory). ||| Seuls les runners basés sur VIctory prennent en charge cette page (VIctory-macOS et les runners personnalisés construits à partir de VIctory).
+Only VIctory based runners support this page (Custom Runners built from VIctory). ||| Seuls les runners basés sur VIctory prennent en charge cette page (les runners personnalisés construits à partir de VIctory).
 Save folder ||| Dossier des sauvegardes
 Found automatically in the runner's Wine prefix: drive_c/users/<user>/AppData/Local/victory/data/<TITLE_ID>/saves. Each runner keeps its own saves. The folder cannot be changed here. ||| Trouvé automatiquement dans le préfixe Wine du runner : drive_c/users/<user>/AppData/Local/victory/data/<TITLE_ID>/saves. Chaque runner garde ses propres sauvegardes. Le dossier ne peut pas être changé ici.
 Open save folder ||| Ouvrir le dossier des sauvegardes

@@ -8,12 +8,12 @@ namespace AmericasLauncher.Tests;
 public class MacRunnerCatalogTests
 {
     [AvaloniaFact]
-    public void Catalog_Lists_VictoryMacOS_BareMetalVI_MacBox_And_Three_Custom_Slots()
+    public void Catalog_Lists_BareMetalVI_MacBox_And_Three_Custom_Slots()
     {
         var catalog = MacRunnerCatalog.Load();
-        Assert.Equal(["custom", "custom2", "custom3", "victory-macos", "baremetalvi", "macbox"], catalog.Profiles.Select(p => p.Id));
-        var victory = catalog.Profiles.Single(p => p.Id == "victory-macos");
-        Assert.Equal("https://github.com/pragyaangaur/VIctory-macOS", victory.GitUrl);
+        Assert.Equal(["custom", "custom2", "custom3", "baremetalvi", "macbox"], catalog.Profiles.Select(p => p.Id));
+        var victory = catalog.Profiles.Single(p => p.Id == "custom");   // a Custom Runner is set up as a VIctory build
+        Assert.Equal("", victory.GitUrl);
         Assert.Equal(["./setup.sh"], victory.BuildCommands);
         Assert.Equal("tools/macos/victory.sh", victory.Exe);
         Assert.True(victory.SupportsConsole);
@@ -43,23 +43,9 @@ public class MacRunnerCatalogTests
     }
 
     [AvaloniaFact]
-    public void Halfwave_Is_Out_Of_The_Catalog_While_Its_Repository_Is_Down()
+    public void Removed_Runners_Are_Out_Of_The_Catalog()
     {
-        Assert.DoesNotContain(MacRunnerCatalog.Load().Profiles, p => p.Id == MainWindow.RemovedRunnerId);
-    }
-
-    [AvaloniaFact]
-    public void Victory_Apple_Preset_Sets_16gb()
-    {
-        var victory = MacRunnerCatalog.Load().Profiles.Single(p => p.Id == "victory-macos");
-        var preset = victory.PresetFor("apple")!;
-        Assert.Contains(preset.Env, e => e.Name == "VICTORY_SET" && e.Value == "16gb");
-        Assert.Contains(preset.Env, e => e.Name == "VICTORY_GPU_BUDGET_MB" && e.Value == "8192");
-        Assert.Contains(preset.Env, e => e.Name == "VICTORY_HALVES_FIRST_MEET" && e.Value == "1");
-        foreach (var name in new[] { "WINEMSYNC", "VICTORY_ASYNC_SUBMIT", "VICTORY_AMBIENT", "VICTORY_QUICK_SYNC", "VICTORY_DISJOINT_SPANS", "VICTORY_CENSUS_FAST" })
-            Assert.Contains(preset.Env, e => e.Name == name && e.Value == "1");
-        Assert.Contains(preset.Env, e => e.Name == "VICTORY_STEP_OVER" && e.Value == "pool");
-        Assert.Equal("s", MacRunnerCatalog.Load().Extras(victory).Console);
+        Assert.DoesNotContain(MacRunnerCatalog.Load().Profiles, p => MainWindow.RemovedRunnerIds.Contains(p.Id));
     }
 
     [AvaloniaFact]
@@ -70,7 +56,7 @@ public class MacRunnerCatalogTests
         try
         {
             var catalog = MacRunnerCatalog.Load();
-            var victory = catalog.Profiles.Single(p => p.Id == "victory-macos");
+            var victory = catalog.Profiles.Single(p => p.Id == "custom");
             var src = RunnerService.SourceDir(victory);
             Directory.CreateDirectory(Path.Combine(src, "tools", "macos"));
             File.WriteAllText(Path.Combine(src, "tools", "macos", "victory.sh"), "#!/bin/zsh");

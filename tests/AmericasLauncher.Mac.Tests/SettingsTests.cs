@@ -65,12 +65,12 @@ public class SettingsTests
     {
         var w = Open();
         var box = w.FindControl<ListBox>("RunnerBox")!;
-        var victory = w.VisibleRunners.First(p => p.Id == "victory-macos");
+        var victory = w.VisibleRunners.First(p => p.Id == "baremetalvi");
         box.SelectedItem = victory;
         w.ShowPage("SettingsView");
         Assert.Equal($"{victory.Name} — Apple Silicon", w.FindControl<TextBlock>("RecommendedTitleText")!.Text);
         Assert.StartsWith(MacMemory.PresetFor(victory)!.Summary, w.FindControl<TextBox>("RecommendedBodyText")!.Text);
-        Assert.Contains("VICTORY_SET = 16gb", w.FindControl<TextBox>("RecommendedBodyText")!.Text);
+        Assert.Contains("BAREMETAL_", w.FindControl<TextBox>("RecommendedBodyText")!.Text);
 
         box.SelectedItem = w.VisibleRunners.First(p => p.Id == "custom");   // no preset
         Assert.Equal("This runner has no recommended settings.", w.FindControl<TextBox>("RecommendedBodyText")!.Text);

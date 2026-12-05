@@ -17,30 +17,6 @@ public class MacMemoryTests
     [InlineData(64, "apple")]
     public void Preset_Key_Follows_The_Macs_Memory(int gb, string key) => Assert.Equal(key, MacMemory.PresetKey(gb * GB));
 
-    [AvaloniaFact]
-    public void Victory_Gets_Tighter_Limits_On_A_16_GB_Mac()
-    {
-        var victory = MacRunnerCatalog.Load().Profiles.Single(p => p.Id == "victory-macos");
-        var small = MacMemory.PresetFor(victory, 16 * GB)!;
-        var big = MacMemory.PresetFor(victory, 32 * GB)!;
-        string Value(RecommendedPreset p, string name) => p.Env.Single(e => e.Name == name).Value;
-
-        Assert.Equal("4096", Value(small, "VICTORY_GPU_BUDGET_MB"));
-        Assert.Equal("0.20", Value(small, "VICTORY_RAM_LOW"));
-        Assert.Equal("0.30", Value(small, "VICTORY_RAM_FREE"));
-        Assert.Equal("8192", Value(big, "VICTORY_GPU_BUDGET_MB"));
-        Assert.DoesNotContain(big.Env, e => e.Name == "VICTORY_RAM_LOW");
-        foreach (var p in new[] { small, big })
-        {
-            Assert.Equal("16gb", Value(p, "VICTORY_SET"));
-            Assert.Equal("1", Value(p, "VICTORY_HALVES_FIRST_MEET"));
-            Assert.Equal("activate,shadow", Value(p, "VICTORY_RAY_SKIP"));
-            // Its slot index costs hundreds of ms a frame where one resource fills thousands of slots: on a 16 GB
-            // M1 Pro a frame at ~2,600 draws took 2,620 ms with it and 1,748 ms without (VIctory-macOS 8e1c08e).
-            Assert.DoesNotContain(p.Env, e => e.Name == "VICTORY_EVICT_INDEX");
-        }
-    }
-
     [Fact]
     public void A_Runner_Without_16_GB_Settings_Uses_Its_Apple_Ones()
     {
@@ -76,7 +52,7 @@ public class MacMemoryTests
     [InlineData("baremetalvi", 16, true)]
     [InlineData("baremetalvi", 18, true)]
     [InlineData("baremetalvi", 32, false)]
-    [InlineData("victory-macos", 16, false)]
+    [InlineData("macbox", 16, false)]
     public void Before_Launch_Warns_About_Runners_That_Run_Out_Of_Memory_On_A_16_GB_Mac(string id, int gb, bool warns)
     {
         var text = MainWindow.BeforeLaunchText(new RunnerProfile { Id = id }, gb * GB);

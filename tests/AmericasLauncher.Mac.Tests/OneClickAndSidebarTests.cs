@@ -44,24 +44,26 @@ public class OneClickAndSidebarTests
         w.Close();
     }
 
-    [AvaloniaFact]
-    public void A_Quick_Play_Setup_For_Halfwave_Says_It_Is_Temporarily_Removed()
+    [AvaloniaTheory]
+    [InlineData("victory-halfwave")]
+    [InlineData("victory-macos")]
+    public void A_Quick_Play_Setup_For_A_Removed_Runner_Says_So(string id)
     {
-        var w = Open("""{ "OneClickRunnerId": "victory-halfwave" }""");
+        var w = Open($$"""{ "OneClickRunnerId": "{{id}}" }""");
         Assert.True(w.FindControl<Button>("OneClickSetupButton")!.IsVisible);
-        Assert.Contains("temporarily removed", w.FindControl<TextBlock>("OneClickInfoText")!.Text);
+        Assert.Contains("runner was removed", w.FindControl<TextBlock>("OneClickInfoText")!.Text);
         w.Close();
     }
 
     [AvaloniaFact]
     public void A_Saved_Setup_Shows_Check_Build_And_Play_For_Its_Runner()
     {
-        var w = Open("""{ "OneClickRunnerId": "victory-macos" }""");
+        var w = Open("""{ "OneClickRunnerId": "macbox" }""");
         Assert.False(w.FindControl<Button>("OneClickSetupButton")!.IsVisible);
         foreach (var b in new[] { "OneClickCheckButton", "OneClickBuildButton", "OneClickPlayButton" })
             Assert.True(w.FindControl<Button>(b)!.IsVisible, b);
         Assert.Equal("Check Update", w.FindControl<Button>("OneClickCheckButton")!.Content);
-        Assert.Contains(Profile(w, "victory-macos").Name, w.FindControl<TextBlock>("OneClickInfoText")!.Text);
+        Assert.Contains(Profile(w, "macbox").Name, w.FindControl<TextBlock>("OneClickInfoText")!.Text);
         w.Close();
     }
 
@@ -90,7 +92,7 @@ public class OneClickAndSidebarTests
         Assert.Equal(new string('x', 40), p.Name);
         Assert.Equal(new string('x', 40), new ConfigService().Load().CustomRunnerNames["custom"]);
         Assert.False(w.RenameRunner(p, "   "), "a blank name changes nothing");
-        Assert.False(w.RenameRunner(Profile(w, "victory-macos"), "Other"), "only Custom Runners are renamed");
+        Assert.False(w.RenameRunner(Profile(w, "macbox"), "Other"), "only Custom Runners are renamed");
         w.Close();
     }
 

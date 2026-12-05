@@ -8,11 +8,11 @@ A Mac version of [Americas Launcher](https://github.com/isaac-btw/AmericasLaunch
 that sets up, updates and starts Xbox Series X|S (GDK) compatibility layers ("runners"). This fork rebuilds its
 interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple Silicon Macs (M1 and newer).
 
-> **Work in progress.** The launcher installs and starts VIctory-macOS and the native BareMetalVI,
+> **Work in progress.** The launcher installs and starts MacBox GDK and the native BareMetalVI,
 > which reach the world, but no runner is playable (10 fps or more) on a Mac yet; see [Mac runners](#mac-runners).
 
 > **Runners can disappear at any moment.** Many runner repositories have already been taken down from GitHub
-> (DMCA requests), VIctory-macOS among them on 3 December 2026. A runner listed here may stop downloading or
+> (DMCA requests), VIctory-macOS among them on 3 December 2026 (since 2.0.12 it is out of the list). A runner listed here may stop downloading or
 > updating without warning; keep a copy of the one that works for you. The launcher shows the same notice.
 
 > This project is intended **only for games you legally own**, unpacked on your own computer. Americas Launcher does
@@ -25,7 +25,7 @@ interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple 
 | Stage | What | State |
 |---|---|---|
 | 1 | The full interface on macOS: Home, Launch, Port Status, Runners, Settings | ✅ Done |
-| 2 | Installing, updating, starting and stopping Mac runners (VIctory-macOS) through their own scripts | ✅ Done |
+| 2 | Installing, updating, starting and stopping Mac runners (MacBox GDK, BareMetalVI) through their own scripts | ✅ Done |
 | 2 | Port Status for Mac runners, from [MetalWatch-VI](https://metalwatch-vi.github.io/) | ✅ Done |
 | 2 | The interface in English, Ukrainian, Russian, French or Spanish | ✅ Done |
 | 2 | Quick Play, the Save page, settings for 16 GB Macs | ✅ Done |
@@ -44,9 +44,8 @@ What works on the Mac:
   launcher's log. The first setup builds Wine and takes about an hour; it can be cancelled and resumed.
 - **Launch / Stop Game:** starts the runner with your game folder and executable, Xbox Series S (the default,
   which uses less memory) or X, the runner's recommended settings for Apple Silicon and your own Launch Options.
-  The recommended settings follow your Mac's memory: for VIctory-macOS a 16 or 18 GB Mac gets tighter texture
-  limits (on a 16 GB M1 Pro about 17 minutes in the world at 0.4-0.6 fps with swap steady at about 4 GB), and
-  24 GB or more an 8 GB cap, both with the runner's speed switches. While the game runs, the Mac is kept awake, and the status shows its frame
+  The recommended settings follow your Mac's memory: for BareMetalVI a 16 or 18 GB Mac gets a tighter texture
+  budget than one with 24 GB or more. While the game runs, the Mac is kept awake, and the status shows its frame
   rate, the shaders still compiling and the Mac's free memory and swap, turning amber and then red before the
   game would slow to a crawl. Stop also shuts down the runner's Wine.
 - **Benchmark** (VIctory runners): the runner's own benchmark mode in one click. The game passes its menus by
@@ -89,16 +88,14 @@ and draw straight to Metal. All of them are **experimental and not playable yet*
 
 | Runner | Based on | In the launcher | Repository |
 |---|---|---|---|
-| VIctory-macOS | VIctory | ⚠ Repository blocked by GitHub (DMCA, 3 December 2026): new installs and updates fail; a copy already installed still launches | pragyaangaur/VIctory-macOS |
 | BareMetalVI | VIctory, without Wine (native Metal) | ✅ Install, update, launch (experimental) | [BareMetalVI/BareMetalVI](https://github.com/BareMetalVI/BareMetalVI) |
 | MacBox GDK | Its own clean-room layer: CrossOver Wine with a native Metal backend | ✅ Install, update, launch; Quick Play's main runner (experimental, new in 2.0.10). The launcher adds its own 16 GB memory patch after each download | [0xjohnnydev/macbox-gdk](https://github.com/0xjohnnydev/macbox-gdk) |
-| Native VIctory for macOS | VIctory, without Wine | ⏸ Its repository is no longer available (December 2026) | LakshanSivakumar/Native-Victory-macOS |
 | ScarlettMac | XCL | Planned (needs a hand-made CrossOver bottle) | [paveledits/ScarlettMac](https://github.com/paveledits/ScarlettMac) |
 | XCL Mac | XCL | Planned | [utkarshxdev/xcl-mac](https://github.com/utkarshxdev/xcl-mac) |
-| VIctory Halfwave | VIctory-macOS | ⏸ Temporarily removed: its repository was taken down (DMCA, December 2026). | halfwave50/VIctory-macOS-halfwave50 |
 
-On a 16 GB M1 Pro (Series S, the game's own upscaler, 15 minutes in the world) VIctory-macOS ran at a median of
-0.50 fps and slowed as swap grew to about 5.5 GB; memory is what holds 16 GB Macs back. The first start after a runner update can show a black screen for about 10 minutes while
+Removed because their repositories were taken down or blocked (December 2026): VIctory-macOS
+(pragyaangaur/VIctory-macOS), VIctory Halfwave and Native VIctory for macOS. A Quick Play setup that used one asks
+for another runner. On a 16 GB Mac memory is what holds every runner back. The first start after a runner update can show a black screen for about 10 minutes while
 its shaders compile; later starts are quick.
 
 BareMetalVI on the same Mac (Series S, 720p, 4-minute runs): once its shaders are cached it reaches the menus in
@@ -106,10 +103,10 @@ about 10 seconds and runs them at 30 fps, and with its 16 GB settings (a 2 GB te
 picture, at under 1 fps, until the GPU runs out of memory after about 4 minutes (the project's issue #8). The first
 start compiles its shaders for about 2.5 minutes. It needs Apple's **Metal Shader Converter**: the launcher uses
 Apple's install ([developer.apple.com/metal/shader-converter](https://developer.apple.com/metal/shader-converter/)),
-else the copy in VIctory-macOS's Wine (or an installed VIctory Halfwave's), so with it installed nothing more is needed.
+else a copy in an installed VIctory-based runner's Wine, so with it installed nothing more is needed.
 It also needs [rustup](https://rustup.rs).
 
-Before installing VIctory-macOS, download Apple's **Game Porting Toolkit** yourself: sign in at
+Before installing MacBox GDK (or a VIctory-based Custom Runner), download Apple's **Game Porting Toolkit** yourself: sign in at
 [developer.apple.com](https://developer.apple.com/download/all/?q=game%20porting%20toolkit) (a free Apple account
 works), download the newest Game Porting Toolkit `.dmg` (4.0 beta 3 or newer) and leave it unopened in Downloads,
 or keep it anywhere and choose it in Settings > Custom Directories > Game Porting Toolkit. Once the runner is set

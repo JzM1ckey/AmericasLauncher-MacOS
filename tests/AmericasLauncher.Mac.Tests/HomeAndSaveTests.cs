@@ -21,9 +21,9 @@ public class HomeAndSaveTests
     }
 
     private static RunnerProfile Victory(MainWindow w) =>
-        w.FindControl<ListBox>("RunnerBox")!.Items.OfType<RunnerProfile>().First(p => p.Id == "victory-macos");
+        w.FindControl<ListBox>("RunnerBox")!.Items.OfType<RunnerProfile>().First(p => p.Id == "custom");
 
-    /// <summary>Makes VIctory-macOS look installed and gives its prefix a VIctory home; returns that home.</summary>
+    /// <summary>Makes Custom Runner 1 (a VIctory build) look installed and gives its prefix a VIctory home; returns that home.</summary>
     private static string InstallVictory(MainWindow w)
     {
         var p = Victory(w);
@@ -140,7 +140,7 @@ public class HomeAndSaveTests
     [AvaloniaFact]
     public void Save_Page_Follows_The_Quick_Play_Runner()
     {
-        var w = Open("""{ "OneClickRunnerId": "victory-macos" }""");
+        var w = Open("""{ "OneClickRunnerId": "custom" }""");
         try
         {
             var home = InstallVictory(w);

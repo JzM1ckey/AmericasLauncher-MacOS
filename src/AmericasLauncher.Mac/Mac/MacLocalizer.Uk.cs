@@ -46,7 +46,7 @@ Could not check (offline or git missing). ||| Не вдалося перевір
 Could not check: {0} ||| Не вдалося перевірити: {0}
 Runner: {0}. Check Update, Build, then Play. ||| Раннер: {0}. Перевірте оновлення, зберіть, потім грайте.
 Set up once: pick a runner (MacBox GDK is recommended) and its settings. After that it is just Check Update, Build and Play. ||| Налаштуйте один раз: оберіть раннер (рекомендовано MacBox GDK) і його налаштування. Далі лише «Перевірити оновлення», «Зібрати» і «Грати».
-VIctory Halfwave is temporarily removed: its GitHub repository was taken down. Set up Quick Play with another runner. ||| VIctory Halfwave тимчасово видалено: його репозиторій на GitHub закрили. Налаштуйте Швидку гру з іншим раннером.
+This runner was removed: its GitHub repository was taken down. Set up Quick Play with another runner. ||| Цей раннер видалено: його репозиторій на GitHub закрили. Налаштуйте Швидку гру з іншим раннером.
 Update ||| Оновити
 Save and finish setup ||| Зберегти й завершити
 Save and close ||| Зберегти й закрити
@@ -91,7 +91,7 @@ Black: Runner is not built yet. ||| Чорний: раннер ще не зіб�
 Black: Runner is not installed yet. ||| Чорний: раннер ще не встановлено.
 {0} — Apple Silicon ||| {0} — Apple Silicon
 # ---- save page
-Only VIctory based runners support this page (VIctory-macOS and Custom Runners built from VIctory). ||| Цю сторінку підтримують лише раннери на основі VIctory (VIctory-macOS і власні раннери, зібрані з VIctory).
+Only VIctory based runners support this page (Custom Runners built from VIctory). ||| Цю сторінку підтримують лише раннери на основі VIctory (власні раннери, зібрані з VIctory).
 Save folder ||| Папка збережень
 Found automatically in the runner's Wine prefix: drive_c/users/<user>/AppData/Local/victory/data/<TITLE_ID>/saves. Each runner keeps its own saves. The folder cannot be changed here. ||| Знаходиться автоматично в Wine-префіксі раннера: drive_c/users/<user>/AppData/Local/victory/data/<TITLE_ID>/saves. Кожен раннер має власні збереження. Змінити папку тут не можна.
 Open save folder ||| Відкрити папку збережень

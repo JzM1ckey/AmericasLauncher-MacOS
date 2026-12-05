@@ -103,13 +103,13 @@ public partial class MainWindow
 
     /// <summary>Quick Play's main runner: first in its setup list, picked already and marked Recommended. It was
     /// VIctory Halfwave until its GitHub repository was taken down (DMCA, December 2026; see
-    /// <see cref="RemovedRunnerId"/>), then VIctory-macOS until GitHub blocked its repository too (DMCA,
-    /// 3 December 2026): a copy already installed still launches, but it can no longer be downloaded.</summary>
+    /// <see cref="RemovedRunnerIds"/>), then VIctory-macOS until GitHub blocked its repository too (DMCA,
+    /// 3 December 2026).</summary>
     internal const string QuickPlayMainRunnerId = "macbox";
 
-    /// <summary>VIctory Halfwave, temporarily out of the runner list: its repository was taken down. A Quick Play
-    /// setup that still names it says so.</summary>
-    internal const string RemovedRunnerId = "victory-halfwave";
+    /// <summary>Runners taken out of the list because their repositories were taken down (DMCA, December 2026):
+    /// VIctory Halfwave and VIctory-macOS. A Quick Play setup that still names one says so.</summary>
+    internal static readonly string[] RemovedRunnerIds = ["victory-halfwave", "victory-macos"];
 
     /// <summary>The runners Quick Play's setup offers: the main runner first, the rest in card order.</summary>
     internal List<RunnerProfile> QuickPlayChoices() =>
@@ -125,8 +125,8 @@ public partial class MainWindow
         var has = p != null;
         OneClickInfoText.Text = has
             ? $"Runner: {p!.Name}. Check Update, Build, then Play."
-            : _config.OneClickRunnerId == RemovedRunnerId
-                ? "VIctory Halfwave is temporarily removed: its GitHub repository was taken down. Set up Quick Play with another runner."
+            : RemovedRunnerIds.Contains(_config.OneClickRunnerId)
+                ? "This runner was removed: its GitHub repository was taken down. Set up Quick Play with another runner."
                 : "Set up once: pick a runner (MacBox GDK is recommended) and its settings. After that it is just Check Update, Build and Play.";
         OneClickSetupButton.IsVisible = !has;
         OneClickCheckButton.IsVisible = OneClickBuildButton.IsVisible = OneClickPlayButton.IsVisible = has;
