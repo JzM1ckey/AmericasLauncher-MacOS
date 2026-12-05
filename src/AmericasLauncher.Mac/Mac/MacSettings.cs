@@ -21,6 +21,24 @@ public sealed class MacSettings
     /// <summary>Apple's Game Porting Toolkit .dmg when the user keeps it outside Downloads, or "".</summary>
     public string ToolkitDmg { get; set; } = "";
 
+    /// <summary>Runner id -> the experimental patch files the user turned on (see <see cref="ExperimentalPatch"/>).</summary>
+    public Dictionary<string, List<string>> Patches { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public bool IsPatchOn(RunnerProfile p, string file) =>
+        Patches.TryGetValue(p.Id, out var on) && on.Contains(file, StringComparer.OrdinalIgnoreCase);
+
+    public void SetPatch(RunnerProfile p, string file, bool on)
+    {
+        if (!Patches.TryGetValue(p.Id, out var list)) Patches[p.Id] = list = new();
+        list.RemoveAll(f => string.Equals(f, file, StringComparison.OrdinalIgnoreCase));
+        if (on) list.Add(file);
+        if (list.Count == 0) Patches.Remove(p.Id);
+    }
+
+    /// <summary>The runner's experimental patches that are on, in the profile's order.</summary>
+    public IReadOnlyList<ExperimentalPatch> PatchesOn(RunnerProfile p, MacRunnerExtras extras) =>
+        extras.Patches.Where(x => IsPatchOn(p, x.File)).ToList();
+
     /// <summary>Never throws: a missing or unreadable file gives the defaults.</summary>
     public static MacSettings Load()
     {
@@ -32,6 +50,7 @@ public sealed class MacSettings
                 s.Upscaler = new Dictionary<string, string>(s.Upscaler ?? new(), StringComparer.OrdinalIgnoreCase);
                 s.FidelityFxDir ??= "";
                 s.ToolkitDmg ??= "";
+                s.Patches = new Dictionary<string, List<string>>(s.Patches ?? new(), StringComparer.OrdinalIgnoreCase);
                 return s;
             }
         }

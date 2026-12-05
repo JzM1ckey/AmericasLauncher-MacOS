@@ -87,6 +87,22 @@ public class MacLaunchServiceTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Variables_Of_Patches_That_Are_On_Come_Under_The_Users_Own_Options()
+    {
+        var p = await InstalledAsync();
+        var patch = new ExperimentalPatch("x.patch", "Test patch", "", "",
+            [new RecommendedSetting { Name = "PATCH_A", Value = "1" }, new RecommendedSetting { Name = "PATCH_B", Value = "1" }]);
+        var options = new RunnerLaunchOptions { Env = new() { ["PATCH_B"] = "user" } };
+        var process = new MacLaunchService(_catalog).Launch(p, _gameFolder, _gameExe, AddLine, null, options, "x", "off", "", true,
+            patchesOn: [patch]);
+        _started.Add(process);
+        var launched = await LaunchedWithAsync();
+        Assert.Contains("PATCH_A=1", launched);
+        Assert.Contains("PATCH_B=user", launched);
+        Assert.Contains("Experimental patch on: Test patch.", Log);
+    }
+
+    [AvaloniaFact]
     public async Task Variables_Typed_As_Arguments_Become_Variables()
     {
         var p = await InstalledAsync();

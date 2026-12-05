@@ -10,7 +10,11 @@ namespace AmericasLauncher.Mac;
 /// </summary>
 /// <param name="toolkitDmg">Apple's Game Porting Toolkit .dmg chosen in Settings, passed to the setup as GPTK_DMG
 /// (VIctory-macOS's setup.sh reads it); null or "" lets the setup look in Downloads.</param>
-public sealed class MacRunnerInstaller(MacRunnerCatalog catalog, MacPrerequisites prerequisites, string? toolkitDmg = null)
+/// <param name="patchesOn">The runner's experimental patches the user turned on, put back on the source after every
+/// update (the update resets it); null for none.</param>
+public sealed class MacRunnerInstaller(
+    MacRunnerCatalog catalog, MacPrerequisites prerequisites, string? toolkitDmg = null,
+    Func<RunnerProfile, IReadOnlyList<ExperimentalPatch>>? patchesOn = null)
 {
     private readonly RunnerService _git = new();
 
@@ -26,7 +30,13 @@ public sealed class MacRunnerInstaller(MacRunnerCatalog catalog, MacPrerequisite
         if (!await CheckMacAsync(p, log)) return false;
         try
         {
-            return await _git.UpdateSourceAsync(p, log, reviewStep, ct);
+            if (!await _git.UpdateSourceAsync(p, log, reviewStep, ct)) return false;
+            if (patchesOn?.Invoke(p) is { Count: > 0 } on)
+            {
+                log("Experimental patches that are on (Settings):");
+                await MacExperimentalPatches.ApplyOnAsync(p, on, log, ct);
+            }
+            return true;
         }
         catch (OperationCanceledException)
         {

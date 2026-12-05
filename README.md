@@ -89,7 +89,7 @@ and draw straight to Metal. All of them are **experimental and not playable yet*
 | Runner | Based on | In the launcher | Repository |
 |---|---|---|---|
 | BareMetalVI | VIctory, without Wine (native Metal) | ✅ Install, update, launch (experimental) | [BareMetalVI/BareMetalVI](https://github.com/BareMetalVI/BareMetalVI) |
-| MacBox GDK | Its own clean-room layer: CrossOver Wine with a native Metal backend | ✅ Install, update, launch; Quick Play's main runner (experimental, new in 2.0.10). The launcher adds its own 16 GB memory patch after each download | [0xjohnnydev/macbox-gdk](https://github.com/0xjohnnydev/macbox-gdk) |
+| MacBox GDK | Its own clean-room layer: CrossOver Wine with a native Metal backend | ✅ Install, update, launch; Quick Play's main runner (experimental, new in 2.0.10). The launcher runs it as published. For testing, Settings > Experimental Patches can put a 16 GB memory patch and an M1 flat-colour fix on its code; each says what it does, when to turn it on and what its variables do | [0xjohnnydev/macbox-gdk](https://github.com/0xjohnnydev/macbox-gdk) |
 
 Removed because their repositories were taken down or blocked (December 2026): VIctory-macOS
 (pragyaangaur/VIctory-macOS), VIctory Halfwave and Native VIctory for macOS. A Quick Play setup that used one asks

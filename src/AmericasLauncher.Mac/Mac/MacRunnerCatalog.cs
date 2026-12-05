@@ -17,10 +17,22 @@ public sealed record MacRunnerExtras(
     string WinePrefix,
     string Console = "x",
     bool ConsoleFirst = false,
-    string ShaderConverterEnv = "")
+    string ShaderConverterEnv = "",
+    IReadOnlyList<ExperimentalPatch>? ExperimentalPatches = null)
 {
     public static readonly MacRunnerExtras None = new("", [], [], "");
+
+    /// <summary>The runner's experimental patches (none when the profile names none).</summary>
+    public IReadOnlyList<ExperimentalPatch> Patches => ExperimentalPatches ?? [];
 }
+
+/// <summary>
+/// An experimental patch the user can turn on for one runner in Settings (the "experimentalPatches" list of the "mac"
+/// block): a file in the launcher's Data/patches folder, what it does, when to turn it on, and the variables it reads,
+/// which are passed at launch while it is on. Off unless the user turns it on; runners run as published by default.
+/// </summary>
+public sealed record ExperimentalPatch(
+    string File, string Title, string Description, string When, IReadOnlyList<RecommendedSetting> Env);
 
 /// <summary>The runners for Apple Silicon (Data/runners.mac.json): the shared runner fields plus Mac extras.</summary>
 public sealed class MacRunnerCatalog
@@ -52,7 +64,8 @@ public sealed class MacRunnerCatalog
                 Str(mac, "builtFile"), List(mac, "checks"), List(mac, "upscalers"), HomePath(Str(mac, "winePrefix")),
                 Str(mac, "console") is "s" or "off" ? Str(mac, "console") : "x",
                 mac.TryGetProperty("consoleFirst", out var first) && first.ValueKind == JsonValueKind.True,
-                Str(mac, "shaderConverterEnv"));
+                Str(mac, "shaderConverterEnv"),
+                Patches(mac));
         }
         return new MacRunnerCatalog(profiles, extras);
     }
@@ -83,6 +96,25 @@ public sealed class MacRunnerCatalog
 
     private static string Str(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+
+    private static IReadOnlyList<ExperimentalPatch> Patches(JsonElement mac)
+    {
+        if (!mac.TryGetProperty("experimentalPatches", out var list) || list.ValueKind != JsonValueKind.Array) return [];
+        var patches = new List<ExperimentalPatch>();
+        foreach (var item in list.EnumerateArray())
+        {
+            var file = Str(item, "file");
+            if (file == "") continue;
+            var env = new List<RecommendedSetting>();
+            if (item.TryGetProperty("env", out var vars) && vars.ValueKind == JsonValueKind.Array)
+                foreach (var v in vars.EnumerateArray())
+                    if (Str(v, "name") is { Length: > 0 } name)
+                        env.Add(new RecommendedSetting { Name = name, Value = Str(v, "value"), Description = Str(v, "desc") });
+            patches.Add(new ExperimentalPatch(file, Str(item, "title") is { Length: > 0 } t ? t : file,
+                Str(item, "desc"), Str(item, "when"), env));
+        }
+        return patches;
+    }
 
     private static IReadOnlyList<string> List(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Array

@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.LogicalTree;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using AmericasLauncher.Mac;
+using AmericasLauncher.Services;
 
 namespace AmericasLauncher.Tests;
 
@@ -19,6 +22,38 @@ public class MacSettingsTests
     }
 
     private static void Click(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+    [AvaloniaFact]
+    public async Task Experimental_Patches_Card_Shows_The_Runners_Patches_And_Saves_Its_Switches()
+    {
+        var w = Open();
+        var panel = w.FindControl<StackPanel>("ExperimentalPatchesPanel")!;
+        Assert.Contains(panel.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == "This runner has no experimental patches.");
+
+        RunnerService.CustomRunnersRoot = Path.Combine(TestAppBuilder.Home, "no-runners-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            w.FindControl<ListBox>("RunnerBox")!.SelectedItem = w.VisibleRunners.First(p => p.Id == "macbox");
+            var texts = panel.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+            Assert.Contains("16 GB memory", texts);
+            Assert.Contains("M1 flat colours fix", texts);
+            Assert.Contains("When to turn it on:", texts);
+            Assert.Contains("MACBOX_TIGHT_HEAPS = 1", texts);
+            Assert.Contains(texts, t => t != null && t.StartsWith("Private textures get memory of their exact size"));
+
+            var toggle = panel.GetLogicalDescendants().OfType<ToggleButton>().First();
+            Assert.Equal("Patch: OFF", toggle.Content);
+            toggle.IsChecked = true;   // no source yet: saved, put on when the runner is downloaded
+            for (var i = 0; i < 100 && (string?)toggle.Content != "Patch: ON"; i++) await Task.Delay(20);
+            Assert.Equal("Patch: ON", toggle.Content);
+            Assert.Equal(["macbox-16gb-memory.patch"], MacSettings.Load().Patches["macbox"]);
+        }
+        finally
+        {
+            RunnerService.CustomRunnersRoot = "";
+            w.Close();
+        }
+    }
 
     [AvaloniaFact]
     public void Upscaler_Cycles_And_Is_Saved_Per_Runner()

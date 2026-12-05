@@ -207,7 +207,6 @@
     "exe": "tools/macos/run.sh",
     "launchArgs": "run --execute \"{gameExe}\"",
     "notes": "Wine with a native Metal backend (experimental)",
-    "patches": ["macbox-16gb-memory.patch"],
     "mac": {
       "builtFile": "target/x86_64-pc-windows-gnullvm/release/gdk-run.exe",
       "checks": [
@@ -221,7 +220,49 @@
       ],
       "upscalers": [],
       "winePrefix": "~/Library/Caches/macbox-gdk/wineprefix",
-      "console": "s"
+      "console": "s",
+      "experimentalPatches": [
+        {
+          "file": "macbox-16gb-memory.patch",
+          "title": "16 GB memory",
+          "desc": "Lets MacBox keep less in GPU memory: render targets over the game's own memory as on the console, the finest levels of large textures left out, a cap on unused textures and exact-size texture heaps. Each part is turned on by its variable below. Made for MacBox 5558f45 (December 5, 2026); a newer MacBox may not take it.",
+          "when": "On a Mac with 16 GB or less, when the game runs out of GPU memory (\"Insufficient Memory\" in the log) or macOS slows down and freezes as the world loads. Not needed on 32 GB or more.",
+          "env": [
+            {
+              "name": "MACBOX_TARGETS_IN_TITLE",
+              "value": "1",
+              "desc": "Render targets are made over the game's own memory, as on the console, instead of memory of their own."
+            },
+            {
+              "name": "MACBOX_TEXTURE_DROP_TOP_MIP",
+              "value": "3",
+              "desc": "Leaves the 3 finest levels of large sampled textures out of GPU memory (up to 4). Each level left out saves about 3/4 of such a texture; close-up textures look blurrier."
+            },
+            {
+              "name": "MACBOX_TEXTURE_DROP_MIN_SIZE",
+              "value": "256",
+              "desc": "The smallest texture side (in pixels) MACBOX_TEXTURE_DROP_TOP_MIP applies to; without it 1024."
+            },
+            {
+              "name": "MACBOX_TEXTURE_UNUSED_MB",
+              "value": "128",
+              "desc": "Keeps at most 128 MB of textures nothing uses for reuse, and lets them go after 30 frames."
+            },
+            {
+              "name": "MACBOX_TIGHT_HEAPS",
+              "value": "1",
+              "desc": "Private textures get memory of their exact size instead of shared heaps, and staging heaps are 64 MB: nothing held by half-empty heaps."
+            }
+          ]
+        },
+        {
+          "file": "macbox-m1-converter-flags.patch",
+          "title": "M1 flat colours fix",
+          "desc": "Turns off two of Apple's Metal Shader Converter compatibility flags (8, LOD bias, and 0x100) on Apple 7 GPUs (M1, M1 Pro, Max and Ultra), as MacBox already does for 0x100 on Apple 8 and 9. With them an M1 Pro drew the picture as flat colours. The shader cache is kept apart for the new flags, so the first start compiles shaders again.",
+          "when": "On an M1 Mac when the picture is only flat coloured areas. Newer Macs are not changed by it. Set MACBOX_METAL_EXTRA_FLAGS=1 in Launch Options to get the flags back without taking the patch off.",
+          "env": []
+        }
+      ]
     }
   }
 ]

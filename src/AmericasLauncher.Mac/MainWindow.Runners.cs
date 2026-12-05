@@ -28,7 +28,8 @@ public partial class MainWindow
         get
         {
             Prerequisites.ToolkitDmg = _macSettings.ToolkitDmg;
-            return new(_catalog, Prerequisites, _macSettings.ToolkitDmg);
+            return new(_catalog, Prerequisites, _macSettings.ToolkitDmg,
+                p => _macSettings.PatchesOn(p, _catalog.Extras(p)));
         }
     }
     private MacLaunchService GameLauncher => new(_catalog);
@@ -220,6 +221,7 @@ public partial class MainWindow
                 upscaler: SelectedUpscaler,
                 fidelityFxDir: _macSettings.FidelityFxDir,
                 useRecommended: _config.UseRecommended,
+                patchesOn: _macSettings.PatchesOn(profile, _catalog.Extras(profile)),
                 status: text => Dispatcher.UIThread.Post(() =>
                 {
                     if (ReferenceEquals(_launchCts, cts)) ShowGameStatus(text);
