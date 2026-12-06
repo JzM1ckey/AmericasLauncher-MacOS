@@ -43,6 +43,7 @@ public partial class MainWindow : Window
         Width = Math.Min(1600, SystemParameters.WorkArea.Width);
         Height = Math.Min(900, SystemParameters.WorkArea.Height);
         BuildNvOtherSettings();
+        BuildCnfSettings();
 
         // The version always comes from the assembly (csproj / release tag), never from hard-coded text.
         var version = LauncherUpdateService.CurrentVersionString;
@@ -52,6 +53,7 @@ public partial class MainWindow : Window
         LauncherUpdateStatusText.Text = $"Current version: v{version}";
 
         _config = _configService.Load();
+        CnfFolderOverride = _config.CnfFolder;
         _profiles = ConfigService.LoadProfiles();
         foreach (var id in CustomIds)
         {
@@ -69,8 +71,6 @@ public partial class MainWindow : Window
         ApplyCustomRunnerNames();
         _launchProfiles = _profiles.Where(p => !IsNvidiaProfile(p)).ToList();
         RunnerBox.ItemsSource = _launchProfiles;
-        if (RunnersDirectoryList != null)
-            RunnersDirectoryList.ItemsSource = _profiles;   // every runner, the Darner one too
         RunnerService.CustomRunnersRoot = _config.CustomRunnersDir;
         RunnerService.CustomCacheRoot = _config.CustomCacheDir;
 
@@ -79,11 +79,12 @@ public partial class MainWindow : Window
         GameExeBox.Text = _config.GameExe;
         AutoUpdateToggle.IsChecked = _config.AutoUpdate;
 
-        // Launcher language (English / Russian / Spanish / French / Turkish / Polish / Portuguese / Simplified Chinese / Italian).
+        // Restore the saved launcher language.
         _languageInit = true;
-        LanguageBox.SelectedIndex = _config.Language == Localizer.Russian ? 1 : _config.Language == Localizer.Spanish ? 2 : _config.Language == Localizer.French ? 3 : _config.Language == Localizer.Turkish ? 4 : _config.Language == Localizer.Polish ? 5 : _config.Language == Localizer.Portuguese ? 6 : _config.Language == Localizer.SimplifiedChinese ? 7 : _config.Language == Localizer.Italian ? 8 : 0;
+        LanguageBox.SelectedIndex = _config.Language == Localizer.Russian ? 1 : _config.Language == Localizer.Spanish ? 2 : _config.Language == Localizer.French ? 3 : _config.Language == Localizer.Turkish ? 4 : _config.Language == Localizer.Polish ? 5 : _config.Language == Localizer.Portuguese ? 6 : _config.Language == Localizer.SimplifiedChinese ? 7 : _config.Language == Localizer.Italian ? 8 : _config.Language == Localizer.Persian ? 9 : _config.Language == Localizer.Thai ? 10 : 0;
         _languageInit = false;
         Localizer.SetLanguage(_config.Language);
+        Localizer.Apply(this);
         UseRecommendedToggle.IsChecked = _config.UseRecommended;
         UseRecommendedToggle.Content = _config.UseRecommended ? "Recommended settings: ON" : "Recommended settings: OFF";
         AutoUpdateToggle.Content = _config.AutoUpdate ? "Auto Update: ON" : "Auto Update: OFF";
@@ -151,6 +152,7 @@ public partial class MainWindow : Window
             FlushLog(_logQueue, LogBox);
             FlushLog(_nvidiaLogQueue, NvidiaLogBox);
             FlushLog(_reviLogQueue, ReVIctoryLogBox);
+            FlushLog(_cnfLogQueue, CnfLogBox);
         };
         _logTimer.Start();
         Closed += (_, _) => _logTimer!.Stop();
@@ -240,33 +242,33 @@ public partial class MainWindow : Window
         RecommendedTitleText.Text = $"{profile.Name} — {gpuLabel}";
         if (string.Equals(profile.Id, "nvidia", StringComparison.OrdinalIgnoreCase))
         {
-            RecommendedBodyText.Text = "Recommended settings are disabled for Darner (the runner manages its own settings).";
+            RecommendedBodyText.Text = Localizer.T("Recommended settings are disabled for Darner (the runner manages its own settings).");
             return;
         }
         if (gpu == "off")
         {
-            RecommendedBodyText.Text = "GPU is set to Off — recommended settings are disabled.";
+            RecommendedBodyText.Text = Localizer.T("GPU is set to Off — recommended settings are disabled.");
             return;
         }
         var preset = profile.PresetFor(gpu);
         if (preset == null)
         {
-            RecommendedBodyText.Text = "This runner has no recommended settings.";
+            RecommendedBodyText.Text = Localizer.T("This runner has no recommended settings.");
             return;
         }
 
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine(preset.Summary);
-        if (!string.IsNullOrWhiteSpace(preset.Args)) sb.AppendLine().AppendLine($"Arguments: {preset.Args}");
+        sb.AppendLine(Localizer.T(preset.Summary));
+        if (!string.IsNullOrWhiteSpace(preset.Args)) sb.AppendLine().AppendLine(Localizer.T($"Arguments: {preset.Args}"));
         if (preset.Env.Count == 0)
         {
-            sb.AppendLine().Append("Environment variables: none.");
+            sb.AppendLine().Append(Localizer.T("Environment variables: none."));
         }
         else
         {
-            sb.AppendLine().AppendLine("Environment variables:");
+            sb.AppendLine().AppendLine(Localizer.T("Environment variables:"));
             foreach (var e in preset.Env)
-                sb.AppendLine($"  {e.Name} = {e.Value}").AppendLine($"      {e.Description}");
+                sb.AppendLine($"  {e.Name} = {e.Value}").AppendLine($"      {Localizer.T(e.Description)}");
         }
         RecommendedBodyText.Text = sb.ToString().TrimEnd();
     }
@@ -403,8 +405,13 @@ public partial class MainWindow : Window
                 RunnerService.PipelineCacheDir,
                 Path.Combine(localAppData, "darner"),
                 Path.Combine(localAppData, "victory"),   // the folder before the rename, if still there
-                Path.Combine(localAppData, "xcl")
+                Path.Combine(localAppData, "xcl"),
+                Path.Combine(localAppData, "revictory"),
+                CnfDefaultFolder,      // CNF (original), incl. the folder after a move
+                CnfCommunityFolder,    // Community CNF-Larp
+                CnfAmdFolder           // Larp-AMD
             ];
+            if (!string.IsNullOrWhiteSpace(CnfFolderOverride)) dirsToDelete = dirsToDelete.Append(CnfFolderOverride).ToArray();
 
             foreach (var dir in dirsToDelete.Distinct(StringComparer.OrdinalIgnoreCase))
             {
@@ -413,6 +420,14 @@ public partial class MainWindow : Window
             }
 
             _config.InstalledVersions.Clear();
+            _config.CnfFolder = "";
+            _config.CnfTag = "";
+            _config.CnfCommunityTag = "";
+            _config.CnfAmdTag = "";
+            CnfFolderOverride = "";
+            _cnfExpanded = false;
+            CnfDetailPanel.Visibility = Visibility.Collapsed;
+            UpdateCnfCards();
             _config.CustomRunnersDir = "";
             _config.CustomCacheDir = "";
             RunnerService.CustomRunnersRoot = "";
@@ -421,6 +436,7 @@ public partial class MainWindow : Window
 
             UpdateCustomDirBoxes();
             RefreshStorage_Click(this, new RoutedEventArgs());
+            UpdateCnfState();
             _ = CheckAllRunnersHealthAsync();
             _ = RefreshVersionAsync();
             LocBox.Show("Cool Start complete. All runners and local files have been reset.", "Cool Start", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -683,20 +699,29 @@ public partial class MainWindow : Window
     private async Task NvidiaInstallAsync(string? releaseTag, string? downloadUrl)
     {
         if (_nvidiaBusy || _nvidiaRunning) return;
-        LocBox.Show(
-            "darner.exe must be downloaded into the folder where your game files and the game's exe are " +
-            "(the folder that contains game_scarlett_master.exe).\n\nNext, choose that folder.",
-            "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
 
-        var dlg = new OpenFolderDialog
+        // Asked only the first time: later updates reuse the folder darner.exe was saved in.
+        string folder;
+        if (!string.IsNullOrWhiteSpace(_config.NvidiaFolder) && Directory.Exists(_config.NvidiaFolder))
         {
-            Title = Localizer.T("Choose the folder with your game files and exe"),
-            InitialDirectory = Directory.Exists(_config.NvidiaFolder) ? _config.NvidiaFolder
-                : Directory.Exists(_config.GameFolder) ? _config.GameFolder : ""
-        };
-        if (dlg.ShowDialog(this) != true || string.IsNullOrWhiteSpace(dlg.FolderName)) return;
+            folder = _config.NvidiaFolder;
+        }
+        else
+        {
+            LocBox.Show(
+                "darner.exe must be downloaded into the folder where your game files and the game's exe are " +
+                "(the folder that contains game_scarlett_master.exe).\n\nNext, choose that folder.",
+                "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
 
-        var folder = dlg.FolderName;
+            var dlg = new OpenFolderDialog
+            {
+                Title = Localizer.T("Choose the folder with your game files and exe"),
+                InitialDirectory = Directory.Exists(_config.GameFolder) ? _config.GameFolder : ""
+            };
+            if (dlg.ShowDialog(this) != true || string.IsNullOrWhiteSpace(dlg.FolderName)) return;
+            folder = dlg.FolderName;
+        }
+
         var target = Path.Combine(folder, "darner.exe");
         var part = target + ".part";
         _nvidiaBusy = true;
@@ -768,6 +793,30 @@ public partial class MainWindow : Window
     /// <summary>Gear > Check manually added exe: uses a darner.exe the user put in place, as if it had been downloaded.
     /// Its release is found by its SHA-256 among all releases (asset digest or a hash in the release notes); when no
     /// release has that hash, the version is "unknown".</summary>
+    /// <summary>Gear > Change folder: sets the folder darner.exe is kept in. Nothing is downloaded or moved.</summary>
+    private void NvidiaChangeFolder_Click(object sender, RoutedEventArgs e)
+    {
+        NvidiaGearMenu.IsOpen = false;
+        if (_nvidiaBusy || _nvidiaRunning)
+        {
+            LocBox.Show("Wait until darner has finished.", "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var dlg = new OpenFolderDialog
+        {
+            Title = Localizer.T("Choose the folder with your game files and exe"),
+            InitialDirectory = Directory.Exists(_config.NvidiaFolder) ? _config.NvidiaFolder
+                : Directory.Exists(_config.GameFolder) ? _config.GameFolder : ""
+        };
+        if (dlg.ShowDialog(this) != true || string.IsNullOrWhiteSpace(dlg.FolderName)) return;
+
+        _config.NvidiaFolder = dlg.FolderName;
+        _configService.Save(_config);
+        if (!File.Exists(NvidiaExe))
+            LocBox.Show("No darner.exe is in that folder yet. Click Install to download it there.", "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
+        UpdateNvidiaState();
+    }
+
     private async void NvidiaCheckManual_Click(object sender, RoutedEventArgs e)
     {
         NvidiaGearMenu.IsOpen = false;
@@ -778,7 +827,7 @@ public partial class MainWindow : Window
         }
         var dlg = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Choose the darner.exe you added yourself",
+            Title = Localizer.T("Choose the darner.exe you added yourself"),
             Filter = "darner.exe|darner.exe",
             InitialDirectory = Directory.Exists(_config.NvidiaFolder) ? _config.NvidiaFolder : ""
         };
@@ -1057,6 +1106,7 @@ public partial class MainWindow : Window
             NvSelectTag(NvReflexBox, Get("DARNER_REFLEX", ""), "");
             NvSelectTag(NvConsoleBox, Get("DARNER_MENU_CONSOLE", "series-x"), "series-x");
             NvSelectTag(NvXResBox, Get("DARNER_MENU_RES", "1440"), "1440");
+            NvSelectTag(NvAspectBox, Get("DARNER_ASPECT", ""), "");
             NvSelectTag(NvSResBox, dlss, "quality");   // Series S input is the DLSS mode too
             NvSelectTag(NvSOutBox, Get("DARNER_MENU_S_OUT", ""), "");
             NvSelectTag(NvModelBox, Get("DARNER_DLSS_PRESET", ""), "");
@@ -1146,6 +1196,7 @@ public partial class MainWindow : Window
             var text = new System.Windows.Controls.TextBox
             {
                 Width = 260,
+                FlowDirection = FlowDirection.LeftToRight,
                 HorizontalAlignment = HorizontalAlignment.Left,
                 ToolTip = def.Hint,
                 FontSize = 13
@@ -1220,6 +1271,7 @@ public partial class MainWindow : Window
         NvSOutRow.Visibility = s ? Visibility.Visible : Visibility.Collapsed;
         NvXInputRow.Visibility = s ? Visibility.Collapsed : Visibility.Visible;
         NvXResRow.Visibility = s ? Visibility.Collapsed : Visibility.Visible;
+        NvAspectRow.Visibility = s ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void NvSetting_Changed(object sender, RoutedEventArgs e)
@@ -1311,6 +1363,7 @@ public partial class MainWindow : Window
             }
             else
                 wanted.Add(("DARNER_MENU_RES", NvSelectedTag(NvXResBox), "1440"));
+                wanted.Add(("DARNER_ASPECT", NvSelectedTag(NvAspectBox), ""));
 
             wanted.AddRange(NvOtherWanted());
 
@@ -1408,7 +1461,7 @@ public partial class MainWindow : Window
 
     private async void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        if (LaunchView == null || PortStatusView == null || RunnersView == null || SettingsView == null || NvidiaView == null || FoxHoundView == null || ReVIctoryView == null || HomeView == null || SaveView == null || ModsView == null) return;
+        if (LaunchView == null || PortStatusView == null || SettingsView == null || NvidiaView == null || FoxHoundView == null || ReVIctoryView == null || CnfView == null || HomeView == null || SaveView == null || ModsView == null) return;
         FlushLaunchOptionsSave();   // an edit made just before leaving Settings is saved
         HomeView.Visibility = HomeNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (HomeNavButton.IsChecked == true) { LoadReleaseNotes(); UpdateOneClickState(); }
@@ -1416,15 +1469,17 @@ public partial class MainWindow : Window
         if (SaveNavButton.IsChecked == true) { RefreshSavePage(); RefreshVictorySavePage(); _ = RefreshAutoSaveListAsync(); }
         ModsView.Visibility = ModsNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (ModsNavButton.IsChecked == true) { RefreshModsPage(); RefreshVictoryModsPage(); }
+        if (SaveNavButton.IsChecked == true || ModsNavButton.IsChecked == true) RefreshCnfPaths();
         LaunchView.Visibility = LaunchNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         NvidiaView.Visibility = NvidiaNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (NvidiaNavButton.IsChecked == true) { UpdateNvidiaState(); LoadNvidiaSettings(); }
         FoxHoundView.Visibility = FoxHoundNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (FoxHoundNavButton.IsChecked == true) { UpdateFoxHoundState(); LoadFoxSettings(); }
         ReVIctoryView.Visibility = ReVIctoryNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        CnfView.Visibility = CnfNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (CnfNavButton.IsChecked == true) { UpdateCnfState(); LoadCnfSettings(); }
         if (ReVIctoryNavButton.IsChecked == true) UpdateReVIctoryState();
         PortStatusView.Visibility = PortStatusNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        RunnersView.Visibility = RunnersNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         SettingsView.Visibility = SettingsNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (Localizer.Translating) Localizer.ApplyAll();
 
@@ -1743,7 +1798,7 @@ public partial class MainWindow : Window
         LaunchOptionsStatusText.Foreground = color;
     }
 
-    private sealed record RunnerStorageItem(RunnerProfile Profile, string Name, string SizeText, bool CanDelete);
+    private sealed record RunnerStorageItem(RunnerProfile? Profile, string Name, string SizeText, bool CanDelete, string Location = "");
 
     private async void RefreshStorage_Click(object sender, RoutedEventArgs e) => await RefreshStorageAsync();
 
@@ -1766,6 +1821,14 @@ public partial class MainWindow : Window
                     exists ? RunnerService.FormatBytes(bytes) : "Not installed",
                     exists);
             }).ToList();
+            // CNF is not a profile: its row shows the folder and can't be deleted from here.
+            var cnfBytes = RunnerService.GetDirectorySize(CnfFolderPath);
+            list.Add(new RunnerStorageItem(
+                null,
+                "CNF",
+                Directory.Exists(CnfFolderPath) ? RunnerService.FormatBytes(cnfBytes) : "Not installed",
+                false,
+                CnfFolderPath));
             return (cBytes, list);
         });
 
@@ -1778,6 +1841,28 @@ public partial class MainWindow : Window
         DarnerCachePathText.Text = darnerCache;
         DarnerCacheSizeText.Text = Directory.Exists(darnerCache) ? RunnerService.FormatBytes(darnerBytes) : "0 B";
         DeleteDarnerCacheButton.IsEnabled = Directory.Exists(darnerCache);
+
+        var cnfCache = CnfCacheDir;
+        var cnfCacheBytes = await Task.Run(() => RunnerService.GetDirectorySize(cnfCache));
+        CnfCachePathText.Text = cnfCache;
+        CnfCacheSizeText.Text = Directory.Exists(cnfCache) ? RunnerService.FormatBytes(cnfCacheBytes) : "0 B";
+        DeleteCnfCacheButton.IsEnabled = Directory.Exists(cnfCache);
+    }
+
+    /// <summary>%LOCALAPPDATA%\CNF-Larp\cache: the shared cache folder of CNF.</summary>
+    private static string CnfCacheDir => Path.Combine(CnfFolderPath, "cache");
+
+    private async void DeleteCnfCache_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await Task.Run(() => RunnerService.DeleteDirectorySafe(CnfCacheDir));
+            await RefreshStorageAsync();
+        }
+        catch (Exception ex)
+        {
+            LocBox.Show("Failed to delete the CNF cache: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     /// <summary>%LOCALAPPDATA%\darner\cache: the shared cache folder inside the Darner folder.</summary>
@@ -1884,7 +1969,7 @@ public partial class MainWindow : Window
         CheckLauncherUpdateButton.IsEnabled = false;
         OpenReleaseButton.Visibility = Visibility.Collapsed;
         LauncherUpdateStatusText.Text = "Checking for updates...";
-        LauncherUpdateStatusText.Foreground = Brushes.LightSlateGray;
+        LauncherUpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x9A, 0xA9, 0xBC)); // Text.Secondary
 
         try
         {
@@ -1893,7 +1978,7 @@ public partial class MainWindow : Window
             LauncherUpdateStatusText.Text = res.Message;
             LauncherUpdateStatusText.Foreground = res.IsUpdateAvailable
                 ? Brushes.Orange
-                : res.HasRelease ? Brushes.LimeGreen : Brushes.LightSlateGray;
+                : res.HasRelease ? Brushes.LimeGreen : new SolidColorBrush(Color.FromRgb(0x9A, 0xA9, 0xBC)); // Text.Secondary
 
             _latestReleaseUrl = res.ReleaseUrl;
             _latestUpdate = res.IsUpdateAvailable ? res : null;
@@ -1906,7 +1991,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             LauncherUpdateStatusText.Text = "Could not check for updates: " + ex.Message;
-            LauncherUpdateStatusText.Foreground = Brushes.IndianRed;
+            LauncherUpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0xF8, 0x71, 0x71)); // Status.Danger
         }
         finally
         {
@@ -1931,7 +2016,7 @@ public partial class MainWindow : Window
             {
                 LauncherUpdateService.LogProblem($"manual update to {update.LatestVersion} failed: " + ex);
                 LauncherUpdateStatusText.Text = "Update failed: " + ex.Message;
-                LauncherUpdateStatusText.Foreground = Brushes.IndianRed;
+                LauncherUpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0xF8, 0x71, 0x71)); // Status.Danger
                 CheckLauncherUpdateButton.IsEnabled = true;
                 OpenReleaseButton.IsEnabled = true;
             }
@@ -2009,6 +2094,12 @@ public partial class MainWindow : Window
         _config.Language = language;
         _configService.Save(_config);
         Localizer.SetLanguage(language);
+        UpdateRecommendedText();
+        if (!CnfSaveOpenButton.IsEnabled)
+        {
+            CnfSavePathBox.Text = Localizer.T("Not found yet. Start CNF once so its data\\TITLE_ID\\saves folder is created, then press Refresh.");
+            CnfSavePathBox.FlowDirection = Localizer.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        }
     }
 
     private void AutoUpdate_Changed(object sender, RoutedEventArgs e)
@@ -2043,10 +2134,39 @@ public partial class MainWindow : Window
         UpdateRunnerLegendAndButtons(Selected);
     }
 
+    /// <summary>One line of the Runners card: the runner's name, its address and the page it opens.</summary>
+    private sealed record RunnerLink(string Name, string Description, string Url);
+
+    /// <summary>Custom Runners first, then Darner, FoxHound, ReVIctory, CNF, Leila and VIctory - SandBar.</summary>
+    private List<RunnerLink> BuildRunnerLinks()
+    {
+        var links = new List<RunnerLink>();
+        foreach (var p in _profiles.Where(p => p.IsCustom))
+        {
+            var url = (p.GitUrl ?? "").Trim();
+            links.Add(new RunnerLink(p.Name, url.Length == 0 ? "No GitHub URL set yet. Set it in Custom Runners above." : url, url));
+        }
+        foreach (var (name, url) in new[]
+        {
+            ("Darner", "https://git.gtahub.st/TrustNo1/Darner"),
+            ("FoxHound", FoxHoundPage),
+            ("ReVIctory", "https://github.com/ReTerryDavis/ReVIctory"),
+            ("CNF", CnfPage),
+            ("Leila", "https://github.com/tshadofr/Leila"),
+            ("VIctory - SandBar", "https://github.com/SandBar-developer/VIctory-SandBar"),
+        })
+            links.Add(new RunnerLink(name, url, url));
+        return links;
+    }
+
+    /// <summary>Rebuilt each time the card opens, so a custom URL or name set since then shows.</summary>
+    private void RunnersExpander_Expanded(object sender, RoutedEventArgs e) =>
+        RunnersDirectoryList.ItemsSource = BuildRunnerLinks();
+
     private void OpenRunnerGithub_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not System.Windows.Controls.Button { Tag: RunnerProfile profile }) return;
-        var url = (profile.GitUrl ?? "").Trim();
+        if (sender is not System.Windows.Controls.Button { Tag: RunnerLink link }) return;
+        var url = link.Url.Trim();
         if (string.IsNullOrWhiteSpace(url))
         {
             LocBox.Show("No GitHub URL is set for this runner yet.", "Runners", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -2317,7 +2437,7 @@ public partial class MainWindow : Window
         var dlg = new OpenFileDialog
         {
             Title = Localizer.T("Select the game exe (Game.exe)"),
-            Filter = "Game executable (*.exe)|*.exe|All files|*.*"
+            Filter = Localizer.T("Game executable (*.exe)") + "|*.exe|" + Localizer.T("All files") + "|*.*"
         };
         if (!string.IsNullOrWhiteSpace(_config.GameFolder) && Directory.Exists(_config.GameFolder))
             dlg.InitialDirectory = _config.GameFolder;

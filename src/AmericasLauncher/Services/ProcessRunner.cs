@@ -115,7 +115,8 @@ public static class ProcessRunner
         Action<string> log, Action<Action<string>?> setInputSender,
         CancellationToken ct = default,
         IReadOnlyDictionary<string, string?>? environment = null,
-        bool closeInput = false)
+        bool closeInput = false,
+        Action<string>? partial = null)
     {
         var psi = new ProcessStartInfo
         {
@@ -136,7 +137,7 @@ public static class ProcessRunner
 
         var pumps = new[]
         {
-            Task.Run(() => PumpAsync(process.StandardOutput, log)),
+            Task.Run(() => PumpAsync(process.StandardOutput, log, partial)),
             Task.Run(() => PumpAsync(process.StandardError, log))
         };
 
@@ -181,7 +182,7 @@ public static class ProcessRunner
     /// Reads a process's output and passes it to <paramref name="log"/>: a line break ends a line;
     /// a lone carriage return (a progress bar redrawing itself) is shown at most about once a second.
     /// </summary>
-    private static async Task PumpAsync(StreamReader reader, Action<string> log)
+    private static async Task PumpAsync(StreamReader reader, Action<string> log, Action<string>? partial = null)
     {
         var line = new StringBuilder();
         var buffer = new char[1024];
@@ -234,6 +235,7 @@ public static class ProcessRunner
                     else if (c == '\n') EndLine();
                     else line.Append(c);
                 }
+                if (partial != null && line.Length > 0) partial(line.ToString());
             }
             if (line.Length > 0) log(Tidy(line.ToString(), out _));
         }

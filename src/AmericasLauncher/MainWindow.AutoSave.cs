@@ -17,6 +17,7 @@ public partial class MainWindow
     private const string AutoSaveListUrl = "https://api.github.com/repos/isaac-btw/AmericasLauncher/contents/saves";
     private const string AutoSaveDarner = "Darner";
     private const string AutoSaveVictory = "VIctory";
+    private const string AutoSaveCnf = "CNF";
     private const string AutoSaveBackupName = "saves.old";
 
     /// <summary>One row of the list: the save, and the runners it is installed in.</summary>
@@ -26,10 +27,12 @@ public partial class MainWindow
     private List<(string Name, string Url)> _autoSaveSaves = new();
 
     /// <summary>The saves folder of a runner (its newest data\TITLE_ID\saves), or null when the game has not made one yet.</summary>
-    private static string? AutoSaveSavesFolder(string label) =>
-        label == AutoSaveDarner
-            ? FindSavesFolder()
-            : FindSavesFolderIn(Path.Combine(VictoryBasedHome(), "data"));
+    private static string? AutoSaveSavesFolder(string label)
+    {
+        if (label == AutoSaveDarner) return FindSavesFolder();
+        if (label == AutoSaveCnf) return CnfSavesPath;
+        return FindSavesFolderIn(Path.Combine(VictoryBasedHome(), "data"));
+    }
 
     private static string AutoSaveBackupPath(string saves) =>
         Path.Combine(Path.GetDirectoryName(saves)!, AutoSaveBackupName);
@@ -37,7 +40,7 @@ public partial class MainWindow
     /// <summary>True when a runner's saves.old backup exists, so Re-Save has something to bring back.</summary>
     private static bool AutoSaveHasBackup()
     {
-        foreach (var label in new[] { AutoSaveDarner, AutoSaveVictory })
+        foreach (var label in new[] { AutoSaveDarner, AutoSaveVictory, AutoSaveCnf })
         {
             var saves = AutoSaveSavesFolder(label);
             if (saves != null && Directory.Exists(AutoSaveBackupPath(saves))) return true;
@@ -92,6 +95,7 @@ public partial class MainWindow
             var runners = new List<string>();
             if (installed.TryGetValue(AutoSaveDarner, out var d) && d == save.Name) runners.Add(AutoSaveDarner);
             if (installed.TryGetValue(AutoSaveVictory, out var v) && v == save.Name) runners.Add(AutoSaveVictory);
+            if (installed.TryGetValue(AutoSaveCnf, out var c) && c == save.Name) runners.Add(AutoSaveCnf);
             return new AutoSaveItem(save.Name, save.Url, runners.Count == 0 ? "" : "   Installed: " + string.Join(", ", runners));
         }).ToList();
     }
@@ -109,7 +113,7 @@ public partial class MainWindow
         var made = new List<string>();
         try
         {
-            foreach (var label in new[] { AutoSaveDarner, AutoSaveVictory })
+            foreach (var label in new[] { AutoSaveDarner, AutoSaveVictory, AutoSaveCnf })
             {
                 var saves = AutoSaveSavesFolder(label);
                 if (saves == null) continue;
@@ -138,11 +142,12 @@ public partial class MainWindow
         var victoryBox = new CheckBox { Content = "VIctory Based Runners", IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = System.Windows.Media.Brushes.White };
         var ok = new Button { Content = "Install", Style = (Style)FindResource("PatriotBlueButton"), Padding = new Thickness(18, 8, 18, 8), IsDefault = true };
         var cancel = new Button { Content = "Cancel", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), IsCancel = true };
-        var win = NewDialog("Install save", 460, 250);
+        var cnfBox = new CheckBox { Content = "CNF", IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = System.Windows.Media.Brushes.White };
+        var win = NewDialog("Install save", 460, 300);
         var picked = false;
         ok.Click += (_, _) =>
         {
-            if (darnerBox.IsChecked != true && victoryBox.IsChecked != true)
+            if (darnerBox.IsChecked != true && victoryBox.IsChecked != true && cnfBox.IsChecked != true)
             {
                 LocBox.Show(win, "Choose at least one runner.", "Auto Save", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
@@ -154,7 +159,8 @@ public partial class MainWindow
         {
             Txt("Install \"" + save.Name + "\" into:", 14, "#F8FAFC"),
             darnerBox,
-            victoryBox
+            victoryBox,
+            cnfBox
         }, ok, cancel);
         win.ShowDialog();
         if (!picked) return;
@@ -162,6 +168,7 @@ public partial class MainWindow
         var targets = new List<string>();
         if (darnerBox.IsChecked == true) targets.Add(AutoSaveDarner);
         if (victoryBox.IsChecked == true) targets.Add(AutoSaveVictory);
+        if (cnfBox.IsChecked == true) targets.Add(AutoSaveCnf);
         var missing = targets.Where(t => AutoSaveSavesFolder(t) == null).ToList();
         if (missing.Count > 0)
         {
@@ -208,12 +215,39 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Asks which runner's saves to bring back. Returns the chosen labels, or null when cancelled.</summary>
+    private List<string>? PickReSaveTargets(List<string> labels)
+    {
+        List<string>? result = null;
+        var win = NewDialog("Re-Save", 420, 340);
+        var stack = new StackPanel();
+        void Add(string text, List<string> chosen)
+        {
+            var button = new Button
+            {
+                Content = text,
+                Style = (Style)FindResource("SecondaryButton"),
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Padding = new Thickness(14, 8, 14, 8),
+                Margin = new Thickness(0, 0, 0, 6)
+            };
+            button.Click += (_, _) => { result = chosen; win.Close(); };
+            stack.Children.Add(button);
+        }
+        foreach (var label in labels) Add(label, new List<string> { label });
+        if (labels.Count > 1) Add("All (" + string.Join(", ", labels) + ")", new List<string>(labels));
+        var close = new Button { Content = "Cancel", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), IsCancel = true };
+        win.Content = DialogLayout(new UIElement[] { Txt("Which runner's saves do you want to bring back?", 14, "#F8FAFC"), stack }, close);
+        win.ShowDialog();
+        return result;
+    }
+
     private async void AutoSaveReSave_Click(object sender, RoutedEventArgs e)
     {
         if (_autoSaveBusy) return;
         if (!AutoSaveHasBackup()) { UpdateAutoSaveButtons(); return; }
         var backups = new List<(string Label, string Saves, string Backup)>();
-        foreach (var label in new[] { AutoSaveDarner, AutoSaveVictory })
+        foreach (var label in new[] { AutoSaveDarner, AutoSaveVictory, AutoSaveCnf })
         {
             var saves = AutoSaveSavesFolder(label);
             if (saves == null) continue;
@@ -225,6 +259,12 @@ public partial class MainWindow
             LocBox.Show("There is no saves.old backup to bring back yet. A backup is made the first time you press Install.",
                 "Re-Save", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
+        }
+        if (backups.Count > 1)
+        {
+            var picked = PickReSaveTargets(backups.Select(b => b.Label).ToList());
+            if (picked == null) return;
+            backups = backups.Where(b => picked.Contains(b.Label)).ToList();
         }
         var names = string.Join(", ", backups.Select(b => b.Label));
         if (LocBox.Show("Re-Save brings back the saves from before Install for: " + names + ". The current saves folder is deleted. Continue?",
