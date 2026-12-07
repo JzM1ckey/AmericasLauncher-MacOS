@@ -181,11 +181,10 @@
       }
     },
     "mac": {
-      "builtFile": "target/x86_64-apple-darwin/release/baremetal",
+      "builtFile": "target/release/baremetal",
       "checks": [
         "arm64",
         "macos15",
-        "rosetta",
         "xcode",
         "msc"
       ],

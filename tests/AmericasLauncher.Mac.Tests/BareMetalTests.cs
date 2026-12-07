@@ -17,7 +17,8 @@ public class BareMetalTests
         var mac = _catalog.Extras(p);
         Assert.Equal("https://github.com/BareMetalVI/BareMetalVI", p.GitUrl);
         Assert.Equal("tools/macos/run-native.sh", p.Exe);
-        Assert.Equal("target/x86_64-apple-darwin/release/baremetal", mac.BuiltFile);
+        Assert.Equal("target/release/baremetal", mac.BuiltFile);   // native arm64 since its #196 (no Rosetta)
+        Assert.DoesNotContain("rosetta", mac.Checks);
         Assert.True(mac.ConsoleFirst);
         Assert.True(_catalog.SupportsConsole(p));
         Assert.Equal("BAREMETAL_MSC_DYLIB", mac.ShaderConverterEnv);
