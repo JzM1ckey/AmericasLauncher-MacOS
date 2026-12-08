@@ -89,11 +89,11 @@ and draw straight to Metal. All of them are **experimental and not playable yet*
 | Runner | Based on | In the launcher | Repository |
 |---|---|---|---|
 | BareMetalVI | VIctory, without Wine (native Metal) | ✅ Install, update, launch (experimental) | [BareMetalVI/BareMetalVI](https://github.com/BareMetalVI/BareMetalVI) |
-| MacBox GDK | Its own clean-room layer: CrossOver Wine with a native Metal backend | ✅ Install, update, launch; Quick Play's main runner (experimental, new in 2.0.10). The launcher runs it as published. For testing, Settings > Experimental Patches can put a 16 GB memory patch and an M1 flat-colour fix on its code; each says what it does, when to turn it on and what its variables do | [0xjohnnydev/macbox-gdk](https://github.com/0xjohnnydev/macbox-gdk) |
+| MacBox GDK | Its own clean-room layer: CrossOver Wine with a native Metal backend | ✅ Install, update, launch; Quick Play's main runner (experimental, new in 2.0.10). The launcher runs it as published. For testing, Settings > Experimental Patches can put a 16 GB memory patch and an M1 flat-colour fix on its code; each says what it does, when to turn it on and what its variables do. With the memory patch a 16 GB M1 Pro plays in the world for about 20 minutes ([below](#macbox-on-a-16-or-18-gb-mac)) | [0xjohnnydev/macbox-gdk](https://github.com/0xjohnnydev/macbox-gdk) |
 
 Removed because their repositories were taken down or blocked (December 2026): VIctory-macOS
 (pragyaangaur/VIctory-macOS), VIctory Halfwave and Native VIctory for macOS. A Quick Play setup that used one asks
-for another runner. On a 16 GB Mac memory is what holds every runner back. The first start after a runner update can show a black screen for about 10 minutes while
+for another runner. On a 16 GB Mac memory is what holds every runner back; for MacBox see [below](#macbox-on-a-16-or-18-gb-mac). The first start after a runner update can show a black screen for about 10 minutes while
 its shaders compile; later starts are quick.
 
 BareMetalVI on the same Mac (Series S, 720p, 4-minute runs): once its shaders are cached it reaches the menus in
@@ -103,6 +103,35 @@ start compiles its shaders for about 2.5 minutes. It needs Apple's **Metal Shade
 Apple's install ([developer.apple.com/metal/shader-converter](https://developer.apple.com/metal/shader-converter/)),
 else a copy in an installed VIctory-based runner's Wine, so with it installed nothing more is needed.
 It also needs [rustup](https://rustup.rs).
+
+### MacBox on a 16 or 18 GB Mac
+
+MacBox as published asks for more memory than a 16 GB Mac has: the game's stream pool alone is sized for a
+console (3977 MB as a Series S), and macOS lets the GPU keep only part of the Mac's memory in place. The
+**16 GB memory** patch (Settings > Experimental Patches) brings it down:
+
+- the game's render targets and depth copies are made over the game's own memory, as on the console, instead
+  of memory of their own;
+- the stream pool is 2500 MB (`MACBOX_STREAM_BUDGET_MB`) and the game renders at 1280x720 (`MACBOX_RESOLUTION`);
+- the finest levels of large textures stay out of GPU memory, unused textures are capped, texture heaps are exact,
+  shader containers wait on disk;
+- GPU memory the game has not touched for 1200 frames is let go in 32 MB pieces, so macOS can compress it
+  instead of keeping it in place. On a 16 GB M1 Pro this alone took about 1.5 GB off the memory macOS keeps in place.
+
+Measured on a 16 GB M1 Pro (Series S, 720p): before, a 2500 MB stream pool ran out of GPU memory after about
+3.5 minutes; with the patch the game played about 23 minutes, through the bank to the boat mission, at about
+10 fps, with about 1.7 GB let go and no GPU errors. That run had every other app closed and macOS's limits on
+memory kept in place raised (they go back after a restart):
+
+```bash
+sudo sysctl vm.global_user_wire_limit=14000000000 vm.user_wire_limit=14000000000 iogpu.wired_limit_mb=13000
+```
+
+Without the raised limits, or with apps open, set `MACBOX_STREAM_BUDGET_MB=2000` to `2200` in Launch Options.
+Below about 1600 the world does not load. A lower pool means walls and detail can load late. An 18 GB Mac (M3 Pro)
+has about 2 GB more room and should run 2500 without raising the limits (not tested yet). With 32 GB or more the
+patch is not needed. Known issue: once in a while the game still crashes after 10-20 minutes in the world, a
+memory corruption still being tracked down; MacBox's crash report in its log now names what owns each address.
 
 Before installing MacBox GDK (or a VIctory-based Custom Runner), download Apple's **Game Porting Toolkit** yourself: sign in at
 [developer.apple.com](https://developer.apple.com/download/all/?q=game%20porting%20toolkit) (a free Apple account

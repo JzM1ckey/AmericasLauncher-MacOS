@@ -1,3 +1,267 @@
+diff --git a/apps/gdk-run/src/run.rs b/apps/gdk-run/src/run.rs
+index 65a6687..a725e2e 100644
+--- a/apps/gdk-run/src/run.rs
++++ b/apps/gdk-run/src/run.rs
+@@ -249,6 +249,7 @@ pub fn run(
+         return Ok(0);
+     }
+     gdk_loader::report_crashes();
++    gdk_loader::describe_addresses_with(gdk_gpu::describe_address);
+     gdk_loader::log_crashes_to(temp.with_file_name("crashes.log"));
+     gdk_hle::runtime::use_console_timers();
+     #[cfg(feature = "diagnostics")]
+@@ -272,6 +273,9 @@ pub fn run(
+     if let Some(line) = gdk_gpu::profile::start(titled) {
+         println!("profile        {line}");
+     }
++    stream_budget(image.base(), &hash, matches!(console, Console::SeriesS));
++    wc_heap(image.base(), &hash);
++    resolution(image.base(), &hash, matches!(console, Console::SeriesS));
+     // SAFETY: imports are bound; from here on we run title code.
+     let main = unsafe { Arc::new(image).spawn_main(dlls)? };
+     let code = main
+@@ -364,6 +368,241 @@ fn poke(base: usize, size: usize) {
+     });
+ }
+ 
++/// The immediates of the title's `xmem_set_stream_budgets` (build 1.0.2.1,
++/// blake3 below; found from larp's `g_mem_stream_pool_budget` at
++/// `0x9C3E060` and `g_mem_stream_category_budgets` at `0x98D26E0`): the
++/// instruction's RVA, its opcode bytes, the immediate's size, its value, and
++/// which console's budget it is (`Some(true)` Series S, `Some(false)`
++/// Series X, `None` both).
++const STREAM_BUDGET_BUILD: &str = "b99f876b74d4a77f03af5f878223b27bd647b5c35a79d5decd9f716504239e93";
++const STREAM_BUDGET_IMMEDIATES: &[(u32, &[u8], usize, u64, Option<bool>)] = &[
++    (0x247_969B, &[0xB8], 4, 0x4050_0000, Some(true)),           // category 0, S (1029 MB)
++    (0x247_96A0, &[0xB9], 4, 0x73F0_0000, Some(false)),          // category 0, X
++    (0x247_96A5, &[0xBA], 4, 0x0F60_0000, Some(false)),          // category 1, X
++    (0x247_96AA, &[0x41, 0xB9], 4, 0x0100_0000, Some(true)),     // categories 5 and 7, S
++    (0x247_96B0, &[0x41, 0xBA], 4, 0x0400_0000, Some(false)),    // categories 5 and 7, X
++    (0x247_96B6, &[0x41, 0xB8], 4, 0x0C80_0000, Some(false)),    // category 2, X
++    (0x247_96BC, &[0x49, 0xBB], 8, 0x1_85C0_0000, Some(false)),  // the pool, X (6236 MB)
++    (0x247_96CA, &[0xB8], 4, 0x0600_0000, Some(true)),           // category 1, S
++    (0x247_96D3, &[0x41, 0xB9], 4, 0xF890_0000, Some(true)),     // the pool, S (3977 MB)
++    (0x247_96DD, &[0xB8], 4, 0x0640_0000, None),                 // category 2 (S), category 4
++    (0x247_96FB, &[0x48, 0xC7, 0x05, 0x0A, 0x90, 0x45, 0x07], 4, 0x0080_0000, None), // category 6
++    (0x247_970D, &[0x48, 0xC7, 0x05, 0xE0, 0x8F, 0x45, 0x07], 4, 0x0500_0000, None), // category 3
++    (0x247_9726, &[0x48, 0xC7, 0x05, 0xEF, 0x8F, 0x45, 0x07], 4, 0x0010_0000, None), // category 8
++];
++/// The pool budgets the title sets: Series S, Series X.
++const STREAM_POOLS: [u64; 2] = [0xF890_0000, 0x1_85C0_0000];
++
++/// `MACBOX_STREAM_BUDGET_MB=<MB>` (port of larp's `--stream-budget`): the
++/// title's budget for streamed textures and geometry is this, and its ten
++/// category budgets are lowered in the same ratio. The title sizes them for
++/// a console's memory (3977 MB as a Series S, 6236 as a Series X) and asks
++/// the system nothing; its pager then makes its pool that size at once (one
++/// physical section: here one Metal buffer), and its own fit lowers the
++/// detail of the lowest-priority owners of a category over its budget. So
++/// a Mac with less GPU memory gets a smaller pool and a title that streams
++/// less. The budgets are immediates of the function that sets them, so
++/// they are rewritten in its code before the title runs (lowering the
++/// stored values afterwards is too late: the pool is made right after).
++/// Only lower: a value at or above the console's leaves it.
++#[cfg(windows)]
++fn stream_budget(base: usize, hash: &str, series_s: bool) {
++    let Some(mb) = std::env::var("MACBOX_STREAM_BUDGET_MB").ok().and_then(|v| v.trim().parse::<u64>().ok()).filter(|&mb| mb > 0) else {
++        return;
++    };
++    if hash != STREAM_BUDGET_BUILD {
++        println!("stream budget  MACBOX_STREAM_BUDGET_MB is set, but this build's budgets are not known; not used");
++        return;
++    }
++    // The title counts its use in 64 KiB pages.
++    let asked = (mb << 20) & !0xFFFF;
++    let scale = |value: u64, s: bool| -> Option<u64> {
++        let own = STREAM_POOLS[usize::from(!s)];
++        (asked < own).then(|| ((u128::from(value) * u128::from(asked) / u128::from(own)) as u64) & !0xFFFF)
++    };
++    let (mut done, mut failed) = (0, 0);
++    for &(rva, opcode, size, value, console) in STREAM_BUDGET_IMMEDIATES {
++        let Some(lowered) = scale(value, console.unwrap_or(series_s)) else { continue };
++        let (mut original, mut replacement) = (opcode.to_vec(), opcode.to_vec());
++        original.extend_from_slice(&value.to_le_bytes()[..size]);
++        replacement.extend_from_slice(&lowered.to_le_bytes()[..size]);
++        if gdk_loader::patch_code(base as u64, rva, &original, &replacement) {
++            done += 1;
++        } else {
++            failed += 1;
++        }
++    }
++    let own = STREAM_POOLS[usize::from(!series_s)];
++    if failed > 0 {
++        println!("stream budget  {failed} of the title's budget instructions were not as expected; the budgets may be partly lowered");
++    }
++    if asked < own {
++        println!(
++            "stream budget  the title's pool budget set to {} MB in place of {} MB (MACBOX_STREAM_BUDGET_MB), its category budgets in the same ratio ({done} immediates rewritten)",
++            asked >> 20,
++            own >> 20
++        );
++    } else {
++        println!("stream budget  {} MB is not below the title's {} MB; the title's stays", asked >> 20, own >> 20);
++    }
++}
++
++/// The title's frame settings for the build we know them in (from larp's
++/// `SettingsManager` and `OutputSize`): `frame_settings_mgr_apply(manager,
++/// block, flag)` and its first instructions (eight pushes), the output
++/// size's fields in the block, and the legacy 4K UI layout's flag and size.
++const SETTINGS_APPLY: (u32, [u8; 12]) =
++    (0x1D7_0C40, [0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53]);
++/// `mov eax, 05200000h` (Series S) and `mov ecx, 04000000h` (Series X): the
++/// size of the title's UI memory pool. It asserts at +0x247AF2D when more
++/// than 2 MiB of the pool stays unused, so the pool follows the size.
++const UI_POOL: [(u32, [u8; 5]); 2] =
++    [(0x247_AD45, [0xB8, 0x00, 0x00, 0x20, 0x05]), (0x247_AD4A, [0xB9, 0x00, 0x00, 0x00, 0x04])];
++
++/// The UI pool for two legacy 3840x2160 UI surfaces and two `w` x `h`
++/// RGBA8 UI targets in 64 KiB tiles of 128x128 pixels, on 2 MiB (larp's
++/// `ui_pool_bytes_for`).
++fn ui_pool_bytes(w: u32, h: u32) -> u32 {
++    let tiles = |w: u32, h: u32| u64::from(w.div_ceil(128)) * u64::from(h.div_ceil(128)) * 65_536;
++    (tiles(3840, 2160) * 2 + tiles(w, h) * 2).next_multiple_of(2 << 20) as u32
++}
++
++/// `MACBOX_RESOLUTION=<W>x<H>` (as larp's `LARP_RESOLUTION`): the size the
++/// title renders its frame at, in place of the console's (1920x1080 as a
++/// Series S). Its render targets shrink with it, so it saves GPU memory and
++/// time; the window scales the frame. Every settings block the title makes
++/// current gets the size (and the legacy 4K UI layout, so menus keep their
++/// scale), and its UI pool is sized to match.
++#[cfg(windows)]
++fn resolution(base: usize, hash: &str, series_s: bool) {
++    let Ok(v) = std::env::var("MACBOX_RESOLUTION") else { return };
++    let Some((w, h)) = v.trim().split_once(['x', 'X']).and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?))) else {
++        println!("resolution     MACBOX_RESOLUTION={v} is not <width>x<height>; not used");
++        return;
++    };
++    if !(640..=3840).contains(&w) || !(360..=2160).contains(&h) {
++        println!("resolution     {w}x{h} is outside 640x360..3840x2160; not used");
++        return;
++    }
++    if hash != STREAM_BUDGET_BUILD {
++        println!("resolution     MACBOX_RESOLUTION is set, but this build's settings are not known; not used");
++        return;
++    }
++    let stock = if series_s { (1920, 1080) } else { (3840, 2160) };
++    if (w, h) != stock {
++        let pool = ui_pool_bytes(w, h).to_le_bytes();
++        let (rva, original) = UI_POOL[usize::from(!series_s)];
++        let mut replacement = original;
++        replacement[1..].copy_from_slice(&pool);
++        if !gdk_loader::patch_code(base as u64, rva, &original, &replacement) {
++            println!("resolution     the title's UI pool instruction is not as expected; not used");
++            return;
++        }
++    }
++    // rdx is the block: its output size, and the legacy UI layout below 4K.
++    let mut prologue = Vec::new();
++    let mut store = |at: u16, value: u32| {
++        prologue.extend_from_slice(&[0xC7, 0x82]);
++        prologue.extend_from_slice(&u32::from(at).to_le_bytes());
++        prologue.extend_from_slice(&value.to_le_bytes());
++    };
++    store(0x654, w);
++    store(0x658, h);
++    if (w, h) != (3840, 2160) {
++        store(0x63C, 3840);
++        store(0x640, 2160);
++        // mov byte [rdx+638h], 1
++        prologue.extend_from_slice(&[0xC6, 0x82, 0x38, 0x06, 0x00, 0x00, 0x01]);
++    }
++    if !gdk_loader::hook_entry(base as u64, SETTINGS_APPLY.0, &SETTINGS_APPLY.1, &prologue) {
++        println!("resolution     the title's settings function is not as expected; not used");
++        return;
++    }
++    println!("resolution     the title renders at {w}x{h} (MACBOX_RESOLUTION), its UI memory pool {} MiB", ui_pool_bytes(w, h) >> 20);
++}
++
++#[cfg(test)]
++mod resolution_tests {
++    #[test]
++    fn ui_pool_matches_larp() {
++        assert_eq!(super::ui_pool_bytes(1920, 1080), 0x0520_0000);
++        assert_eq!(super::ui_pool_bytes(2560, 1440), 0x05E0_0000);
++        assert_eq!(super::ui_pool_bytes(1280, 720), 72 << 20);
++    }
++}
++
++/// The title's write-combined heap (memtype 2) for the build we know it in
++/// (from larp's `Capacities`): its size in the two rows of
++/// `g_mem_memtype_size_table` (Series S, Series X: RVA and value), and its
++/// allocator object `g_mem_wc_heap_allocator` (+48 the heap's size, +88 the
++/// bytes handed out, +128 the largest allocation).
++const WC_HEAP_SIZES: [(u32, u64); 2] = [(0x618_6268, 0x4FD0_0000), (0x618_62B8, 0x8970_0000)];
++const WC_HEAP_ALLOCATOR: usize = 0x71C_2808;
++
++/// `MACBOX_WC_HEAP_MB=<MB>`: the title's write-combined heap made this
++/// size in place of the console's (1277 MB as a Series S, 2199 as a Series
++/// X). The title commits the whole heap at start, and under Metal every
++/// commit is one wrap that stays resident, so the heap's full size is held
++/// in the Mac's memory however little of it the title uses. The title
++/// stops at a break when an allocation finds no room, so it is only
++/// lowered, never below what it uses (`MACBOX_WC_HEAP_LOG=1` logs the use
++/// and its peak every 10 s; it is logged too when the size is set).
++#[cfg(windows)]
++fn wc_heap(base: usize, hash: &str) {
++    let mb = std::env::var("MACBOX_WC_HEAP_MB").ok().and_then(|v| v.trim().parse::<u64>().ok()).filter(|&mb| mb > 0);
++    let log = mb.is_some() || std::env::var("MACBOX_WC_HEAP_LOG").as_deref() == Ok("1");
++    if !log {
++        return;
++    }
++    if hash != STREAM_BUDGET_BUILD {
++        println!("wc heap        this build's write-combined heap is not known; MACBOX_WC_HEAP_* not used");
++        return;
++    }
++    if let Some(mb) = mb {
++        // 2 MiB pages: the title reserves it with them.
++        let size = (mb << 20).next_multiple_of(2 << 20);
++        for (rva, own) in WC_HEAP_SIZES {
++            if size >= own {
++                continue;
++            }
++            let ok = gdk_loader::patch_code(base as u64, rva, &own.to_le_bytes(), &size.to_le_bytes());
++            println!(
++                "wc heap        {} at title+{rva:#x}: {} MB in place of {} MB (MACBOX_WC_HEAP_MB)",
++                if ok { "set" } else { "NOT set (other bytes)" },
++                size >> 20,
++                own >> 20
++            );
++        }
++    }
++    let allocator = base + WC_HEAP_ALLOCATOR;
++    std::thread::Builder::new()
++        .name("macbox-wc-heap".into())
++        .spawn(move || {
++            let mut peak = 0u64;
++            loop {
++                std::thread::sleep(std::time::Duration::from_secs(10));
++                // SAFETY: eight-byte fields of the title's allocator object,
++                // a global inside the mapped image.
++                let (size, used, largest) = unsafe {
++                    (
++                        ((allocator + 48) as *const u64).read_volatile(),
++                        ((allocator + 88) as *const u64).read_volatile(),
++                        ((allocator + 128) as *const u64).read_volatile(),
++                    )
++                };
++                peak = peak.max(used);
++                println!(
++                    "wc heap        use {} MB of {} MB, peak {} MB, largest allocation {} MB",
++                    used >> 20,
++                    size >> 20,
++                    peak >> 20,
++                    largest >> 20
++                );
++            }
++        })
++        .ok();
++}
++
+ /// DLLs the host or our runtime provide are never taken from the title.
+ #[cfg(windows)]
+ fn title_dll(host: &gdk_hle::HostPolicy, dll: &str) -> bool {
 diff --git a/crates/gdk-gpu/src/alias.rs b/crates/gdk-gpu/src/alias.rs
 index 39fceda..c2673a1 100644
 --- a/crates/gdk-gpu/src/alias.rs
@@ -25,11 +289,318 @@ index 39fceda..c2673a1 100644
          Some(Self {
              handle: buf.handle,
              gpu: buf.gpu,
+diff --git a/crates/gdk-gpu/src/copystat.rs b/crates/gdk-gpu/src/copystat.rs
+index aa2fb35..e522b1d 100644
+--- a/crates/gdk-gpu/src/copystat.rs
++++ b/crates/gdk-gpu/src/copystat.rs
+@@ -486,7 +486,7 @@ pub(crate) static HEAP_BYTES: AtomicU64 = AtomicU64::new(0);
+ 
+ /// Allocations of at least this many bytes name their caller, once per
+ /// power-of-two size class (who holds the big blocks of our heap).
+-const LARGE: usize = 32 << 20;
++const LARGE: usize = 4 << 20;
+ 
+ /// Blocks this large get virtual memory of their own from Wine's heap
+ /// (smaller ones come from its pages), so making or freeing one takes
+@@ -713,6 +713,138 @@ mod bench {
+     }
+ }
+ 
++/// Local diagnostics: a sampling profile of the heap Rust code holds. About
++/// once per [`SAMPLE`] bytes made, the allocation's callers (raw return
++/// addresses) are noted; [`heap_sites_text`] lists the callers holding the most
++/// of what is still live, as offsets in gdk-run.exe for `llvm-addr2line`.
++mod sampler {
++    use std::cell::Cell;
++    use std::collections::HashMap;
++    use std::sync::Mutex;
++    use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
++
++    pub(super) const SAMPLE: u64 = 256 << 10;
++    const FRAMES: usize = 10;
++    type Site = [usize; FRAMES];
++
++    struct State {
++        live: HashMap<usize, (u32, u64)>,
++        ids: HashMap<Site, u32>,
++        sites: Vec<(Site, u64)>,
++    }
++    static STATE: Mutex<Option<State>> = Mutex::new(None);
++    static SAMPLED: AtomicUsize = AtomicUsize::new(0);
++
++    std::thread_local! {
++        static INSIDE: Cell<bool> = const { Cell::new(false) };
++        static LEFT: Cell<u64> = const { Cell::new(SAMPLE) };
++    }
++
++    fn guarded(f: impl FnOnce()) {
++        if INSIDE.with(|i| i.replace(true)) {
++            return;
++        }
++        f();
++        INSIDE.with(|i| i.set(false));
++    }
++
++    pub(super) fn made(p: *mut u8, size: usize) {
++        let take = LEFT.with(|l| {
++            let left = l.get();
++            if (size as u64) < left {
++                l.set(left - size as u64);
++                false
++            } else {
++                l.set(SAMPLE);
++                true
++            }
++        });
++        if !take {
++            return;
++        }
++        guarded(|| {
++            let mut site: Site = [0; FRAMES];
++            // SAFETY: fills at most FRAMES pointers of our local array.
++            let n = unsafe {
++                windows_sys::Win32::System::Diagnostics::Debug::RtlCaptureStackBackTrace(
++                    3,
++                    FRAMES as u32,
++                    site.as_mut_ptr().cast(),
++                    std::ptr::null_mut(),
++                )
++            } as usize;
++            if n == 0 {
++                return;
++            }
++            let weight = SAMPLE.max(size as u64);
++            let mut st = STATE.lock().unwrap_or_else(|e| e.into_inner());
++            let st = st.get_or_insert_with(|| State { live: HashMap::new(), ids: HashMap::new(), sites: Vec::new() });
++            let id = match st.ids.get(&site) {
++                Some(&id) => id,
++                None => {
++                    let id = st.sites.len() as u32;
++                    st.sites.push((site, 0));
++                    st.ids.insert(site, id);
++                    id
++                }
++            };
++            st.sites[id as usize].1 += weight;
++            if let Some((old, w)) = st.live.insert(p as usize, (id, weight)) {
++                st.sites[old as usize].1 = st.sites[old as usize].1.saturating_sub(w);
++            }
++            SAMPLED.store(st.live.len(), Relaxed);
++        });
++    }
++
++    pub(super) fn freed(p: *mut u8) {
++        if SAMPLED.load(Relaxed) == 0 {
++            return;
++        }
++        guarded(|| {
++            let mut st = STATE.lock().unwrap_or_else(|e| e.into_inner());
++            let Some(st) = st.as_mut() else { return };
++            if let Some((id, w)) = st.live.remove(&(p as usize)) {
++                st.sites[id as usize].1 = st.sites[id as usize].1.saturating_sub(w);
++                SAMPLED.store(st.live.len(), Relaxed);
++            }
++        });
++    }
++
++    pub(crate) fn text() -> String {
++        let mut out = String::new();
++        guarded(|| {
++            // SAFETY: the module handle of the running exe.
++            let base = unsafe { windows_sys::Win32::System::LibraryLoader::GetModuleHandleW(std::ptr::null()) } as usize;
++            let rows: Vec<(Site, u64)> = {
++                let st = STATE.lock().unwrap_or_else(|e| e.into_inner());
++                let Some(st) = st.as_ref() else { return };
++                let mut rows = st.sites.clone();
++                rows.sort_unstable_by(|a, b| b.1.cmp(&a.1));
++                rows.truncate(12);
++                rows
++            };
++            let text: Vec<String> = rows
++                .iter()
++                .map(|(site, w)| {
++                    let frames: Vec<String> = site
++                        .iter()
++                        .filter(|&&a| a != 0)
++                        .map(|&a| if a > base && a - base < (1 << 30) { format!("{:#x}", a - base) } else { "x".into() })
++                        .collect();
++                    format!("{}MB<{}>", w >> 20, frames.join(","))
++                })
++                .collect();
++            out = text.join(" ");
++        });
++        out
++    }
++}
++
++/// Local diagnostics: callers holding the most live heap (see `sampler`).
++pub(crate) fn heap_sites_text() -> String {
++    sampler::text()
++}
++
+ // SAFETY: every call goes to the system allocator unchanged; only counted.
+ unsafe impl std::alloc::GlobalAlloc for CountingAlloc {
+     unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
+@@ -728,6 +860,7 @@ unsafe impl std::alloc::GlobalAlloc for CountingAlloc {
+                 );
+             }
+             HEAP_BYTES.fetch_add(layout.size() as u64, Relaxed);
++            sampler::made(p, layout.size());
+             if layout.size() >= LARGE {
+                 note_large(layout.size());
+             }
+@@ -748,6 +881,7 @@ unsafe impl std::alloc::GlobalAlloc for CountingAlloc {
+                 );
+             }
+             HEAP_BYTES.fetch_add(layout.size() as u64, Relaxed);
++            sampler::made(p, layout.size());
+             if layout.size() >= LARGE {
+                 note_large(layout.size());
+             }
+@@ -757,6 +891,7 @@ unsafe impl std::alloc::GlobalAlloc for CountingAlloc {
+ 
+     unsafe fn dealloc(&self, p: *mut u8, layout: std::alloc::Layout) {
+         HEAP_BYTES.fetch_sub(layout.size() as u64, Relaxed);
++        sampler::freed(p);
+         let started = (layout.size() >= BIG).then(std::time::Instant::now);
+         // SAFETY: a block this allocator handed out with this layout.
+         unsafe { std::alloc::System.dealloc(p, layout) }
+@@ -783,6 +918,8 @@ unsafe impl std::alloc::GlobalAlloc for CountingAlloc {
+             }
+             HEAP_BYTES.fetch_sub(layout.size() as u64, Relaxed);
+             HEAP_BYTES.fetch_add(size as u64, Relaxed);
++            sampler::freed(p);
++            sampler::made(q, size);
+             if size >= LARGE {
+                 note_large(size);
+             }
+diff --git a/crates/gdk-gpu/src/descriptor/inline.rs b/crates/gdk-gpu/src/descriptor/inline.rs
+index 6d0d3d0..8496e37 100644
+--- a/crates/gdk-gpu/src/descriptor/inline.rs
++++ b/crates/gdk-gpu/src/descriptor/inline.rs
+@@ -157,12 +157,61 @@ fn constant_of(i: u32, generation: u32) -> View {
+ 
+ /// A placed view's shape and its address.
+ fn shape_of(unordered: bool, resource: &[u32; 14], desc: &[u32; 16]) -> (Shape, u64) {
++    let (resource, desc) = &without_padding(unordered, *resource, *desc);
+     let mut rest = [0u32; 14];
+     rest[..10].copy_from_slice(&desc[..10]);
+     rest[10..].copy_from_slice(&desc[12..]);
+     ((unordered, *resource, rest), u64::from(desc[10]) | u64::from(desc[11]) << 32)
+ }
+ 
++/// Local (from Darner's `normal_placed`, Gimzzy's leak fix #2): the words
++/// of a placed view's resource and view descriptions that are padding or
++/// another dimension's union member, cleared. The title leaves them as its
++/// stack held them, so one view came as ever new shapes: Darner saw the
++/// 4,194,304 shapes fill in 20 minutes, then 3.3 GB of table entries and the
++/// frame time doubled. `MACBOX_PLACED_NORMAL=0` keeps them as given.
++fn without_padding(unordered: bool, mut resource: [u32; 14], mut desc: [u32; 16]) -> ([u32; 14], [u32; 16]) {
++    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    if !*ON.get_or_init(|| std::env::var_os("MACBOX_PLACED_NORMAL").is_none_or(|v| v != "0")) {
++        return (resource, desc);
++    }
++    resource[1] = 0;
++    resource[13] = 0;
++    let (start, used) = if unordered {
++        (2, match desc[1] {
++            1 => 7,
++            2 => 1,
++            3 => 3,
++            4 => 2,
++            5 => 4,
++            6 => 1,
++            7 => 2,
++            8 => 3,
++            _ => 8,
++        })
++    } else {
++        desc[3] = 0;
++        (4, match desc[1] {
++            1 => 5,
++            2 => 3,
++            3 => 5,
++            4 => 4,
++            5 => 6,
++            6 => 1,
++            7 => 2,
++            8 => 3,
++            9 => 3,
++            10 => 5,
++            11 => 2,
++            _ => 6,
++        })
++    };
++    for w in &mut desc[(start + used).min(10)..10] {
++        *w = 0;
++    }
++    (resource, desc)
++}
++
+ /// The number of `shape`, a new one if it is not there yet; `None` when the
+ /// shapes are full (the view is then a table entry).
+ fn shape_number(shape: Shape) -> Option<u32> {
+diff --git a/crates/gdk-gpu/src/draw.rs b/crates/gdk-gpu/src/draw.rs
+index a0928eb..b4955b7 100644
+--- a/crates/gdk-gpu/src/draw.rs
++++ b/crates/gdk-gpu/src/draw.rs
+@@ -4928,6 +4928,7 @@ void main(uint3 id : SV_DispatchThreadID) {
+             crate::pipeline::Translated {
+                 host: host_shader,
+                 used: used_entries,
++                packed: Vec::new(),
+             },
+         );
+         let hp = HostPipeline::new(&[shader], None).expect("compute host pipeline");
 diff --git a/crates/gdk-gpu/src/lib.rs b/crates/gdk-gpu/src/lib.rs
-index ffe1d9d..def463b 100644
+index ffe1d9d..e954172 100644
 --- a/crates/gdk-gpu/src/lib.rs
 +++ b/crates/gdk-gpu/src/lib.rs
-@@ -257,6 +257,7 @@ pub fn title_memory_committed(at: usize, len: usize) {
+@@ -93,6 +93,8 @@ mod list_bench;
+ mod memory;
+ #[cfg(windows)]
+ pub(crate) mod metal;
++#[cfg(windows)]
++pub use metal::status as metal_status;
+ pub mod object;
+ pub mod pipeline;
+ #[cfg(windows)]
+@@ -244,6 +246,34 @@ pub use physical_runs::{
+     mapped as physical_mapped, mapped_metal as physical_mapped_metal, unmapped as physical_unmapped,
+ };
+ 
++/// Local: wraps title memory `[at, at + len)` that was remapped onto
++/// Local: what of ours covers title address `va` (a wrap, a texture placed
++/// over title memory, the placed texture just below), for crash reports.
++/// Never blocks: a lock held elsewhere gives "busy".
++#[cfg(windows)]
++pub fn describe_address(va: usize, textures_only: bool) -> Option<String> {
++    if !metal::on() || !(0x10000..0x7ff0_0000_0000).contains(&va) {
++        return None;
++    }
++    let mut parts = Vec::new();
++    let textures = metal::texture::describe_textures(va);
++    if textures_only && textures.is_none() {
++        return None;
++    }
++    parts.extend(metal::memory::describe(va));
++    parts.extend(metal::texture::describe_placed(va));
++    parts.extend(textures);
++    (!parts.is_empty()).then(|| parts.join("; "))
++}
++
++/// `handle`'s buffer at `base_offset` (a placement heap), as a section's view.
++#[cfg(windows)]
++pub fn metal_wrap_slice(at: usize, len: usize, handle: u64, base_offset: usize, gpu: u64) {
++    if metal::on() && at != 0 {
++        metal::memory::wrap_slice(at, len, handle, base_offset, gpu);
++    }
++}
++
+ /// Wraps committed title memory `[at, at + len)` for Metal (`MACBOX_GPU=metal`).
+ #[cfg(windows)]
+ pub fn title_memory_committed(at: usize, len: usize) {
+@@ -257,6 +287,7 @@ pub fn title_memory_committed(at: usize, len: usize) {
  pub fn metal_memory_unmapping(at: usize, len: usize) {
      if metal::on() && at != 0 {
          metal::memory::unwrap(at, len);
@@ -37,7 +608,7 @@ index ffe1d9d..def463b 100644
      }
  }
  
-@@ -264,6 +265,7 @@ pub fn metal_memory_unmapping(at: usize, len: usize) {
+@@ -264,6 +295,7 @@ pub fn metal_memory_unmapping(at: usize, len: usize) {
  #[cfg(windows)]
  pub fn metal_memory_unmapping_physical(at: usize, len: usize) -> Option<u64> {
      if metal::on() && at != 0 {
@@ -45,7 +616,7 @@ index ffe1d9d..def463b 100644
          metal::memory::unwrap_deferred(at, len)
      } else {
          None
-@@ -274,6 +276,7 @@ pub fn metal_memory_unmapping_physical(at: usize, len: usize) -> Option<u64> {
+@@ -274,6 +306,7 @@ pub fn metal_memory_unmapping_physical(at: usize, len: usize) -> Option<u64> {
  #[cfg(windows)]
  pub fn metal_memory_unmapping_physical_batch(ranges: &[(usize, usize)]) -> Option<u64> {
      if metal::on() && !ranges.is_empty() {
@@ -74,10 +645,29 @@ index 9dc58a5..e8e7ba9 100644
      [(t.width >> level).max(1), (t.height >> level).max(1), depth]
  }
 diff --git a/crates/gdk-gpu/src/metal/bridge.rs b/crates/gdk-gpu/src/metal/bridge.rs
-index 6f491cd..5dc1b46 100644
+index 6f491cd..4cdd77b 100644
 --- a/crates/gdk-gpu/src/metal/bridge.rs
 +++ b/crates/gdk-gpu/src/metal/bridge.rs
-@@ -284,6 +284,13 @@ pub(crate) struct TextureArgs {
+@@ -19,7 +19,7 @@ use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress
+ 
+ /// The library's version of the entries, structs and stream commands;
+ /// raised with any change (tools/macos/metal-bridge.sh has the same).
+-pub(crate) const ABI: u64 = 18;
++pub(crate) const ABI: u64 = 20;
+ 
+ /// The library's entries, by their index in `__wine_unix_call_funcs`.
+ #[derive(Clone, Copy, Debug)]
+@@ -45,6 +45,9 @@ pub(crate) enum Call {
+     NewBuffer = 16,
+     #[cfg(all(test, macbox_dxc_metal))]
+     ArchiveStats = 17,
++    SparseStats = 18,
++    /// Local: a wrap in or out of the residency set.
++    Residency = 19,
+ }
+ 
+ /// A shared, untracked Metal buffer (`make_buffer`).
+@@ -284,6 +287,16 @@ pub(crate) struct TextureArgs {
      pub(crate) ok: u64,
      pub(crate) handle: u64,
      pub(crate) resource_id: u64,
@@ -88,14 +678,219 @@ index 6f491cd..5dc1b46 100644
 +    pub(crate) place_limit: u64,
 +    /// Bytes a row of a linear texture over a buffer outside such heaps (0: none).
 +    pub(crate) place_row: u64,
++    /// In, 1 asks for a sparse texture (`MACBOX_TEX_SPARSE`); out, 1
++    /// if the bridge made one (its subresources get memory when written).
++    pub(crate) sparse: u64,
  }
  
  /// `MTLSamplerMinMagFilter`, `MTLSamplerMipFilter`, `MTLSamplerAddressMode`,
+@@ -309,6 +322,40 @@ pub(crate) struct SamplerArgs {
+     pub(crate) resource_id: u64,
+ }
+ 
++/// Local: `handle` put in (`resident` 1) or taken out of the residency set.
++#[repr(C)]
++#[derive(Default, Clone, Copy, Debug)]
++pub(crate) struct ResidencyArgs {
++    pub(crate) handle: u64,
++    pub(crate) resident: u64,
++}
++
++/// The sparse textures' counters (`sparse_stats`).
++#[repr(C)]
++#[derive(Default, Clone, Copy, Debug)]
++pub(crate) struct SparseStatsArgs {
++    /// Whether this Mac can make them (placement sparse textures, macOS 26).
++    pub(crate) available: u64,
++    pub(crate) textures: u64,
++    /// What they would take as ordinary textures.
++    pub(crate) dense_bytes: u64,
++    /// Tiles mapped to them, and the placement heaps holding the tiles.
++    pub(crate) mapped_bytes: u64,
++    pub(crate) heap_bytes: u64,
++    pub(crate) heaps: u64,
++    /// Subresources mapped and unmapped so far, and those filled with zeros
++    /// when mapped.
++    pub(crate) maps: u64,
++    pub(crate) unmaps: u64,
++    /// Asked for but made as ordinary textures.
++    pub(crate) fallbacks: u64,
++    pub(crate) zero_fills: u64,
++    /// Placement heaps given back.
++    pub(crate) released: u64,
++    /// Textures with nothing mapped that zeros are copied from.
++    pub(crate) twins: u64,
++}
++
+ /// The pipeline archive's counters (`archive_stats`); `flush` first waits
+ /// for queued registrations and writes the shard if it changed.
+ #[cfg(all(test, macbox_dxc_metal))]
 diff --git a/crates/gdk-gpu/src/metal/memory.rs b/crates/gdk-gpu/src/metal/memory.rs
-index c652434..cd8c9d9 100644
+index c652434..67ff28f 100644
 --- a/crates/gdk-gpu/src/metal/memory.rs
 +++ b/crates/gdk-gpu/src/metal/memory.rs
-@@ -1313,7 +1313,7 @@ pub(crate) fn wrap(at: usize, len: usize) {
+@@ -15,7 +15,7 @@
+ //! (`super::pages`), which wraps enter as they come and go.
+ 
+ use std::collections::{BTreeMap, VecDeque};
+-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
++use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+ use std::sync::{Mutex, RwLock};
+ 
+ use super::Handle;
+@@ -362,6 +362,9 @@ pub(crate) fn translate_root_view(va: u64) -> Option<Place> {
+     }
+     if let Some(p) = found {
+         collect(p.handle, p.wrap_id);
++        // A root view's reads have no known end: its first page only.
++        note_used(va, 1);
++        ensure_resident(p.handle);
+     }
+     found
+ }
+@@ -561,6 +564,10 @@ fn span_for_root_view(map: &BTreeMap<usize, Wrap>, va: usize, first: usize, run_
+ ///    for at least 4 frames (owned) or 30 frames (virtual).
+ /// 2. Cold owned spans unused for at least `min_age` frames when total
+ ///    remaining owned spans exceed `owned_bytes_limit` or `owned_count_limit`.
++///
++/// `is_pinned` names spans a live descriptor still uses. They are never
++/// picked, so they cannot spend `max_evict` on calls that cannot evict them.
++/// They still count as live owned bytes and entries.
+ fn select_evictable_spans(
+     entries: &[(usize, usize, bool, u64)],
+     frame: u64,
+@@ -568,6 +575,7 @@ fn select_evictable_spans(
+     owned_bytes_limit: u64,
+     owned_count_limit: usize,
+     max_evict: usize,
++    is_pinned: &mut dyn FnMut(usize, usize) -> bool,
+ ) -> Vec<(usize, usize)> {
+     if entries.is_empty() || max_evict == 0 {
+         return Vec::new();
+@@ -581,12 +589,11 @@ fn select_evictable_spans(
+     for &(s, l, owned, last_used) in &sorted {
+         let end = s.saturating_add(l);
+         let age = frame.saturating_sub(last_used);
+-        if end <= max_end && age >= if owned { 4 } else { 30 } {
+-            if out.len() < max_evict {
+-                out.push((s, l));
+-                continue;
+-            }
+-        } else if end > max_end {
++        if end <= max_end && age >= if owned { 4 } else { 30 } && out.len() < max_evict && !is_pinned(s, l) {
++            out.push((s, l));
++            continue;
++        }
++        if end > max_end {
+             max_end = end;
+         }
+         if owned {
+@@ -601,7 +608,7 @@ fn select_evictable_spans(
+             if out.len() >= max_evict || (owned_bytes <= owned_bytes_limit && rem_count <= owned_count_limit) {
+                 break;
+             }
+-            if frame.saturating_sub(lu) >= min_age {
++            if frame.saturating_sub(lu) >= min_age && !is_pinned(s, l) {
+                 out.push((s, l));
+                 owned_bytes = owned_bytes.saturating_sub(l as u64);
+                 rem_count -= 1;
+@@ -629,7 +636,19 @@ fn evict_cold_spans(frame: u64) {
+             .collect();
+         let owned_cnt = snap.iter().filter(|x| x.2).count();
+         let min_age = if owned_cnt > 256 { 90 } else { 180 };
+-        select_evictable_spans(&snap, frame, min_age, OWNED_BYTES_LIMIT, OWNED_COUNT_LIMIT, MAX_EVICT)
++        // Same lock order as the removal pass below: SPANS before descriptor::metal.
++        let mut is_pinned = |s: usize, l: usize| {
++            spans.get(&(s, l)).is_some_and(|w| crate::descriptor::metal::has_live_uses(w.wrap_id))
++        };
++        select_evictable_spans(
++            &snap,
++            frame,
++            min_age,
++            OWNED_BYTES_LIMIT,
++            OWNED_COUNT_LIMIT,
++            MAX_EVICT,
++            &mut is_pinned,
++        )
+     };
+     if candidates.is_empty() {
+         return;
+@@ -846,6 +865,8 @@ pub(crate) fn translate_checked(va: u64, len: u64) -> Option<(Place, bool)> {
+         None
+     }) {
+         collect(hit.handle, hit.wrap_id);
++        note_used(va, len);
++        ensure_resident(hit.handle);
+         return Some((hit, is_single));
+     }
+     let map = WRAPS.read().unwrap_or_else(|e| e.into_inner());
+@@ -872,6 +893,8 @@ pub(crate) fn translate_checked(va: u64, len: u64) -> Option<(Place, bool)> {
+     };
+     if let Some(p) = found {
+         collect(p.handle, p.wrap_id);
++        note_used(va, len);
++        ensure_resident(p.handle);
+         if (p.left as u64) >= len && p.wrap_offset <= va && p.wrap_offset <= p.offset && p.wrap_offset <= p.gpu {
+             WRAP_CACHE.with(|c| {
+                 let mut c = c.borrow_mut();
+@@ -1193,6 +1216,56 @@ pub(crate) fn wrap_slice(at: usize, len: usize, handle: Handle, base_offset: usi
+ /// wrap already starts there with that length. Ranges overlapping older
+ /// wraps replace them (the memory was released and committed again).
+ pub(crate) fn wrap(at: usize, len: usize) {
++    // Local: a big commit is wrapped as chunks, so the cold pass can take
++    // the chunks no GPU work touches out of the residency set (one wrap is
++    // made or left resident whole: the title's two big graphics heaps held
++    // ~2.2 GB never handed to GPU work in a wrap with a few hot pages).
++    // Ranges over a chunk's end get a span, as over the title's own
++    // adjacent commits; the page tables look up every 64 KiB page alone.
++    let chunk = split_chunk();
++    if chunk > 0 && len >= 4 * chunk && at % 0x10000 == 0 {
++        SPLITS.lock().unwrap_or_else(|e| e.into_inner()).insert(at, len);
++        let end = at + len;
++        let mut a = at;
++        while a < end {
++            let l = chunk.min(end - a);
++            wrap_one(a, l);
++            a += l;
++        }
++        return;
++    }
++    wrap_one(at, len);
++}
++
++/// Local: big commits wrapped in chunks, by start: their length, so
++/// releasing one by its start (`unwrap(at, 0)`) takes every chunk.
++static SPLITS: Mutex<BTreeMap<usize, usize>> = Mutex::new(BTreeMap::new());
++
++/// The length an unwrap of `[at, at + len)` covers: `len` 0 is the wrap
++/// starting at `at`, or every chunk of a big commit split there.
++fn unwrap_len(map: &BTreeMap<usize, Wrap>, at: usize, len: usize) -> usize {
++    let split = SPLITS.lock().unwrap_or_else(|e| e.into_inner()).remove(&at);
++    match (len, split) {
++        (0, Some(whole)) => whole,
++        (0, None) => map.get(&at).map_or(1, |w| w.len),
++        _ => len,
++    }
++}
++
++/// Local: the chunk big commits are wrapped in (`MACBOX_SPLIT_WRAPS_MB`,
++/// default 32; 0: whole).
++fn split_chunk() -> usize {
++    static CHUNK: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
++    *CHUNK.get_or_init(|| {
++        let mb = std::env::var("MACBOX_SPLIT_WRAPS_MB").ok().and_then(|v| v.trim().parse::<usize>().ok()).unwrap_or(32);
++        if mb != 32 {
++            tracing::warn!(mb, "MACBOX_SPLIT_WRAPS_MB: big title commits wrapped in chunks of this many MiB (0: whole)");
++        }
++        (mb << 20).next_power_of_two() & !0xFFFF
++    })
++}
++
++fn wrap_one(at: usize, len: usize) {
+     let Some(m) = super::metal() else { return };
+     if len == 0 {
+         return;
+@@ -1313,7 +1386,7 @@ pub(crate) fn wrap(at: usize, len: usize) {
  /// Wraps `[at, at + len)` of title memory for the GPU with every page
  /// temporarily writable so Metal maps the pages read-write in the GPU MMU
  /// even when the write watch currently guards them read-only.
@@ -104,8 +899,292 @@ index c652434..cd8c9d9 100644
      use windows_sys::Win32::System::Memory::{
          MEM_COMMIT, MEMORY_BASIC_INFORMATION, PAGE_EXECUTE_READWRITE, PAGE_READWRITE, VirtualProtect, VirtualQuery,
      };
+@@ -1394,6 +1467,13 @@ pub(crate) fn bury_view(handle: super::Handle) {
+ 
+ /// Releases a wrap or span once no list may still name it.
+ fn bury_wrap(w: &Wrap) {
++    // Local: a wrap taken out of the residency set (`cold_pass`) is forgotten
++    // there before its handle goes.
++    if COLD_OUT_COUNT.load(Ordering::Relaxed) > 0
++        && COLD_OUT.lock().unwrap_or_else(|e| e.into_inner()).as_mut().and_then(|m| m.remove(&w.handle)).is_some()
++    {
++        COLD_OUT_COUNT.fetch_sub(1, Ordering::Relaxed);
++    }
+     bury(w.handle);
+ }
+ 
+@@ -1747,7 +1827,7 @@ pub(crate) fn unwrap(at: usize, len: usize) {
+     let removed = {
+         let _building = BUILDING.write().unwrap_or_else(|e| e.into_inner());
+         let mut map = WRAPS.write().unwrap_or_else(|e| e.into_inner());
+-        let len = if len == 0 { map.get(&at).map_or(1, |w| w.len) } else { len };
++        let len = unwrap_len(&map, at, len);
+         remove_in(&mut map, at, len)
+     };
+     if !removed.is_empty() {
+@@ -1821,7 +1901,7 @@ pub(crate) fn unwrap_deferred(at: usize, len: usize) -> Option<u64> {
+     let removed = {
+         let _building = BUILDING.write().unwrap_or_else(|e| e.into_inner());
+         let mut map = WRAPS.write().unwrap_or_else(|e| e.into_inner());
+-        let len = if len == 0 { map.get(&at).map_or(1, |w| w.len) } else { len };
++        let len = unwrap_len(&map, at, len);
+         remove_in(&mut map, at, len)
+     };
+     finish_deferred_removed(removed)
+@@ -1953,6 +2033,62 @@ pub(crate) fn counts() -> (u64, usize, u64, u64, u64) {
+     )
+ }
+ 
++/// Local: the wrap holding `va`, for crash reports (see
++/// [`crate::describe_address`]).
++pub(crate) fn describe(va: usize) -> Option<String> {
++    let Ok(map) = WRAPS.try_read() else { return Some("wraps busy".into()) };
++    let (&start, w) = map.range(..=va).next_back()?;
++    if va - start >= w.len {
++        return None;
++    }
++    let cold = COLD_OUT.try_lock().ok().and_then(|m| m.as_ref().map(|m| m.contains_key(&w.handle))).unwrap_or(false);
++    Some(format!(
++        "{} wrap {start:#x}+{:#x} (offset {:#x}, buffer {:#x} at {:#x}{})",
++        if w.owned { "own" } else { "view" },
++        w.len,
++        va - start,
++        w.handle,
++        w.base_offset,
++        if cold { ", out of residency" } else { "" }
++    ))
++}
++
++/// Local: the wrap itself holding `va` (a physical section's view, or a
++/// standalone no-copy wrap), never a span over several nor a cached one:
++/// textures placed in a section's placement heap need the view's buffer.
++pub(crate) fn view_at(va: usize) -> Option<Place> {
++    let map = WRAPS.read().unwrap_or_else(|e| e.into_inner());
++    find(&map, va)
++}
++
++/// Local: bytes from `va` (at most `max`) over which the title's mapped views
++/// follow one another in the same buffer at the same distance as in its
++/// addresses: one stretch of a physical section, though the title mapped it as
++/// many 64 KiB views. A texture placed there sees the same pages as the title.
++pub(crate) fn contiguous_view_bytes(va: usize, max: usize) -> usize {
++    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    // Off unless `MACBOX_JOIN_VIEWS=1`: with it on, GPU writes to targets laid
++    // over joined views corrupted the title's data (crashes in the prison
++    // scene, 2026-12-07).
++    if !*ON.get_or_init(|| std::env::var("MACBOX_JOIN_VIEWS").is_ok_and(|v| v.trim() == "1")) {
++        return 0;
++    }
++    let map = WRAPS.read().unwrap_or_else(|e| e.into_inner());
++    let Some((&start, w)) = map.range(..=va).next_back() else { return 0 };
++    if va - start >= w.len {
++        return 0;
++    }
++    let (handle, base) = (w.handle, w.base_offset);
++    let mut end = start + w.len;
++    while end - va < max {
++        match map.get(&end) {
++            Some(n) if n.handle == handle && n.base_offset == base + (end - start) => end += n.len,
++            _ => break,
++        }
++    }
++    (end - va).min(max)
++}
++
+ /// Returns true if no wrap in `WRAPS` overlaps `[lo, hi)`.
+ pub(crate) fn range_unwrapped(lo: usize, hi: usize) -> bool {
+     if lo >= hi {
+@@ -1990,6 +2126,149 @@ pub(crate) fn wrapped_spans_in(lo: usize, hi: usize) -> Vec<(usize, usize)> {
+     out
+ }
+ 
++/// The frame each 64 KiB page of title memory was last handed to GPU work through [`translate`], in a table
++/// hashed by page (collisions only make pages look used). Addresses shaders
++/// compute themselves through the page tables are not seen, so pages counted
++/// cold may still be read.
++const USE_SLOTS: usize = 1 << 20;
++static PAGE_USED: [AtomicU32; USE_SLOTS] = [const { AtomicU32::new(0) }; USE_SLOTS];
++
++fn note_used(va: u64, len: u64) {
++    if !cold_on() && !super::queue::stats_timing_on() {
++        return;
++    }
++    let stamp = (crate::frame::current() as u32).max(1);
++    let first = va >> 16;
++    let last = (va + len.max(1) - 1) >> 16;
++    for page in first..=last.min(first + 4095) {
++        PAGE_USED[page as usize & (USE_SLOTS - 1)].store(stamp, Ordering::Relaxed);
++    }
++}
++
++/// Local (on unless `MACBOX_COLD_UNRESIDENT=0`): the title's own wraps
++/// none of whose pages [`translate`] handed out for [`COLD_FRAMES`] frames
++/// leave the residency set, so
++/// macOS may compress or page them out; one goes back in as `translate` hands
++/// out an address in it. GPU reads through the page tables are not seen: GPU
++/// errors in a run with it say such memory is read.
++static COLD_OUT: Mutex<Option<std::collections::HashMap<Handle, usize>>> = Mutex::new(None);
++static COLD_OUT_COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
++static COLD_BACK: AtomicU64 = AtomicU64::new(0);
++/// Wraps under 4 MiB, or cold for fewer than 1200 frames, stay: taking
++/// those out made GPU errors and 1 fps (their reads go through the page
++/// tables, which `translate` does not see).
++const COLD_FRAMES: u32 = 1200;
++const COLD_MIN_LEN: usize = 4 << 20;
++
++fn cold_on() -> bool {
++    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    *ON.get_or_init(|| {
++        let on = !std::env::var("MACBOX_COLD_UNRESIDENT").is_ok_and(|v| v.trim() == "0");
++        if !on {
++            tracing::warn!("MACBOX_COLD_UNRESIDENT=0: cold title wraps stay in the residency set");
++        }
++        on
++    })
++}
++
++fn ensure_resident(handle: Handle) {
++    if COLD_OUT_COUNT.load(Ordering::Relaxed) == 0 {
++        return;
++    }
++    let back = COLD_OUT.lock().unwrap_or_else(|e| e.into_inner()).as_mut().and_then(|m| m.remove(&handle));
++    if back.is_some() {
++        COLD_OUT_COUNT.fetch_sub(1, Ordering::Relaxed);
++        COLD_BACK.fetch_add(1, Ordering::Relaxed);
++        if let Some(m) = super::metal() {
++            m.set_resident(handle, true);
++        }
++    }
++}
++
++/// Takes cold title wraps out of the residency set (see [`COLD_OUT`]).
++pub(crate) fn cold_pass() {
++    if !cold_on() {
++        return;
++    }
++    let Some(m) = super::metal() else { return };
++    let now = crate::frame::current() as u32;
++    let cold: Vec<(Handle, usize)> = {
++        let map = WRAPS.read().unwrap_or_else(|e| e.into_inner());
++        map.iter()
++            .filter(|(_, w)| w.owned && w.len >= COLD_MIN_LEN)
++            .filter(|&(&start, w)| {
++                ((start >> 16)..((start + w.len + 0xFFFF) >> 16)).all(|page| {
++                    let at = PAGE_USED[page & (USE_SLOTS - 1)].load(Ordering::Relaxed);
++                    at == 0 || now.saturating_sub(at) > COLD_FRAMES
++                })
++            })
++            .map(|(_, w)| (w.handle, w.len))
++            .collect()
++    };
++    let mut out = COLD_OUT.lock().unwrap_or_else(|e| e.into_inner());
++    let out = out.get_or_insert_with(std::collections::HashMap::new);
++    let mut added = 0;
++    for (h, len) in cold {
++        if out.insert(h, len).is_none() {
++            COLD_OUT_COUNT.fetch_add(1, Ordering::Relaxed);
++            m.set_resident(h, false);
++            added += 1;
++        }
++    }
++    static BACK_SEEN: AtomicU64 = AtomicU64::new(0);
++    let back = COLD_BACK.load(Ordering::Relaxed);
++    if added == 0 && BACK_SEEN.swap(back, Ordering::Relaxed) == back {
++        return;
++    }
++    let bytes: usize = out.values().sum();
++    tracing::info!(
++        out = out.len(), out_mib = bytes >> 20, back = COLD_BACK.load(Ordering::Relaxed),
++        "metal: cold title wraps out of the residency set"
++    );
++}
++
++/// Bytes of the title's own wraps (no-copy buffers, wired whole when
++/// resident) by how long ago their pages were last used: within 10, 120 and
++/// 1200 frames, longer ago, and never.
++fn use_ages() -> String {
++    let now = crate::frame::current() as u32;
++    let mut by = [0u64; 5];
++    let (mut mixed, mut mixed_cold, mut biggest) = (0u64, 0u64, Vec::new());
++    let map = WRAPS.read().unwrap_or_else(|e| e.into_inner());
++    for (&start, w) in map.iter().filter(|(_, w)| w.owned) {
++        let mut hot = 0u64;
++        for page in (start >> 16)..((start + w.len + 0xFFFF) >> 16) {
++            let at = PAGE_USED[page & (USE_SLOTS - 1)].load(Ordering::Relaxed);
++            if at != 0 && now.saturating_sub(at) <= COLD_FRAMES {
++                hot += 1 << 16;
++            }
++        }
++        if hot > 0 && (w.len as u64) > hot {
++            mixed += 1;
++            mixed_cold += w.len as u64 - hot;
++            biggest.push((w.len as u64 - hot, w.len as u64));
++        }
++        for page in (start >> 16)..((start + w.len + 0xFFFF) >> 16) {
++            let at = PAGE_USED[page & (USE_SLOTS - 1)].load(Ordering::Relaxed);
++            let i = match now.saturating_sub(at) {
++                _ if at == 0 => 4,
++                0..=10 => 0,
++                11..=120 => 1,
++                121..=1200 => 2,
++                _ => 3,
++            };
++            by[i] += 1 << 16;
++        }
++    }
++    biggest.sort_unstable_by(|a, b| b.cmp(a));
++    let top: Vec<String> = biggest.iter().take(6).map(|(c, l)| format!("{}/{}M", c >> 20, l >> 20)).collect();
++    format!(
++        "own_use(10f={}M 120f={}M 1200f={}M older={}M never={}M) mixed_wraps={} cold_in_mixed={}M top_cold/len=[{}]",
++        by[0] >> 20, by[1] >> 20, by[2] >> 20, by[3] >> 20, by[4] >> 20,
++        mixed, mixed_cold >> 20, top.join(" ")
++    )
++}
++
+ /// Diagnostic breakdown of `WRAPS` and `SPANS` (called only when `MACBOX_METAL_STATS` is set).
+ pub(crate) fn debug_stats() -> String {
+     let (mut wo_c, mut wo_b, mut ws_c, mut ws_b) = (0u64, 0u64, 0u64, 0u64);
+@@ -2025,8 +2304,8 @@ pub(crate) fn debug_stats() -> String {
+         }
+     }
+     format!(
+-        "wraps_own={wo_c}({}M) wraps_slice={ws_c}({}M) spans_root={sr_c}({}M hot10={sr_hot}) spans_buf={sb_c}({}M) spans_virt={sv_c}",
+-        wo_b >> 20, ws_b >> 20, sr_b >> 20, sb_b >> 20
++        "wraps_own={wo_c}({}M) wraps_slice={ws_c}({}M) spans_root={sr_c}({}M hot10={sr_hot}) spans_buf={sb_c}({}M) spans_virt={sv_c} {}",
++        wo_b >> 20, ws_b >> 20, sr_b >> 20, sb_b >> 20, use_ages()
+     )
+ }
+ 
+@@ -2310,10 +2589,26 @@ mod tests {
+             (0x20_0000, 0x2000, true, 15),
+             (0x30_0000, 0x2000, true, 195), // fresh (< min_age 180) -> keep
+         ];
+-        let picked = select_evictable_spans(&entries, 200, 180, 0x5000, 10, 64);
++        let picked = select_evictable_spans(&entries, 200, 180, 0x5000, 10, 64, &mut |_, _| false);
+         assert_eq!(picked, vec![(0x1000, 0x2000), (0x3000, 0x1000), (0x10_0000, 0x2000), (0x20_0000, 0x2000)]);
+     }
+ 
++    #[test]
++    fn select_evictable_spans_pinned_spans_do_not_use_the_eviction_quota() {
++        // Enclosing fresh owned span, so the 300 spans below are subsumed by it.
++        let mut entries = vec![(0x1000, 0x100_0000, true, 199)];
++        // 300 old subsumed owned spans, all named by a live descriptor.
++        let pinned_range = 0x1100..=0x1000 + 300 * 0x100;
++        for i in 1..=300 {
++            entries.push((0x1000 + i * 0x100, 0x100, true, 10));
++        }
++        // One old standalone owned span; owned bytes exceed the limit only because of it.
++        entries.push((0x2000_0000, 0x2000, true, 10));
++        // Quota 64: before the fix the 300 pinned spans filled it and the cold span was never picked.
++        let picked = select_evictable_spans(&entries, 200, 180, 0x1000, 0, 64, &mut |s, _| pinned_range.contains(&s));
++        assert_eq!(picked, vec![(0x2000_0000, 0x2000)]);
++    }
++
+     #[test]
+     fn segment_valid_skips_unrelated_unmaps_and_detects_pinned_unmap_or_short_root_grow() {
+         let (u0, g0) = epochs();
 diff --git a/crates/gdk-gpu/src/metal/mod.rs b/crates/gdk-gpu/src/metal/mod.rs
-index 351675b..30e34aa 100644
+index 351675b..9bb69b7 100644
 --- a/crates/gdk-gpu/src/metal/mod.rs
 +++ b/crates/gdk-gpu/src/metal/mod.rs
 @@ -220,6 +220,12 @@ impl Metal {
@@ -121,11 +1200,409 @@ index 351675b..30e34aa 100644
      fn new_buffer_with_flags(&self, len: usize, flags: u64) -> Option<SharedBuffer> {
          let mut a = NewBufferArgs { len: len as u64, flags, ..Default::default() };
          // SAFETY: the entry's struct.
+@@ -363,10 +369,34 @@ impl Metal {
+     }
+ 
+     /// A texture, resident until released.
+-    pub(crate) fn texture(&self, mut desc: TextureArgs) -> Option<Object> {
++    pub(crate) fn texture(&self, desc: TextureArgs) -> Option<Object> {
++        self.texture_made(desc).map(|(o, _)| o)
++    }
++
++    /// Like [`Metal::texture`], and whether the bridge made it sparse
++    /// (asked for with `desc.sparse`).
++    pub(crate) fn texture_made(&self, mut desc: TextureArgs) -> Option<(Object, bool)> {
+         // SAFETY: the entry's struct.
+         unsafe { self.bridge.call(Call::Texture, &mut desc) };
+-        (desc.ok != 0).then_some(Object { handle: desc.handle, resource_id: desc.resource_id })
++        if desc.ok == 0 && desc.place != 0 {
++            texture::PLACE_REFUSAL.store(desc.resource_id, std::sync::atomic::Ordering::Relaxed);
++        }
++        (desc.ok != 0).then_some((Object { handle: desc.handle, resource_id: desc.resource_id }, desc.sparse != 0))
++    }
++
++    /// The sparse textures' counters.
++    /// Local: puts a wrap's buffer in or takes it out of the residency set.
++    pub(crate) fn set_resident(&self, handle: Handle, resident: bool) {
++        let mut a = bridge::ResidencyArgs { handle, resident: u64::from(resident) };
++        // SAFETY: the entry's struct.
++        unsafe { self.bridge.call(Call::Residency, &mut a) };
++    }
++
++    pub(crate) fn sparse_stats(&self) -> bridge::SparseStatsArgs {
++        let mut a = bridge::SparseStatsArgs::default();
++        // SAFETY: the entry's struct.
++        unsafe { self.bridge.call(Call::SparseStats, &mut a) };
++        a
+     }
+ 
+     /// A view of a texture (another format, type, levels, slices or
+@@ -462,6 +492,12 @@ const TRIES: u32 = 20;
+ 
+ /// Every title frame's time (present to present), for the frame line.
+ static FRAME_NS: AtomicU64 = AtomicU64::new(0);
++
++/// Local: the pipelines made so far and those queued and not made yet, for
++/// the window title's status.
++pub fn status() -> (u64, u64) {
++    (crate::pipeline::metal::made().iter().sum(), crate::pipeline::making())
++}
+ static HAS_LAYER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+ static LAYER_HWND: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+ static LAST_WINDOW_RECT: Mutex<Option<[i32; 4]>> = Mutex::new(None);
+@@ -551,6 +587,7 @@ impl Metal {
+             FRAME_NS.store((seconds * 1e9 / frames) as u64, Ordering::Relaxed);
+             let gpu_ms = GPU_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / frames;
+             let upload_ms = queue::take_upload_ns() as f64 / 1e6 / frames;
++            memory::cold_pass();
+             let (bytes, wraps, ..) = memory::counts();
+             crate::descriptor::reports::log(frames);
+             crate::texback::log(frames);
+@@ -583,6 +620,8 @@ impl Metal {
+                     cpu = %queue::take_phase_stats(frames),
+                     tex = %texture::debug_stats(),
+                     mem = %memory::debug_stats(),
++                    // Local: Rust's heap (counted in diagnostics builds only).
++                    heap = %heap_text(),
+                     "metal memory breakdown"
+                 );
+                 tracing::info!(
+@@ -638,3 +677,19 @@ impl Metal {
+         true
+     }
+ }
++
++/// Local: Rust's heap and the callers holding most of it (diagnostics builds).
++fn heap_text() -> String {
++    #[cfg(feature = "diagnostics")]
++    {
++        format!(
++            "{}MB dxil={}->{}MB sites={}",
++            crate::copystat::HEAP_BYTES.load(std::sync::atomic::Ordering::Relaxed) >> 20,
++            crate::pipeline::UNPACKED.load(std::sync::atomic::Ordering::Relaxed) >> 20,
++            crate::pipeline::PACKED.load(std::sync::atomic::Ordering::Relaxed) >> 20,
++            crate::copystat::heap_sites_text()
++        )
++    }
++    #[cfg(not(feature = "diagnostics"))]
++    String::new()
++}
+diff --git a/crates/gdk-gpu/src/metal/stream.rs b/crates/gdk-gpu/src/metal/stream.rs
+index debd4e1..a016687 100644
+--- a/crates/gdk-gpu/src/metal/stream.rs
++++ b/crates/gdk-gpu/src/metal/stream.rs
+@@ -73,6 +73,9 @@ pub(crate) enum Kind {
+     /// depth, motion vectors, and an optional crisp UI overlay.
+     #[cfg(test)]
+     MetalfxInterpolate = 31,
++    /// A sparse texture's subresource gives its memory back once this
++    /// stream's command buffer has run ([`Stream::sparse_unmap`]).
++    SparseUnmap = 33,
+ }
+ 
+ /// Parameters for [`Stream::metalfx_interpolate`].
+@@ -732,6 +735,13 @@ impl Stream {
+         );
+     }
+ 
++    /// `texture`'s `level` and `slice`, which this stream fills with
++    /// zeros, gives its tiles back once the stream has run (sparse textures
++    /// only; unmapped tiles read zero, so nothing reads differently).
++    pub(crate) fn sparse_unmap(&mut self, texture: Handle, level: u32, slice: u32) {
++        self.push(Kind::SparseUnmap, &[texture, u64::from(level), u64::from(slice)]);
++    }
++
+     /// Copies `size` texels of `texture`'s level and slice at `origin` into
+     /// `buffer` at `offset`, `row` bytes apart (`image` per depth slice).
+     #[allow(clippy::too_many_arguments)]
+diff --git a/crates/gdk-gpu/src/metal/tests.rs b/crates/gdk-gpu/src/metal/tests.rs
+index 17fda94..dbbea26 100644
+--- a/crates/gdk-gpu/src/metal/tests.rs
++++ b/crates/gdk-gpu/src/metal/tests.rs
+@@ -2103,3 +2103,259 @@ fn a_depth_stencil_textures_depth_plane_copies_into_a_depth_texture_through_a_bu
+         m.release(handle);
+     }
+ }
++
++/// A sparse texture made through the bridge (`TextureArgs::sparse`),
++/// as `MACBOX_TEX_SPARSE=1` makes CPU-fed textures with mips.
++fn sparse_texture(m: &Metal, format: u64, size: u32, layers: u32, levels: u32) -> Option<Object> {
++    let kind = if layers > 1 { texture::kind::TWO_ARRAY } else { texture::kind::TWO };
++    let (t, sparse) = m
++        .texture_made(TextureArgs {
++            kind,
++            format,
++            width: u64::from(size),
++            height: u64::from(size),
++            layers: u64::from(layers),
++            levels: u64::from(levels),
++            usage: 1 | 0x10,
++            storage: 2,
++            sparse: 1,
++            ..Default::default()
++        })
++        .expect("texture");
++    if !sparse {
++        // Placement sparse textures need macOS 26; older systems get a
++        // dense texture, which the rest of the suite already covers.
++        eprintln!("placement sparse textures are not available here; nothing to check");
++        m.release(t.handle);
++        return None;
++    }
++    Some(t)
++}
++
++fn submit_and_wait(m: &Metal, s: &mut Stream) {
++    let serial = m.submit(s).expect("submit");
++    assert!(m.wait(serial, Duration::from_secs(5)) >= serial, "the GPU did not finish");
++}
++
++/// Mips of a sparse texture that nothing wrote read zero, by blit as by a
++/// shader, and the mips that were written keep their texels; only the
++/// written ones take memory.
++#[test]
++fn a_sparse_texture_reads_zero_where_nothing_was_written_and_keeps_what_was() {
++    let Some(m) = bridge("a_sparse_texture_reads_zero_where_nothing_was_written_and_keeps_what_was") else { return };
++    let before = m.sparse_stats();
++    let Some(t) = sparse_texture(m, format::mtl::RGBA8_UNORM, 512, 1, 10) else { return };
++    let memory = Memory::new(4 << 20);
++    let w = m.wrap(memory.at, memory.len).expect("wrap");
++    const BACK: u64 = 2 << 20;
++    let level_size = |l: u32| (512u32 >> l).max(1);
++    let mut s = Stream::default();
++    let mut at = 0u64;
++    for l in 3..10u32 {
++        let n = level_size(l);
++        let bytes = u64::from(n * n * 4);
++        memory.bytes()[at as usize..(at + bytes) as usize].fill(l as u8 * 20 + 1);
++        s.upload(w.handle, at, u64::from(n * 4), bytes, t.handle, l, 0, [0; 3], [n, n, 1]);
++        at += bytes;
++    }
++    s.barrier();
++    let mut back = BACK;
++    let mut spans = Vec::new();
++    for l in 0..10u32 {
++        let n = level_size(l);
++        let bytes = u64::from(n * n * 4);
++        s.download(t.handle, l, 0, [0; 3], [n, n, 1], w.handle, back, u64::from(n * 4), bytes);
++        spans.push((back as usize, (back + bytes) as usize));
++        back += bytes;
++    }
++    memory.bytes()[BACK as usize..].fill(0xee);
++    submit_and_wait(m, &mut s);
++    assert_eq!(m.errors(), 0);
++    for (l, &(a, b)) in spans.iter().enumerate() {
++        let want = if l < 3 { 0 } else { l as u8 * 20 + 1 };
++        assert!(memory.bytes()[a..b].iter().all(|&x| x == want), "mip {l} reads {:#x}, not {want:#x}", memory.bytes()[a]);
++    }
++    let after = m.sparse_stats();
++    // 512 x 512 RGBA8 in 64 x 64 tiles has its tail from mip 4: mip 3 and the tail.
++    assert_eq!(after.maps - before.maps, 2, "only the written subresources are mapped");
++    assert_eq!(after.mapped_bytes - before.mapped_bytes, 2 * 16384, "one tile for mip 3, one for the tail");
++    assert!(after.dense_bytes - before.dense_bytes >= 512 * 512 * 4, "its size as an ordinary texture is counted");
++    m.release(t.handle);
++    m.release(w.handle);
++}
++
++/// Tiles of a placement heap keep what the texture they were mapped to
++/// last held: a sparse subresource mapped for a write that covers part of
++/// it must read zero elsewhere, as an ordinary texture never written does.
++/// Then a whole-subresource zero upload with `sparse_unmap` gives its tiles
++/// back, it still reads zero, and writing it again maps it again.
++#[test]
++fn a_partly_written_sparse_subresource_reads_zero_elsewhere_and_unmaps_when_zeroed() {
++    let Some(m) = bridge("a_partly_written_sparse_subresource_reads_zero_elsewhere_and_unmaps_when_zeroed") else { return };
++    let memory = Memory::new(1 << 20);
++    let w = m.wrap(memory.at, memory.len).expect("wrap");
++    const IMAGE: u64 = 256 * 256 * 4;
++    const BACK: u64 = 512 << 10;
++    // Leave stale texels in heap tiles: write a whole mip, then let it go.
++    let Some(a) = sparse_texture(m, format::mtl::RGBA8_UNORM, 256, 1, 3) else { return };
++    memory.bytes()[..IMAGE as usize].fill(0xab);
++    let mut s = Stream::default();
++    s.upload(w.handle, 0, 1024, IMAGE, a.handle, 0, 0, [0; 3], [256, 256, 1]);
++    submit_and_wait(m, &mut s);
++    let mapped = m.sparse_stats().mapped_bytes;
++    m.release(a.handle);
++    assert_eq!(mapped - m.sparse_stats().mapped_bytes, 16 * 16384, "a released sparse texture's tiles are free again");
++
++    let Some(b) = sparse_texture(m, format::mtl::RGBA8_UNORM, 256, 1, 3) else { return };
++    memory.bytes()[..IMAGE as usize].fill(0x11);
++    let mut s = Stream::default();
++    s.upload(w.handle, 0, 1024, 64 * 1024, b.handle, 0, 0, [0; 3], [256, 64, 1]);
++    s.barrier();
++    s.download(b.handle, 0, 0, [0; 3], [256, 256, 1], w.handle, BACK, 1024, IMAGE);
++    submit_and_wait(m, &mut s);
++    assert_eq!(m.errors(), 0);
++    let back = &memory.bytes()[BACK as usize..(BACK + IMAGE) as usize];
++    assert!(back[..64 * 1024].iter().all(|&x| x == 0x11), "the rows written");
++    assert!(back[64 * 1024..].iter().all(|&x| x == 0), "the rest of a newly mapped subresource reads zero, not stale tiles");
++
++    let before = m.sparse_stats();
++    memory.bytes()[..IMAGE as usize].fill(0);
++    let mut s = Stream::default();
++    s.upload(w.handle, 0, 1024, IMAGE, b.handle, 0, 0, [0; 3], [256, 256, 1]);
++    s.sparse_unmap(b.handle, 0, 0);
++    submit_and_wait(m, &mut s);
++    let mut s = Stream::default();
++    memory.bytes()[BACK as usize..(BACK + IMAGE) as usize].fill(0xee);
++    s.download(b.handle, 0, 0, [0; 3], [256, 256, 1], w.handle, BACK, 1024, IMAGE);
++    submit_and_wait(m, &mut s);
++    let after = m.sparse_stats();
++    assert_eq!(after.unmaps - before.unmaps, 1);
++    assert_eq!(before.mapped_bytes - after.mapped_bytes, 16 * 16384, "the 16 tiles of mip 0 went back");
++    assert!(memory.bytes()[BACK as usize..(BACK + IMAGE) as usize].iter().all(|&x| x == 0), "unmapped, it reads zero");
++
++    memory.bytes()[..IMAGE as usize].fill(0x22);
++    let mut s = Stream::default();
++    s.upload(w.handle, 0, 1024, IMAGE, b.handle, 0, 0, [0; 3], [256, 256, 1]);
++    s.barrier();
++    s.download(b.handle, 0, 0, [0; 3], [256, 256, 1], w.handle, BACK, 1024, IMAGE);
++    submit_and_wait(m, &mut s);
++    assert_eq!(m.sparse_stats().maps - after.maps, 1, "written again, it is mapped again");
++    assert!(memory.bytes()[BACK as usize..(BACK + IMAGE) as usize].iter().all(|&x| x == 0x22));
++    assert_eq!(m.errors(), 0);
++    m.release(b.handle);
++    m.release(w.handle);
++}
++
++/// A block-compressed sparse 2D array: slices map on their own, a slice's
++/// mip tail (several levels in one tile) reads zero in the levels nothing
++/// wrote, and a texture copy into a sparse texture (a GPU write) maps its
++/// destination and leaves the rest of it zero.
++#[test]
++fn a_compressed_sparse_array_maps_slices_tails_and_copy_destinations_alone() {
++    let Some(m) = bridge("a_compressed_sparse_array_maps_slices_tails_and_copy_destinations_alone") else { return };
++    let Some(t) = sparse_texture(m, format::mtl::BC1_RGBA, 256, 4, 9) else { return };
++    let memory = Memory::new(1 << 20);
++    let w = m.wrap(memory.at, memory.len).expect("wrap");
++    // BC1: 8 bytes a 4 x 4 block. Level 0: 64 x 64 blocks; level 3 (32 x 32): 8 x 8.
++    let (row0, image0) = (64u64 * 8, 64u64 * 64 * 8);
++    let (row3, image3) = (8u64 * 8, 8u64 * 8 * 8);
++    memory.bytes()[..image0 as usize].fill(0x5a);
++    memory.bytes()[0x1_0000..0x1_0000 + image3 as usize].fill(0x3c);
++    let mut s = Stream::default();
++    s.upload(w.handle, 0, row0, image0, t.handle, 0, 2, [0; 3], [256, 256, 1]);
++    s.upload(w.handle, 0x1_0000, row3, image3, t.handle, 3, 1, [0; 3], [32, 32, 1]);
++    s.barrier();
++    // A 64 x 64 texel copy from slice 2 into slice 0 at (64, 64).
++    s.copy_texture((t.handle, 0, 2), [0; 3], [64, 64, 1], (t.handle, 0, 0), [64, 64, 0]);
++    s.barrier();
++    const BACK: u64 = 0x4_0000;
++    let reads: [(u32, u32, u32, u64, u64); 6] =
++        [(2, 0, 256, row0, image0), (0, 0, 256, row0, image0), (1, 3, 32, row3, image3), (1, 2, 64, 16 * 8, 16 * 16 * 8), (3, 3, 32, row3, image3), (1, 0, 256, row0, image0)];
++    let mut at = BACK;
++    let mut spans = Vec::new();
++    for &(slice, level, n, row, image) in &reads {
++        s.download(t.handle, level, slice, [0; 3], [n, n, 1], w.handle, at, row, image);
++        spans.push((at as usize, (at + image) as usize));
++        at += image;
++    }
++    memory.bytes()[BACK as usize..at as usize].fill(0xee);
++    submit_and_wait(m, &mut s);
++    assert_eq!(m.errors(), 0);
++    let b = memory.bytes();
++    let read = |k: usize| &b[spans[k].0..spans[k].1];
++    assert!(read(0).iter().all(|&x| x == 0x5a), "slice 2, level 0: written");
++    assert!(read(2).iter().all(|&x| x == 0x3c), "slice 1, level 3 (in the tail): written");
++    assert!(read(3).iter().all(|&x| x == 0), "slice 1, level 2: shares nothing written");
++    assert!(read(4).iter().all(|&x| x == 0), "slice 3: nothing written");
++    assert!(read(5).iter().all(|&x| x == 0), "slice 1, level 0: nothing written");
++    // Slice 0, level 0: blocks 16..32 of rows 16..32 hold the copy, the rest zero.
++    let copied = read(1);
++    for by in 0..64usize {
++        for bx in 0..64usize {
++            let inside = (16..32).contains(&bx) && (16..32).contains(&by);
++            let block = &copied[(by * 64 + bx) * 8..(by * 64 + bx) * 8 + 8];
++            assert!(block.iter().all(|&x| x == if inside { 0x5a } else { 0 }), "slice 0 block ({bx}, {by}) after the copy");
++        }
++    }
++    m.release(t.handle);
++    m.release(w.handle);
++}
++
++/// Through MacBox's own upload path (`MACBOX_TEX_SPARSE=1`): a title
++/// texture whose fine mips hold zeros gets memory only for the mips with
++/// data, reads as before, and a mip the title clears again gives its
++/// memory back.
++#[test]
++fn a_title_texture_with_empty_fine_mips_maps_only_the_mips_it_fills() {
++    let Some(m) = bridge("a_title_texture_with_empty_fine_mips_maps_only_the_mips_it_fills") else { return };
++    const RGBA8_UNORM: u32 = 28;
++    texture::SPARSE_FOR_TESTS.with(|f| f.set(Some(true)));
++    let resource = crate::resource::test_texture_mips(256, 256, RGBA8_UNORM, 0, 9);
++    let t = texture::texture(resource).expect("Metal texture");
++    texture::SPARSE_FOR_TESTS.with(|f| f.set(None));
++    if !t.sparse {
++        eprintln!("placement sparse textures are not available here; nothing to check");
++        return;
++    }
++    let (memory, desc) = crate::resource::texture_memory(resource).expect("title memory");
++    let len = (0..t.mips as usize).map(|sub| t.span_of(sub).1).max().unwrap();
++    // SAFETY: the texture's memory, `len` bytes from its start.
++    let bytes = unsafe { std::slice::from_raw_parts_mut(memory.cast_mut(), len) };
++    bytes.fill(0);
++    for mip in 2..t.mips as usize {
++        let (a, b) = t.span_of(mip);
++        for (i, x) in bytes[a..b].iter_mut().enumerate() {
++            *x = (i % 251) as u8 + 1;
++        }
++    }
++    assert_eq!(desc.mip_levels, 9);
++    let out = Memory::new(1 << 20);
++    let w = m.wrap(out.at, out.len).unwrap();
++    let read = |frame: u64| -> (Vec<u8>, Vec<u8>) {
++        let mut s = Stream::default();
++        let staging = t.refresh(frame, &mut s);
++        s.barrier();
++        s.download(t.handle, 0, 0, [0; 3], [256, 256, 1], w.handle, 0, 1024, 256 * 1024);
++        s.download(t.handle, 2, 0, [0; 3], [64, 64, 1], w.handle, 0x8_0000, 256, 64 * 256);
++        out.bytes().fill(0xee);
++        submit_and_wait(m, &mut s);
++        drop(staging);
++        (out.bytes()[..256 * 1024].to_vec(), out.bytes()[0x8_0000..0x8_0000 + 64 * 256].to_vec())
++    };
++    let before = m.sparse_stats();
++    let (mip0, mip2) = read(1);
++    let after = m.sparse_stats();
++    assert!(mip0.iter().all(|&x| x == 0), "mip 0 is zero in the title's memory and reads zero");
++    assert!(mip2.iter().any(|&x| x != 0), "mip 2 holds the title's texels");
++    // 256 x 256 RGBA8 has its tail from mip 3: mip 2 and the tail are mapped, mips 0 and 1 not.
++    assert_eq!(after.maps - before.maps, 2, "only the mips with data take memory");
++    assert_eq!(m.errors(), 0);
++    let (a, b) = t.span_of(2);
++    bytes[a..b].fill(0);
++    let (_, mip2) = read(2);
++    let later = m.sparse_stats();
++    assert!(mip2.iter().all(|&x| x == 0), "cleared by the title, mip 2 reads zero");
++    assert_eq!(later.unmaps - after.unmaps, 1, "and gives its tile back");
++    assert_eq!(m.errors(), 0);
++    m.release(w.handle);
++}
 diff --git a/crates/gdk-gpu/src/metal/texture.rs b/crates/gdk-gpu/src/metal/texture.rs
-index ad68d0b..a6851c7 100644
+index ad68d0b..0f46892 100644
 --- a/crates/gdk-gpu/src/metal/texture.rs
 +++ b/crates/gdk-gpu/src/metal/texture.rs
-@@ -84,6 +84,15 @@ pub(crate) struct MetalTexture {
+@@ -16,7 +16,7 @@
+ //! misses (untracked memory) is not uploaded.
+ 
+ use std::cell::RefCell;
+-use std::collections::{BTreeSet, HashMap};
++use std::collections::{BTreeMap, BTreeSet, HashMap};
+ use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, AtomicUsize, Ordering};
+ use std::sync::{Arc, Mutex, OnceLock, RwLock};
+ 
+@@ -70,6 +70,9 @@ pub(crate) struct DepthTwin {
+     pub(crate) planes: Vec<Arc<MetalTexture>>,
+     pub(crate) is_u16: bool,
+     pub(crate) newer: AtomicU8,
++    /// Local: plane 0 lies over the title's memory of a depth texture not
++    /// placed there (`twin_in_title`); goes when the title unmaps it.
++    pub(crate) placed: bool,
+ }
+ 
+ /// A title texture memory on Metal.
+@@ -84,7 +87,19 @@ pub(crate) struct MetalTexture {
      /// Depth of a 3D texture, else array slices.
      pub(crate) depth_or_layers: u32,
      pub(crate) mips: u32,
@@ -139,9 +1616,23 @@ index ad68d0b..a6851c7 100644
 +    /// over, when that memory is pages of more than one run (0: none).
 +    place_buf: Handle,
      pub(crate) samples: u32,
++    /// Made sparse (`MACBOX_TEX_SPARSE`): a subresource has memory only
++    /// once something was written into it, and reads zero until then.
++    pub(crate) sparse: bool,
      /// The GPU writes it (render target, depth, unordered access): never
      /// uploaded from title memory.
-@@ -165,6 +174,9 @@ impl Drop for MetalTexture {
+     pub(crate) target: bool,
+@@ -145,6 +160,9 @@ struct RefreshState {
+     /// 1: all zeros / unmapped, >= 4: non-zero `hash_bytes`).
+     page_hashes: Vec<u64>,
+     unmapped: BTreeSet<usize>,
++    /// Local (sparse textures): per subresource, whether non-zero texels were
++    /// uploaded since it last went back to zeros (so it has memory).
++    live: Vec<bool>,
+ }
+ 
+ // SAFETY: the texture's memory address is only read; the handles are
+@@ -165,6 +183,9 @@ impl Drop for MetalTexture {
          if self.handle != 0 {
              super::memory::bury(self.handle);
          }
@@ -151,7 +1642,7 @@ index ad68d0b..a6851c7 100644
      }
  }
  
-@@ -242,6 +254,13 @@ pub(crate) fn evict_unused(frame: u64) {
+@@ -242,6 +263,13 @@ pub(crate) fn evict_unused(frame: u64) {
          let th = (console_ram * 3 / 4).clamp(4 << 30, 10 << 30);
          (uh, uh / 2, th, th.saturating_add(2 << 30))
      };
@@ -165,7 +1656,7 @@ index ad68d0b..a6851c7 100644
      let (live_b, unused_b, mut cands) = {
          let (mut lb, mut ub) = (0u64, 0u64);
          for shard in &TEXTURES {
-@@ -262,7 +281,7 @@ pub(crate) fn evict_unused(frame: u64) {
+@@ -262,7 +290,7 @@ pub(crate) fn evict_unused(frame: u64) {
          if ub <= unused_floor || (ub <= unused_high && lb + ub <= total_high) {
              return;
          }
@@ -174,7 +1665,7 @@ index ad68d0b..a6851c7 100644
          let mut cands: Vec<(u64, (MemoryKey, u64), usize, u64)> = Vec::new();
          for shard in &TEXTURES {
              let map = shard.read().unwrap_or_else(|e| e.into_inner());
-@@ -281,10 +300,10 @@ pub(crate) fn evict_unused(frame: u64) {
+@@ -281,10 +309,10 @@ pub(crate) fn evict_unused(frame: u64) {
      };
      let over_hard = live_b + unused_b > hard_high;
      let unused_floor = if over_hard { 0 } else { (unused_low / 2).min(256 << 20) };
@@ -187,7 +1678,153 @@ index ad68d0b..a6851c7 100644
      if !cands.is_empty() {
          cands.sort_unstable_by_key(|&(lu, _, _, _)| lu);
          let mut rem_unused = unused_b;
-@@ -1250,6 +1269,191 @@ fn usage_for(desc: &ResourceDesc) -> u64 {
+@@ -343,10 +371,37 @@ pub(crate) fn evict_unused(frame: u64) {
+     }
+ }
+ 
++/// The sparse textures' part of [`debug_stats`]: how many, their
++/// size as ordinary textures, tiles mapped, placement heaps, and the bytes
++/// saved (ordinary size minus heaps).
++fn sparse_stats_text() -> String {
++    let Some(m) = super::metal() else { return String::from("sparse=none") };
++    let s = m.sparse_stats();
++    if s.available == 0 || s.textures + s.heaps == 0 {
++        return String::from("sparse=none");
++    }
++    format!(
++        "sparse={}(dense={}M mapped={}M heaps={}/{}M saved={}M maps={} unmaps={} fills={} released={} fallback={})",
++        s.textures,
++        s.dense_bytes >> 20,
++        s.mapped_bytes >> 20,
++        s.heaps,
++        s.heap_bytes >> 20,
++        (s.dense_bytes as i64 - s.heap_bytes as i64) >> 20,
++        s.maps,
++        s.unmaps,
++        s.zero_fills,
++        s.released,
++        s.fallbacks
++    )
++}
++
+ /// Diagnostic breakdown of `TEXTURES` (called only when `MACBOX_METAL_STATS` is set).
+ pub(crate) fn debug_stats() -> String {
+     let (mut t_cnt, mut t_b) = (0u64, 0u64);
++    let (mut tp_cnt, mut tp_b, mut tw_cnt, mut tw_b, mut dr_cnt, mut dr_b) = (0u64, 0u64, 0u64, 0u64, 0u64, 0u64);
+     let (mut l_cnt, mut l_b) = (0u64, 0u64);
++    let mut twp_b = 0u64;
+     let (mut u_cnt, mut u_b) = (0u64, 0u64);
+     let (mut z_cnt, mut z_b) = (0u64, 0u64);
+     let (mut mm_cnt, mut mm_full, mut mm_need) = (0u64, 0u64, 0u64);
+@@ -357,11 +412,32 @@ pub(crate) fn debug_stats() -> String {
+         let map = shard.read().unwrap_or_else(|e| e.into_inner());
+         let Some(m) = map.as_ref() else { continue };
+         for t in m.values() {
++            // Local: compute twins of depth textures (their own memory).
++            if let Some(Some(tw)) = t.twin.get() {
++                for (i, p) in tw.planes.iter().enumerate() {
++                    tw_cnt += 1;
++                    let per = if p.format == mtl::R8_UINT { 1 } else if tw.is_u16 { 2 } else { 4 };
++                    let b = u64::from(p.width) * u64::from(p.height) * u64::from(p.depth_or_layers.max(1)) * per;
++                    if i == 0 && tw.placed {
++                        twp_b += b;
++                    } else {
++                        tw_b += b;
++                    }
++                }
++            }
+             if t.target {
+                 t_cnt += 1;
+                 t_b += t.est_bytes;
++                if t.placed {
++                    tp_cnt += 1;
++                    tp_b += t.est_bytes;
++                }
+                 continue;
+             }
++            if t.drop > 0 {
++                dr_cnt += 1;
++                dr_b += t.est_bytes;
++            }
+             let is_live = t.live_slots.load(Ordering::Relaxed) > 0;
+             if is_live {
+                 l_cnt += 1;
+@@ -430,8 +506,8 @@ pub(crate) fn debug_stats() -> String {
+     uniq_b += (cur_e - cur_s) as u64;
+     let remade = REMADE.lock().unwrap_or_else(|e| e.into_inner()).len();
+     format!(
+-        "tex_target={t_cnt}({}M) tex_live={l_cnt}({}M uniq={}M up={}M h0={}M unmap={}M zsub={}M(unwrapped={}M) trim_save={}M) tex_unused={u_cnt}({}M) tex_untried={un_cnt}({}M) tex_zero={z_cnt}({}M) tex_minmip={mm_cnt}({}M->{}M) remade={remade}",
+-        t_b >> 20, l_b >> 20, uniq_b >> 20, uploaded_b >> 20, h0_b >> 20, unmap_b >> 20, zero_sub_b >> 20, unwrapped_z_b >> 20, trim_save_b >> 20, u_b >> 20, un_b >> 20, z_b >> 20, mm_full >> 20, mm_need >> 20
++        "tex_target={t_cnt}({}M placed={tp_cnt}({}M)) depth_twins={tw_cnt}({}M in_title={}M) tex_dropped={dr_cnt}({}M) tex_live={l_cnt}({}M uniq={}M up={}M h0={}M unmap={}M zsub={}M(unwrapped={}M) trim_save={}M) tex_unused={u_cnt}({}M) tex_untried={un_cnt}({}M) tex_zero={z_cnt}({}M) tex_minmip={mm_cnt}({}M->{}M) remade={remade} {}",
++        t_b >> 20, tp_b >> 20, tw_b >> 20, twp_b >> 20, dr_b >> 20, l_b >> 20, uniq_b >> 20, uploaded_b >> 20, h0_b >> 20, unmap_b >> 20, zero_sub_b >> 20, unwrapped_z_b >> 20, trim_save_b >> 20, u_b >> 20, un_b >> 20, z_b >> 20, mm_full >> 20, mm_need >> 20, sparse_stats_text()
+     )
+ }
+ /// Compact entry in [`VIEWED`] carrying a cached copy of `tracked_bit` so
+@@ -547,6 +623,9 @@ struct UploadCmd {
+     slice: u32,
+     origin: [u32; 3],
+     size: [u32; 3],
++    /// The upload is all zeros over the whole subresource of a sparse
++    /// texture, which then gives its memory back ([`Stream::sparse_unmap`]).
++    unmap: bool,
+ }
+ 
+ /// Dirty pages/checksum taken for one texture in Phase 1 before parallel detiling.
+@@ -832,7 +911,12 @@ pub(crate) fn refresh_untried(frame: u64, stream: &mut Stream) -> Vec<Staging> {
+         let mut stagings = Vec::new();
+         for (cmds, staging) in results {
+             for c in cmds {
++                {
+                 stream.upload(c.buf, c.offset, c.row, c.image, c.tex, c.mip, c.slice, c.origin, c.size);
++                if c.unmap {
++                    stream.sparse_unmap(c.tex, c.mip, c.slice);
++                }
++            }
+             }
+             if let Some(s) = staging {
+                 stagings.push(s);
+@@ -846,7 +930,12 @@ pub(crate) fn refresh_untried(frame: u64, stream: &mut Stream) -> Vec<Staging> {
+             dw.tex.detile_dirty(dw, &mut cmds, &mut batch);
+         }
+         for c in cmds {
+-            stream.upload(c.buf, c.offset, c.row, c.image, c.tex, c.mip, c.slice, c.origin, c.size);
++            {
++                stream.upload(c.buf, c.offset, c.row, c.image, c.tex, c.mip, c.slice, c.origin, c.size);
++                if c.unmap {
++                    stream.sparse_unmap(c.tex, c.mip, c.slice);
++                }
++            }
+         }
+         batch.finish().into_iter().collect()
+     }
+@@ -1081,7 +1170,12 @@ pub(crate) fn refresh_viewed(frame: u64, stream: &mut Stream) -> Vec<Staging> {
+                 UP_BYTES_N.fetch_add(b, Ordering::Relaxed);
+             }
+             for c in cmds {
++                {
+                 stream.upload(c.buf, c.offset, c.row, c.image, c.tex, c.mip, c.slice, c.origin, c.size);
++                if c.unmap {
++                    stream.sparse_unmap(c.tex, c.mip, c.slice);
++                }
++            }
+             }
+             if let Some(s) = staging {
+                 stagings.push(s);
+@@ -1106,7 +1200,12 @@ pub(crate) fn refresh_viewed(frame: u64, stream: &mut Stream) -> Vec<Staging> {
+             UP_BYTES_N.fetch_add(b, Ordering::Relaxed);
+         }
+         for c in cmds {
+-            stream.upload(c.buf, c.offset, c.row, c.image, c.tex, c.mip, c.slice, c.origin, c.size);
++            {
++                stream.upload(c.buf, c.offset, c.row, c.image, c.tex, c.mip, c.slice, c.origin, c.size);
++                if c.unmap {
++                    stream.sparse_unmap(c.tex, c.mip, c.slice);
++                }
++            }
+         }
+         batch.finish().into_iter().collect()
+     };
+@@ -1250,6 +1349,379 @@ fn usage_for(desc: &ResourceDesc) -> u64 {
          | if desc.flags & UNORDERED != 0 && writable { 2 } else { 0 }
  }
  
@@ -258,11 +1895,16 @@ index ad68d0b..a6851c7 100644
 +        if title == 0 {
 +            return None;
 +        }
-+        let place = super::memory::translate(memory as u64, 1)?;
++        // The view itself: `translate` may give a span over several views
++        // (its own no-copy buffer, outside the section's heap).
++        let place = super::memory::view_at(memory)?;
 +        reason = if args.place_row == 0 { 2 } else { 3 };
 +        args.place = place.handle;
 +        args.place_offset = place.offset;
-+        args.place_limit = title.min(place.left as u64);
++        // The title maps target memory as 64 KiB views: where they lie one
++        // after another in the section too, the texture may span them all.
++        let left = super::memory::contiguous_view_bytes(memory, title as usize).max(place.left);
++        args.place_limit = title.min(left as u64);
 +        if let Some(t) = m.texture(args) {
 +            return Some((t, 0));
 +        }
@@ -296,6 +1938,12 @@ index ad68d0b..a6851c7 100644
 +            }
 +        }
 +    })();
++    if made.is_none() {
++        note_place_miss(reason, &args, title);
++        if reason == 2 && args.place != 0 {
++            note_unheaped(memory, title);
++        }
++    }
 +    let slot = if made.is_some() { if reason == 4 { 4 } else { 0 } } else { reason };
 +    PLACE_STATS[slot * 2].fetch_add(1, Ordering::Relaxed);
 +    PLACE_STATS[slot * 2 + 1].fetch_add(title, Ordering::Relaxed);
@@ -310,8 +1958,158 @@ index ad68d0b..a6851c7 100644
 +    made
 +}
 +
++/// Local: why Metal made no placed texture, as the bridge said (0: not asked).
++pub(crate) static PLACE_REFUSAL: AtomicU64 = AtomicU64::new(0);
++/// Local: the bridge's reason for the last miss noted.
++static PLACE_REFUSAL_LAST: AtomicU64 = AtomicU64::new(0);
++/// Local: render targets not placed, by (why, Metal's reason, kind, depth,
++/// levels > 1, layers > 1): count and the title's bytes.
++static PLACE_MISSES: Mutex<BTreeMap<(u8, u64, u64, bool, bool, bool), (u64, u64)>> = Mutex::new(BTreeMap::new());
++static PLACE_MISS_LOGGED: AtomicU64 = AtomicU64::new(0);
++
++/// Local: counts a render target left out of title memory, logged (the
++/// largest groups first) as their bytes pass each further 128 MiB.
++fn note_place_miss(reason: usize, args: &TextureArgs, title: u64) {
++    let why = PLACE_REFUSAL.swap(0, Ordering::Relaxed);
++    PLACE_REFUSAL_LAST.store(why, Ordering::Relaxed);
++    let key = (
++        reason as u8,
++        if reason == 1 { 0 } else { why },
++        args.kind,
++        format::has_depth(args.format) || format::has_stencil(args.format),
++        args.levels > 1,
++        args.layers > 1,
++    );
++    static SAMPLES: AtomicU64 = AtomicU64::new(0);
++    if reason == 3 && SAMPLES.fetch_add(1, Ordering::Relaxed) < 12 {
++        tracing::info!(
++            w = args.width, h = args.height, format = args.format, row = args.place_row,
++            limit = args.place_limit, title, why,
++            "metal: a linear render target not placed"
++        );
++    }
++    let mut map = PLACE_MISSES.lock().unwrap_or_else(|e| e.into_inner());
++    let e = map.entry(key).or_default();
++    e.0 += 1;
++    e.1 += title;
++    let total: u64 = map.values().map(|v| v.1).sum();
++    let step = total >> 27;
++    if step > PLACE_MISS_LOGGED.load(Ordering::Relaxed) {
++        PLACE_MISS_LOGGED.store(step, Ordering::Relaxed);
++        let mut rows: Vec<_> = map.iter().collect();
++        rows.sort_unstable_by(|a, b| b.1.1.cmp(&a.1.1));
++        let text: Vec<String> = rows
++            .iter()
++            .take(12)
++            .map(|((r, w, k, d, m, l), (c, b))| format!("why={r}/{w} kind={k} depth={d} mips={m} layers={l}: {c} ({}M)", b >> 20))
++            .collect();
++        tracing::info!(total_mib = total >> 20, groups = %text.join("; "), "metal: render targets not placed in title memory");
++    }
++}
++
++/// Local diagnostics: the title's allocations under render targets that
++/// missed a placement heap (`why=2/1`), each logged once: its base, size and
++/// the wrap there, to tell what memory the title keeps its targets in.
++fn note_unheaped(memory: usize, title: u64) {
++    use windows_sys::Win32::System::Memory::{MEMORY_BASIC_INFORMATION, VirtualQuery};
++    static SEEN: Mutex<BTreeMap<usize, u64>> = Mutex::new(BTreeMap::new());
++    if PLACE_REFUSAL_LAST.load(Ordering::Relaxed) != 1 {
++        return;
++    }
++    let mut info: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
++    // SAFETY: a query of the title's own address into a local struct.
++    if unsafe { VirtualQuery(memory as *const _, &mut info, std::mem::size_of::<MEMORY_BASIC_INFORMATION>()) } == 0 {
++        return;
++    }
++    let base = info.AllocationBase as usize;
++    let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
++    let e = seen.entry(base).or_default();
++    let first = *e == 0;
++    *e += title;
++    if first || e.is_power_of_two() {
++        let wrap = super::memory::view_at(memory).map(|p| (memory - p.wrap_offset as usize, p.wrap_offset as usize + p.left));
++        tracing::info!(
++            base = format_args!("{base:#x}"), at = format_args!("{memory:#x}"), region = info.RegionSize,
++            kind = info.Type, protect = info.Protect, targets_bytes = *e,
++            wrap = ?wrap.map(|(s, l)| (format!("{s:#x}"), l)),
++            "metal: render targets in title memory with no placement heap"
++        );
++    }
++}
++
++/// Local: depth twins whose first plane lies over title memory.
++static TWINS_PLACED: AtomicU64 = AtomicU64::new(0);
++
++/// Local: a depth texture's twin plane `args` made linear over the title's own
++/// memory of that texture, when the texture itself is not there (it is in
++/// memory of its own, so the title's room under it is free) and a linear
++/// plane fits the room (`MACBOX_TWINS_IN_TITLE=1`, off by default: like joined
++/// views, writes over title memory risk the title's own data).
++fn twin_in_title(m: &super::Metal, depth: &MetalTexture, mut args: TextureArgs) -> Option<Object> {
++    static ON: OnceLock<bool> = OnceLock::new();
++    if !*ON.get_or_init(|| targets_in_title() && std::env::var("MACBOX_TWINS_IN_TITLE").is_ok_and(|v| v.trim() == "1")) {
++        return None;
++    }
++    if depth.placed || depth.memory == 0 || args.kind != kind::TWO || args.levels > 1 || args.layers > 1 {
++        return None;
++    }
++    let bytes = match args.format {
++        mtl::R16_UINT => 2,
++        mtl::R32_UINT => 4,
++        _ => return None,
++    };
++    let room = depth.est_bytes;
++    let place = super::memory::view_at(depth.memory)?;
++    let left = super::memory::contiguous_view_bytes(depth.memory, room as usize).max(place.left);
++    args.place = place.handle;
++    args.place_offset = place.offset;
++    args.place_limit = room.min(left as u64);
++    args.place_row = bytes * args.width;
++    let made = m.texture(args);
++    PLACE_REFUSAL.store(0, Ordering::Relaxed);
++    made
++}
++
 +/// Local: title memory under placed textures (start to end).
 +static PLACED_AT: Mutex<std::collections::BTreeMap<usize, usize>> = Mutex::new(std::collections::BTreeMap::new());
++
++/// Local: the textures whose title memory (`memory`, `est_bytes` long)
++/// holds `va`, for crash reports: CPU data found there means our idea of a
++/// texture's memory and the title's differ.
++pub(crate) fn describe_textures(va: usize) -> Option<String> {
++    let mut found = Vec::new();
++    for shard in &TEXTURES {
++        let Ok(map) = shard.try_read() else { continue };
++        for t in map.as_ref().into_iter().flat_map(|m| m.values()) {
++            let end = t.memory.saturating_add((t.est_bytes as usize).max(1));
++            if t.memory != 0 && (t.memory..end).contains(&va) && found.len() < 4 {
++                found.push(format!(
++                    "texture {}x{}x{} f{} {}{}{} at {:#x}..{end:#x} (offset {:#x}, last used frame {})",
++                    t.width, t.height, t.depth_or_layers, t.console_format,
++                    if t.target { "target" } else { "read" },
++                    if t.placed { " placed" } else { "" },
++                    if t.drop > 0 { " dropped" } else { "" },
++                    t.memory, va - t.memory, t.last_used.load(Ordering::Relaxed),
++                ));
++            }
++        }
++    }
++    (!found.is_empty()).then(|| found.join(", "))
++}
++
++/// Local: the texture placed over title memory holding `va`, or the one
++/// ending just below it (a texture written past its room lands there).
++pub(crate) fn describe_placed(va: usize) -> Option<String> {
++    let Ok(placed) = PLACED_AT.try_lock() else { return Some("placed textures busy".into()) };
++    let (&s, &e) = placed.range(..=va).next_back()?;
++    if va < e {
++        Some(format!("placed texture {s:#x}..{e:#x} (offset {:#x})", va - s))
++    } else if va - e < 16 << 20 {
++        Some(format!("{:#x} past placed texture {s:#x}..{e:#x}", va - e))
++    } else {
++        None
++    }
++}
 +
 +/// Local: the title unmaps or remaps pages in `ranges` (`len` 0: one page):
 +/// placed textures over them go, to be made again over the new pages.
@@ -354,7 +2152,7 @@ index ad68d0b..a6851c7 100644
 +            let mut map = texture_shard(memory).write().unwrap_or_else(|e| e.into_inner());
 +            if let Some(m) = map.as_mut() {
 +                for k in &keys {
-+                    if m.get(k).is_some_and(|t| t.placed)
++                    if m.get(k).is_some_and(|t| t.placed || t.twin.get().and_then(Option::as_ref).is_some_and(|tw| tw.placed))
 +                        && let Some(t) = m.remove(k)
 +                    {
 +                        gone.push((*k, t));
@@ -376,10 +2174,37 @@ index ad68d0b..a6851c7 100644
 +    }
 +}
 +
++/// Whether a CPU-fed texture of `bytes` should be sparse:
++/// `MACBOX_TEX_SPARSE=1` (off by default), at least
++/// `MACBOX_TEX_SPARSE_MIN_KB` KiB (256 by default; smaller ones are mostly
++/// their mip tail and a 16 KiB tile).
++fn sparse_wanted(bytes: u64) -> bool {
++    static SWITCH: OnceLock<(bool, u64)> = OnceLock::new();
++    let (on, min) = *SWITCH.get_or_init(|| {
++        let on = std::env::var("MACBOX_TEX_SPARSE").ok().as_deref() == Some("1");
++        let min = std::env::var("MACBOX_TEX_SPARSE_MIN_KB").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(256) << 10;
++        if on {
++            tracing::info!(min_kib = min >> 10, "metal: CPU-fed textures with mips are made sparse (MACBOX_TEX_SPARSE)");
++        }
++        (on, min)
++    });
++    #[cfg(test)]
++    if let Some(forced) = SPARSE_FOR_TESTS.with(|f| f.get()) {
++        return forced && bytes >= min;
++    }
++    on && bytes >= min
++}
++
++#[cfg(test)]
++thread_local! {
++    /// Tests turn sparse textures on or off for their own thread.
++    pub(crate) static SPARSE_FOR_TESTS: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
++}
++
  /// A texture for `desc` at `memory`, with `more` usage than it needs.
  fn make(memory: usize, desc: &ResourceDesc, more: u64) -> Option<MetalTexture> {
      let m = super::metal()?;
-@@ -1322,20 +1526,28 @@ fn make(memory: usize, desc: &ResourceDesc, more: u64) -> Option<MetalTexture> {
+@@ -1322,20 +1794,41 @@ fn make(memory: usize, desc: &ResourceDesc, more: u64) -> Option<MetalTexture> {
                  .saturating_mul(4)
          })
          .max(4096);
@@ -404,16 +2229,29 @@ index ad68d0b..a6851c7 100644
          ..Default::default()
 -    })?;
 +    };
++    // CPU-fed textures with a chain of mips may be made sparse (PR #96);
++    // not those with finest levels left out (`drop`): its tiles go by the
++    // title's levels.
++    let want_sparse = !target
++        && drop == 0
++        && samples == 1
++        && mips > 1
++        && (kind == kind::TWO || kind == kind::TWO_ARRAY)
++        && usage & (2 | 4) == 0
++        && sparse_wanted(est_bytes);
 +    let placed_made = if target && samples == 1 { place_in_title(m, memory, desc, args) } else { None };
 +    let placed = placed_made.is_some();
-+    let (made, place_buf) = match placed_made {
-+        Some(made) => made,
-+        None => (m.texture(args)?, 0),
++    let (made, place_buf, sparse) = match placed_made {
++        Some((made, buf)) => (made, buf, false),
++        None => {
++            let (made, sparse) = m.texture_made(TextureArgs { sparse: u64::from(want_sparse), ..args })?;
++            (made, 0, sparse)
++        }
 +    };
      Some(MetalTexture {
          handle: made.handle,
          resource_id: made.resource_id,
-@@ -1346,6 +1558,9 @@ fn make(memory: usize, desc: &ResourceDesc, more: u64) -> Option<MetalTexture> {
+@@ -1346,7 +1839,11 @@ fn make(memory: usize, desc: &ResourceDesc, more: u64) -> Option<MetalTexture> {
          height: desc.height.max(1),
          depth_or_layers: if desc.dimension == TEXTURE_3D { depth } else { layers },
          mips,
@@ -421,9 +2259,25 @@ index ad68d0b..a6851c7 100644
 +        placed,
 +        place_buf,
          samples,
++        sparse,
          target,
          gpu_written: AtomicBool::new(target),
-@@ -1718,6 +1933,15 @@ impl MetalTexture {
+         usage,
+@@ -1375,6 +1872,13 @@ fn make(memory: usize, desc: &ResourceDesc, more: u64) -> Option<MetalTexture> {
+ }
+ 
+ impl MetalTexture {
++    /// Local (tests): the byte span of subresource `sub` (`slice * mips +
++    /// mip`) in the title's memory, from the start of the texture.
++    #[cfg(test)]
++    pub(crate) fn span_of(&self, sub: usize) -> (usize, usize) {
++        self.spans[sub]
++    }
++
+     #[inline]
+     pub(crate) fn is_evicted(&self) -> bool {
+         self.evicted.load(Ordering::Acquire)
+@@ -1718,6 +2222,15 @@ impl MetalTexture {
      /// that is all of it in its own format with identity swizzle.
      pub(crate) fn view(&self, key: ViewKey) -> Option<Object> {
          let (format, kind, level, levels, slice, slices, swizzle) = key;
@@ -439,7 +2293,7 @@ index ad68d0b..a6851c7 100644
          // Metal stops the process on a view it does not make.
          if !format::view_compatible(self.format, format) {
              return None;
-@@ -1726,7 +1950,7 @@ impl MetalTexture {
+@@ -1726,7 +2239,7 @@ impl MetalTexture {
          if format == self.format
              && kind == self.kind
              && level == 0
@@ -448,7 +2302,33 @@ index ad68d0b..a6851c7 100644
              && slice == 0
              && slices == full_slices
              && swizzle == 0
-@@ -1800,6 +2024,9 @@ impl MetalTexture {
+@@ -1776,8 +2289,9 @@ impl MetalTexture {
+                 };
+                 let m = super::metal()?;
+                 let mut planes = Vec::with_capacity(formats.len());
++                let mut placed = false;
+                 for &fmt in formats {
+-                    let made = m.texture(TextureArgs {
++                    let own = TextureArgs {
+                         kind: self.kind,
+                         format: fmt,
+                         width: u64::from(self.width),
+@@ -1789,7 +2303,13 @@ impl MetalTexture {
+                         usage: 1 | 2 | 0x10,
+                         storage: 2,
+                         ..Default::default()
+-                    })?;
++                    };
++                    let over_title = if planes.is_empty() { twin_in_title(m, self, own) } else { None };
++                    placed |= over_title.is_some();
++                    let made = match over_title {
++                        Some(t) => t,
++                        None => m.texture(own)?,
++                    };
+                     planes.push(Arc::new(MetalTexture {
+                         handle: made.handle,
+                         resource_id: made.resource_id,
+@@ -1800,7 +2320,11 @@ impl MetalTexture {
                          height: self.height,
                          depth_or_layers: self.depth_or_layers,
                          mips: self.mips,
@@ -456,9 +2336,65 @@ index ad68d0b..a6851c7 100644
 +                        placed: false,
 +                        place_buf: 0,
                          samples: 1,
++                        sparse: false,
                          target: true,
                          gpu_written: AtomicBool::new(true),
-@@ -2092,7 +2319,8 @@ impl MetalTexture {
+                         usage: 1 | 2 | 0x10,
+@@ -1836,9 +2360,14 @@ impl MetalTexture {
+                     mips = self.mips,
+                     is_u16,
+                     planes = planes.len(),
++                    placed,
+                     "metal: created writable depth twin"
+                 );
+-                Some(DepthTwin { planes, is_u16, newer: AtomicU8::new(DEPTH) })
++                if placed {
++                    TWINS_PLACED.fetch_add(1, Ordering::Relaxed);
++                    PLACED_AT.lock().unwrap_or_else(|e| e.into_inner()).insert(self.memory, self.memory + self.est_bytes as usize);
++                }
++                Some(DepthTwin { planes, is_u16, newer: AtomicU8::new(DEPTH), placed })
+             })
+             .as_ref()
+     }
+@@ -1957,7 +2486,12 @@ impl MetalTexture {
+         let mut batch = StagingBatch::default();
+         self.detile_dirty_inner(tracked, tried, &copy, &zero, sum, &mut cmds, &mut batch, None);
+         for c in cmds {
+-            stream.upload(c.buf, c.offset, c.row, c.image, c.tex, c.mip, c.slice, c.origin, c.size);
++            {
++                stream.upload(c.buf, c.offset, c.row, c.image, c.tex, c.mip, c.slice, c.origin, c.size);
++                if c.unmap {
++                    stream.sparse_unmap(c.tex, c.mip, c.slice);
++                }
++            }
+         }
+         batch.finish()
+     }
+@@ -1975,7 +2509,12 @@ impl MetalTexture {
+         let mut batch = StagingBatch::default();
+         self.detile_dirty_inner(tracked, tried, &copy, &zero, sum, &mut cmds, &mut batch, None);
+         for c in cmds {
+-            stream.upload(c.buf, c.offset, c.row, c.image, c.tex, c.mip, c.slice, c.origin, c.size);
++            {
++                stream.upload(c.buf, c.offset, c.row, c.image, c.tex, c.mip, c.slice, c.origin, c.size);
++                if c.unmap {
++                    stream.sparse_unmap(c.tex, c.mip, c.slice);
++                }
++            }
+         }
+         batch.finish()
+     }
+@@ -2078,6 +2617,9 @@ impl MetalTexture {
+         if st.hashes.len() != sub_count {
+             st.hashes.resize(sub_count, 0);
+         }
++        if self.sparse && st.live.len() != sub_count {
++            st.live.resize(sub_count, false);
++        }
+         let span = |sub: usize| self.spans.get(sub).copied().unwrap_or((0, len));
+         let page = crate::watch::PAGE;
+         let first_page = memory / page;
+@@ -2092,7 +2634,8 @@ impl MetalTexture {
          let min_mip = {
              let v = self.min_viewed_mip.load(Ordering::Acquire);
              if v == u8::MAX || u32::from(v) >= mips { 0 } else { u32::from(v) }
@@ -468,7 +2404,7 @@ index ad68d0b..a6851c7 100644
          let mut pre_dirty_pis: Vec<usize> = Vec::new();
          if is_tracked {
              for &(f, e) in copy {
-@@ -2375,6 +2603,9 @@ impl MetalTexture {
+@@ -2375,6 +2918,9 @@ impl MetalTexture {
              let mut failed_subs: Vec<usize> = Vec::new();
              for (sub, band) in plan {
                  let (slice, mip) = (sub as u32 / mips, sub as u32 % mips);
@@ -478,7 +2414,7 @@ index ad68d0b..a6851c7 100644
                  let info = &layout.mips[mip as usize];
                  let row = u64::from(info.width) * u64::from(element);
                  let rows_total = u64::from(info.height);
-@@ -2411,7 +2642,7 @@ impl MetalTexture {
+@@ -2411,11 +2957,15 @@ impl MetalTexture {
                              row,
                              image: band_bytes as u64,
                              tex: self.handle,
@@ -487,7 +2423,28 @@ index ad68d0b..a6851c7 100644
                              slice,
                              origin: [0, y_px, 0],
                              size: [mip_w, h_px, 1],
-@@ -2482,7 +2713,7 @@ impl MetalTexture {
++                            unmap: false,
+                         });
++                        if self.sparse {
++                            st.live[sub] = true;
++                        }
+                         // Sentinel 2: uploaded via partial rows, so `st.hashes[sub] == 0`
+                         // ("never uploaded") does not re-upload clean subresources, while
+                         // a later full-subresource touch still re-uploads rather than hash-skipping.
+@@ -2445,6 +2995,12 @@ impl MetalTexture {
+                     }
+                     h
+                 };
++                // A sparse texture's subresource that held no data since it
++                // was last zero has no memory and reads zero already.
++                if self.sparse && hash == 1 && !st.live[sub] {
++                    st.hashes[sub] = 1;
++                    continue;
++                }
+                 let Some((handle, offset, ptr, saved)) = batch.alloc(sub_bytes) else {
+                     #[cfg(test)]
+                     TEST_DETILE_FAILS.fetch_add(1, Ordering::Relaxed);
+@@ -2482,11 +3038,15 @@ impl MetalTexture {
                      row,
                      image,
                      tex: self.handle,
@@ -496,6 +2453,254 @@ index ad68d0b..a6851c7 100644
                      slice,
                      origin: [0; 3],
                      size: [mip_w, mip_h, depth],
++                    unmap: self.sparse && hash == 1,
+                 });
++                if self.sparse {
++                    st.live[sub] = hash != 1;
++                }
+                 st.hashes[sub] = hash;
+                 uploaded_any = true;
+             }
+diff --git a/crates/gdk-gpu/src/pipeline.rs b/crates/gdk-gpu/src/pipeline.rs
+index ee4780c..92f580b 100644
+--- a/crates/gdk-gpu/src/pipeline.rs
++++ b/crates/gdk-gpu/src/pipeline.rs
+@@ -221,8 +221,55 @@ impl Shader {
+ pub(crate) struct Translated {
+     pub(crate) host: gdk_shader::emit::HostShader,
+     pub(crate) used: Vec<gdk_shader::UsedResource>,
++    /// Local: `host.dxil` deflated, `host.dxil` then empty ([`Translated::pack`]):
++    /// a run holds thousands of translations and reads the code only when it
++    /// makes a pipeline. Read it with [`Translated::dxil`].
++    pub(crate) packed: Vec<u8>,
+ }
+ 
++#[cfg(windows)]
++impl Translated {
++    /// The translated DXIL container, unpacked if [`Translated::pack`] packed it.
++    pub(crate) fn dxil(&self) -> std::borrow::Cow<'_, [u8]> {
++        if self.packed.is_empty() {
++            return std::borrow::Cow::Borrowed(&self.host.dxil);
++        }
++        match miniz_oxide::inflate::decompress_to_vec(&self.packed) {
++            Ok(bytes) => std::borrow::Cow::Owned(bytes),
++            Err(e) => {
++                tracing::error!(error = ?e, "metal: a packed shader would not unpack");
++                std::borrow::Cow::Borrowed(&[])
++            }
++        }
++    }
++
++    /// Local: under Metal (`MACBOX_PACK_DXIL`, on unless 0), the DXIL kept
++    /// deflated; the D3D12 path reads `host.dxil` directly and keeps it whole.
++    fn pack(mut self) -> Self {
++        static ON: OnceLock<bool> = OnceLock::new();
++        let on = *ON.get_or_init(|| {
++            crate::metal::on() && std::env::var("MACBOX_PACK_DXIL").map_or(true, |v| v.trim() != "0")
++        });
++        if on && self.packed.is_empty() && self.host.dxil.len() > 4096 {
++            let mut packed = miniz_oxide::deflate::compress_to_vec(&self.host.dxil, 1);
++            // `compress_to_vec` grows its output by doubling: keep only the bytes.
++            packed.shrink_to_fit();
++            PACKED.fetch_add(packed.len() as u64, std::sync::atomic::Ordering::Relaxed);
++            UNPACKED.fetch_add(self.host.dxil.len() as u64, std::sync::atomic::Ordering::Relaxed);
++            self.packed = packed;
++            self.host.dxil = Vec::new();
++        }
++        self
++    }
++}
++
++/// Local: bytes of packed DXIL made (diagnostics).
++#[cfg(windows)]
++pub(crate) static PACKED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++/// Local: the same DXIL's bytes before packing (diagnostics).
++#[cfg(windows)]
++pub(crate) static UNPACKED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++
+ #[cfg(windows)]
+ impl Shader {
+     /// A shared compute shader can be dispatched in groups or in individual
+@@ -349,7 +396,7 @@ impl Shader {
+                         "shader does not translate; its pipelines' draws are dropped"
+                     ),
+                 }
+-                done.ok()
++                done.ok().map(Translated::pack)
+             })
+             .as_ref()
+     }
+@@ -454,7 +501,7 @@ fn with_resources(
+             .unwrap_or_default(),
+         None => Vec::new(),
+     };
+-    Ok(Translated { host, used })
++    Ok(Translated { host, used, packed: Vec::new() })
+ }
+ 
+ #[cfg(windows)]
+@@ -547,7 +594,7 @@ type LinkedKey = ([u8; 32], Option<[u8; 32]>);
+ impl Shader {
+     fn with_translation(&self, translated: Translated) -> Arc<Shader> {
+         let cell = OnceLock::new();
+-        let _ = cell.set(Some(translated));
++        let _ = cell.set(Some(translated.pack()));
+         Arc::new(Shader {
+             stage: self.stage,
+             hash: self.hash.clone(),
+@@ -614,11 +661,13 @@ pub(crate) fn translate_linked(
+             let mesh = ms.with_translation(Translated {
+                 host: ms_host,
+                 used: ms_used,
++                packed: Vec::new(),
+             });
+             let pixel = match (ps, ps_host) {
+                 (Some(p), Some(host)) => Some(p.with_translation(Translated {
+                     host,
+                     used: p.translated()?.used.clone(),
++                    packed: Vec::new(),
+                 })),
+                 _ => None,
+             };
+diff --git a/crates/gdk-gpu/src/pipeline/depth_bounds_test.rs b/crates/gdk-gpu/src/pipeline/depth_bounds_test.rs
+index 2a22870..68113d7 100644
+--- a/crates/gdk-gpu/src/pipeline/depth_bounds_test.rs
++++ b/crates/gdk-gpu/src/pipeline/depth_bounds_test.rs
+@@ -75,6 +75,7 @@ fn host_shader(stage: &'static str, hw_stage: gdk_shader::HwStage, bytes: &[u8])
+             host_reads: Default::default(),
+         },
+         used: Vec::new(),
++        packed: Vec::new(),
+     }));
+     shader
+ }
+diff --git a/crates/gdk-gpu/src/pipeline/host.rs b/crates/gdk-gpu/src/pipeline/host.rs
+index 769d7ec..af32e48 100644
+--- a/crates/gdk-gpu/src/pipeline/host.rs
++++ b/crates/gdk-gpu/src/pipeline/host.rs
+@@ -419,7 +419,7 @@ pub(crate) fn retranslated(stages: &[(&'static str, &[u8])]) -> Vec<(Result<Vec<
+     let find = |stage| shaders.iter().find(|s| s.stage == stage);
+     // The same test and the same call as in `HostPipeline::new`.
+     let linked = find("mesh").filter(|_| super::link_mesh_outputs()).and_then(|ms| {
+-        let bytes = gdk_shader::emit::mesh_outputs(&ms.translated()?.host.dxil)?.bytes();
++        let bytes = gdk_shader::emit::mesh_outputs(&ms.translated()?.dxil())?.bytes();
+         if bytes <= super::link_mesh_over() {
+             return None;
+         }
+@@ -433,7 +433,7 @@ pub(crate) fn retranslated(stages: &[(&'static str, &[u8])]) -> Vec<(Result<Vec<
+                 (Some((_, Some(ps))), "pixel") => Some(ps),
+                 _ => None,
+             };
+-            let dxil = alone.unwrap_or(s).translated().map(|t| t.host.dxil.clone());
++            let dxil = alone.unwrap_or(s).translated().map(|t| t.dxil().into_owned());
+             (
+                 dxil.ok_or_else(|| "it does not translate (the log says why)".to_owned()),
+                 alone.is_some(),
+diff --git a/crates/gdk-gpu/src/pipeline/metal.rs b/crates/gdk-gpu/src/pipeline/metal.rs
+index 17c4189..e101d18 100644
+--- a/crates/gdk-gpu/src/pipeline/metal.rs
++++ b/crates/gdk-gpu/src/pipeline/metal.rs
+@@ -301,7 +301,7 @@ impl MetalPipeline {
+         // Mesh outputs over Metal's 32 KiB: translated again together with
+         // the pixel shader, as the D3D12 path does.
+         if let Some(ms) = mesh.filter(|_| super::link_mesh_outputs())
+-            && let Some(bytes) = gdk_shader::emit::mesh_outputs(&ms.translated()?.host.dxil)
++            && let Some(bytes) = gdk_shader::emit::mesh_outputs(&ms.translated()?.dxil())
+                 .map(|o| o.bytes().max(o.metal_bytes()))
+             && bytes > super::link_mesh_over()
+             && let Some((ms, ps)) = super::translate_linked(ms, find("pixel").map(Arc::as_ref))
+@@ -311,7 +311,7 @@ impl MetalPipeline {
+         }
+         if mesh.is_some()
+             && super::refuse_over_limit_mesh()
+-            && let Some(o) = gdk_shader::emit::mesh_outputs(&stages[0].0.translated()?.host.dxil)
++            && let Some(o) = gdk_shader::emit::mesh_outputs(&stages[0].0.translated()?.dxil())
+             && o.metal_bytes() > gdk_shader::emit::METAL_MESH_OUTPUT_BYTES
+         {
+             tracing::warn!(
+@@ -324,16 +324,19 @@ impl MetalPipeline {
+         }
+         let host: Vec<(&gdk_shader::emit::HostShader, Visibility)> =
+             stages.iter().map(|(s, v)| Some((&s.translated()?.host, *v))).collect::<Option<_>>()?;
++        // Their DXIL, unpacked (`Translated::pack`), by stage as in `host`.
++        let dxils: Vec<std::borrow::Cow<'_, [u8]>> =
++            stages.iter().map(|(s, _)| Some(s.translated()?.dxil())).collect::<Option<_>>()?;
+         let layout = layout(&host, compute.is_some(), true);
+         let stage_samplers = |v: Visibility| {
+             let s = layout.root.for_stage(v).samplers;
+             if s.is_empty() { 0 } else { crate::descriptor::metal::static_sampler_table(&s).unwrap_or(0) }
+         };
+-        let container = |shader: &gdk_shader::emit::HostShader, v: Visibility| {
+-            with_root_signature(&shader.dxil, &layout.root.for_stage(v).serialize())
++        let container = |i: usize, v: Visibility| {
++            with_root_signature(&dxils[i], &layout.root.for_stage(v).serialize())
+         };
+         if compute.is_some() {
+-            let c = match container(host[0].0, Visibility::All) {
++            let c = match container(0, Visibility::All) {
+                 Ok(c) => c,
+                 Err(e) => {
+                     tracing::warn!(error = %e, ?shaders, "metal: a translated container would not take its root signature");
+@@ -378,10 +381,10 @@ impl MetalPipeline {
+             if stages[0].1 != Visibility::Vertex {
+                 return refuse(1, "a rectangle list without a vertex shader", shaders);
+             }
+-            if host.get(1).is_some_and(|(ps, _)| gdk_shader::emit::needs_vertex_deltas(&ps.dxil)) {
++            if dxils.get(1).is_some_and(|ps| gdk_shader::emit::needs_vertex_deltas(ps)) {
+                 return refuse(1, "non-provoking vertex values in a rectangle list", shaders);
+             }
+-            match gdk_shader::emit::rectangle_gs(&host[0].0.dxil) {
++            match gdk_shader::emit::rectangle_gs(&dxils[0]) {
+                 Ok(gs) => Some(gs),
+                 Err(e) => {
+                     tracing::warn!(error = %e, ?shaders, "metal: no rectangle geometry shader");
+@@ -395,7 +398,7 @@ impl MetalPipeline {
+             Ok(t) => t,
+             Err(why) => return refuse(2, why, shaders),
+         };
+-        let containers: Option<Vec<Vec<u8>>> = host.iter().map(|&(s, v)| container(s, v).ok()).collect();
++        let containers: Option<Vec<Vec<u8>>> = host.iter().enumerate().map(|(i, &(_, v))| container(i, v).ok()).collect();
+         let Some(containers) = containers else {
+             return refuse(2, "container", shaders);
+         };
+diff --git a/crates/gdk-gpu/src/pipeline/placed_uav_tests.rs b/crates/gdk-gpu/src/pipeline/placed_uav_tests.rs
+index a7d800c..b6f443d 100644
+--- a/crates/gdk-gpu/src/pipeline/placed_uav_tests.rs
++++ b/crates/gdk-gpu/src/pipeline/placed_uav_tests.rs
+@@ -85,6 +85,7 @@ fn store_shader() -> Arc<Shader> {
+         translated: OnceLock::from(Some(Translated {
+             host,
+             used: native.used,
++            packed: Vec::new(),
+         })),
+         options: None,
+         counted: OnceLock::new(),
+diff --git a/crates/gdk-gpu/src/resource.rs b/crates/gdk-gpu/src/resource.rs
+index 6704ec0..92ec4d6 100644
+--- a/crates/gdk-gpu/src/resource.rs
++++ b/crates/gdk-gpu/src/resource.rs
+@@ -3068,6 +3068,12 @@ static RESOURCE_FUNCTIONS: Table<32> = {
+ /// `format`, console layout `layout` (1 linear), one mip.
+ #[cfg(all(test, windows))]
+ pub(crate) fn test_texture(width: u64, height: u32, format: u32, layout: u32) -> This {
++    test_texture_mips(width, height, format, layout, 1)
++}
++
++/// As [`test_texture`], with `mips` mip levels.
++#[cfg(all(test, windows))]
++pub(crate) fn test_texture_mips(width: u64, height: u32, format: u32, layout: u32, mips: u16) -> This {
+     let heap = HeapProperties {
+         kind: 1,
+         cpu_pages: 0,
+@@ -3081,7 +3087,7 @@ pub(crate) fn test_texture(width: u64, height: u32, format: u32, layout: u32) ->
+         width,
+         height,
+         depth_or_array_size: 1,
+-        mip_levels: 1,
++        mip_levels: mips,
+         format,
+         sample_count: 1,
+         sample_quality: 0,
 diff --git a/crates/gdk-gpu/src/texback.rs b/crates/gdk-gpu/src/texback.rs
 index 991e1d8..e1a7139 100644
 --- a/crates/gdk-gpu/src/texback.rs
@@ -510,11 +2715,1225 @@ index 991e1d8..e1a7139 100644
      let mips = t.mips.max(1);
      let slices = if t.kind == crate::metal::texture::kind::THREE { 1 } else { t.depth_or_layers.max(1) };
      if (mips, slices) != (target.layout.desc.mips, target.layout.slices) {
+diff --git a/crates/gdk-hle/src/modules/dstorage.rs b/crates/gdk-hle/src/modules/dstorage.rs
+index fa95dd3..fbed6b5 100644
+--- a/crates/gdk-hle/src/modules/dstorage.rs
++++ b/crates/gdk-hle/src/modules/dstorage.rs
+@@ -572,6 +572,8 @@ impl Lanes {
+         if super::read_stats::on() {
+             super::read_stats::add(source_name(&job.request), u64::from(job.request.source_size));
+         }
++        REQUESTS_DONE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
++        BYTES_DONE.fetch_add(u64::from(job.request.destination_size), std::sync::atomic::Ordering::Relaxed);
+         let (requests, bytes, busy) = &mut self.done;
+         *requests += 1;
+         *bytes += u64::from(job.request.destination_size);
+@@ -931,6 +933,7 @@ extern "system" fn enqueue_request(this: QueueRef, request: *const Request) {
+     let Some(&request) = (unsafe { request.as_ref() }) else {
+         return;
+     };
++    REQUESTS_IN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+     queue(this, Command::Read(request));
+ }
+ 
+@@ -1235,6 +1238,12 @@ impl Drop for Scratch {
+     }
+ }
+ 
++/// Local: bytes all requests have written, for the window title's status.
++pub static BYTES_DONE: AtomicU64 = AtomicU64::new(0);
++/// Local: requests the title enqueued, and those finished (refused or not).
++pub static REQUESTS_IN: AtomicU64 = AtomicU64::new(0);
++pub static REQUESTS_DONE: AtomicU64 = AtomicU64::new(0);
++
+ /// Nanoseconds workers spent reading files, for the debug summary.
+ static READING: AtomicU64 = AtomicU64::new(0);
+ 
+diff --git a/crates/gdk-hle/src/modules/lifecycle.rs b/crates/gdk-hle/src/modules/lifecycle.rs
+index 468403d..ed462f9 100644
+--- a/crates/gdk-hle/src/modules/lifecycle.rs
++++ b/crates/gdk-hle/src/modules/lifecycle.rs
+@@ -364,6 +364,9 @@ fn stand_in(title: HWND, ex_style: u32, style: u32, x: i32, y: i32, width: i32,
+         .spawn(move || {
+             let window = make_stand_in(&text, ex_style, style, (x, y, width, height), icon);
+             let _ = sender.send(window as usize);
++            if !window.is_null() {
++                title_status(window as usize, text.clone());
++            }
+             if !window.is_null() {
+                 pump();
+             }
+@@ -1143,3 +1146,45 @@ mod tests {
+         assert_eq!(seen, [wm::SC_MINIMIZE as usize]);
+     }
+ }
++
++/// Local: every second the window's title tells how far the game has loaded
++/// what it asked for: its DirectStorage reads and pipelines (shaders), done
++/// of asked since the last time nothing waited (`MACBOX_TITLE_STATUS=0`
++/// keeps the title's own).
++fn title_status(window: usize, title: Vec<u16>) {
++    if std::env::var("MACBOX_TITLE_STATUS").as_deref() == Ok("0") {
++        return;
++    }
++    let base = String::from_utf16_lossy(&title[..title.len().saturating_sub(1)]);
++    let _ = std::thread::Builder::new().name("macbox-title-status".into()).spawn(move || {
++        // Done and asked when nothing last waited: the wave counts from there.
++        let (mut done_at, mut asked_at) = (0u64, 0u64);
++        let mut shown = String::new();
++        let (mut last_done, mut still) = (0u64, 0u32);
++        loop {
++            std::thread::sleep(Duration::from_secs(1));
++            let (made, queued) = gdk_gpu::metal_status();
++            let done = super::dstorage::REQUESTS_DONE.load(Ordering::Relaxed) + made;
++            let asked = super::dstorage::REQUESTS_IN.load(Ordering::Relaxed).max(super::dstorage::REQUESTS_DONE.load(Ordering::Relaxed)) + made + queued;
++            // Nothing done for 10 s: what is left is not coming (a request
++            // dropped with its queue), so the wave ends there.
++            still = if done == last_done { still + 1 } else { 0 };
++            last_done = done;
++            let line = if done >= asked || still >= 10 {
++                (done_at, asked_at) = (done, asked);
++                format!("{base} \u{2014} \u{0443}\u{0441}\u{0435} \u{0437}\u{0430}\u{0432}\u{0430}\u{043d}\u{0442}\u{0430}\u{0436}\u{0435}\u{043d}\u{043e}")
++            } else {
++                format!("{base} \u{2014} \u{0437}\u{0430}\u{0432}\u{0430}\u{043d}\u{0442}\u{0430}\u{0436}\u{0435}\u{043d}\u{043e} {} / {}", done - done_at, asked - asked_at)
++            };
++            if line == shown {
++                continue;
++            }
++            let wide: Vec<u16> = line.encode_utf16().chain(std::iter::once(0)).collect();
++            // SAFETY: a window of ours while it lives; a gone one fails.
++            if unsafe { wm::SetWindowTextW(window as HWND, wide.as_ptr()) } == 0 {
++                return;
++            }
++            shown = line;
++        }
++    });
++}
+diff --git a/crates/gdk-hle/src/modules/xmem.rs b/crates/gdk-hle/src/modules/xmem.rs
+index 967abb9..a5fa700 100644
+--- a/crates/gdk-hle/src/modules/xmem.rs
++++ b/crates/gdk-hle/src/modules/xmem.rs
+@@ -54,6 +54,56 @@ pub(crate) fn on_wine() -> bool {
+ /// `MapViewOfFile3` / `UnmapViewOfFile2` churn.
+ static DIRECT_RESERVATIONS: RwLock<BTreeMap<usize, usize>> = RwLock::new(BTreeMap::new());
+ 
++/// Local: the title's large graphics allocations whose pages were remapped onto
++/// a Metal placement heap (`MACBOX_TARGET_POOL_HEAP_MB`), by address: render
++/// targets the title keeps there are made in that heap over its own pages
++/// instead of in memory of their own.
++static POOL_HEAPS: std::sync::Mutex<BTreeMap<usize, gdk_gpu::MetalPhysicalHeap>> =
++    std::sync::Mutex::new(BTreeMap::new());
++
++/// Local: `[at, at + size)`, just committed, backed by a placement heap when
++/// render targets go over title memory and it is at least
++/// `MACBOX_TARGET_POOL_HEAP_MB` (off unless set: a heap holds all its pages, where the title touched only some).
++fn pool_heap(at: usize, size: usize) -> bool {
++    static MIN: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
++    let min = *MIN.get_or_init(|| {
++        let on = std::env::var("MACBOX_TARGETS_IN_TITLE").is_ok_and(|v| v.trim() == "1");
++        let mb = std::env::var("MACBOX_TARGET_POOL_HEAP_MB").ok().and_then(|v| v.trim().parse().ok()).unwrap_or(0usize);
++        if on && mb > 0 { mb << 20 } else { usize::MAX }
++    });
++    if size < min || !at.is_multiple_of(PAGE) || !size.is_multiple_of(PAGE) || !gdk_gpu::metal_physical_heaps() {
++        return false;
++    }
++    let Some(heap) = gdk_gpu::MetalPhysicalHeap::new(size) else { return false };
++    // SAFETY: the title's fresh allocation, untouched yet; the heap is kept in
++    // `POOL_HEAPS` until the title frees it.
++    if !unsafe { heap.alias_view(at, 0, size) } {
++        tracing::warn!(mb = size >> 20, "metal: a graphics pool could not be remapped onto a placement heap");
++        return false;
++    }
++    let (handle, offset, gpu) = heap.slice(0);
++    gdk_gpu::metal_wrap_slice(at, size, handle, offset, gpu);
++    tracing::info!(mb = size >> 20, at = format_args!("{at:#x}"), "metal: a graphics pool in a placement heap");
++    POOL_HEAPS.lock().unwrap_or_else(|e| e.into_inner()).insert(at, heap);
++    true
++}
++
++/// Local diagnostics: committed title memory by XMem type (`flags & 3`) and
++/// the console protection bits asked (`asked >> 8 & 0xF`), logged as each
++/// kind passes another 64 MiB.
++fn note_commit(size: usize, flags: u64, asked: u32) {
++    static BY: std::sync::Mutex<BTreeMap<(u64, u32), usize>> = std::sync::Mutex::new(BTreeMap::new());
++    let key = (flags & GRAPHICS, asked >> 8 & 0xF);
++    let mut by = BY.lock().unwrap_or_else(|e| e.into_inner());
++    let e = by.entry(key).or_default();
++    let before = *e >> 26;
++    *e += size;
++    if *e >> 26 > before || size >= 64 << 20 {
++        let text: Vec<String> = by.iter().map(|((t, p), b)| format!("type{t}/prot{p:#x}={}M", b >> 20)).collect();
++        tracing::info!(size_mb = size >> 20, flags = format_args!("{flags:#x}"), kinds = %text.join(" "), "title memory committed, by kind");
++    }
++}
++
+ fn in_direct_reservation(base: usize, len: usize) -> bool {
+     let Some(end) = base.checked_add(len) else { return false };
+     let map = DIRECT_RESERVATIONS.read().unwrap_or_else(|e| e.into_inner());
+@@ -228,7 +278,10 @@ pub extern "system" fn XMemVirtualAlloc(
+         gdk_gpu::metal_physical_reserved(at as usize, size);
+     }
+     if !at.is_null() && !placeholder && kind & MEM_COMMIT != 0 && kind & MEM_RESERVE_PLACEHOLDER == 0 {
+-        gdk_gpu::title_memory_committed(at as usize, size);
++        note_commit(size, flags, asked);
++        if !(base.is_null() && protect == PAGE_READWRITE && pool_heap(at as usize, size)) {
++            gdk_gpu::title_memory_committed(at as usize, size);
++        }
+     }
+     if !at.is_null() && aliasing {
+         let eligible = kind & MEM_COMMIT != 0
+@@ -2023,6 +2076,10 @@ extern "system" fn title_virtual_free(address: *mut c_void, size: usize, kind: u
+         }
+         let len = if kind & MEM_RELEASE != 0 { 0 } else { size };
+         gdk_gpu::metal_memory_unmapping(address as usize, len);
++        if kind & MEM_RELEASE != 0 {
++            // Local: the heap under a released graphics pool goes with it.
++            drop(POOL_HEAPS.lock().unwrap_or_else(|e| e.into_inner()).remove(&(address as usize)));
++        }
+     }
+     // SAFETY: the title's own arguments.
+     unsafe { VirtualFree(address, size, kind) }
+diff --git a/crates/gdk-loader/src/crash.rs b/crates/gdk-loader/src/crash.rs
+index 44a1a18..3fb9156 100644
+--- a/crates/gdk-loader/src/crash.rs
++++ b/crates/gdk-loader/src/crash.rs
+@@ -45,6 +45,17 @@ pub fn save_on_crash(ranges: Vec<(usize, usize, std::path::PathBuf)>) {
+     let _ = SAVE.set(ranges);
+ }
+ 
++/// Local: names what owns an address (set by the GPU side), so a crash
++/// report says whose memory each register points into.
++static DESCRIBE: std::sync::OnceLock<fn(usize, bool) -> Option<String>> = std::sync::OnceLock::new();
++
++/// Local: crash reports name the owner of each register's address with `f`
++/// (`true`: only textures, for the words on the stack); it must not block:
++/// the crashing thread may hold the locks it needs.
++pub fn describe_addresses_with(f: fn(usize, bool) -> Option<String>) {
++    let _ = DESCRIBE.set(f);
++}
++
+ /// The file crash reports are appended to, besides being printed.
+ static LOG: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+ 
+@@ -994,6 +1005,36 @@ unsafe fn report(what: &str, info: *const EXCEPTION_POINTERS, to_file: bool) {
+         context.R14,
+         context.R15
+     ));
++    if let Some(describe) = DESCRIBE.get() {
++        let fault = (code == EXCEPTION_ACCESS_VIOLATION).then_some(("fault", p[1] as u64));
++        let regs = [
++            ("rax", context.Rax), ("rbx", context.Rbx), ("rcx", context.Rcx), ("rdx", context.Rdx),
++            ("rsi", context.Rsi), ("rdi", context.Rdi), ("rbp", context.Rbp), ("r8", context.R8),
++            ("r9", context.R9), ("r10", context.R10), ("r11", context.R11), ("r12", context.R12),
++            ("r13", context.R13), ("r14", context.R14), ("r15", context.R15),
++        ];
++        for (name, value) in fault.into_iter().chain(regs) {
++            if let Some(owner) = describe(value as usize, false) {
++                line(format!("  {name} {value:#x} is in {owner}"));
++            }
++        }
++        // Words on the stack that point into a texture's memory: a pointer
++        // to an object a texture was written over may be one of them.
++        let rsp = context.Rsp as usize & !7;
++        let (mut low, mut high) = (0, 0);
++        // SAFETY: writes the current thread's stack bounds.
++        unsafe { GetCurrentThreadStackLimits(&mut low, &mut high) };
++        if rsp >= low && rsp < high {
++            let words = ((high - rsp) / 8).min(512);
++            for i in 0..words {
++                // SAFETY: inside this thread's committed stack, above `rsp`.
++                let value = unsafe { ((rsp + i * 8) as *const u64).read_volatile() };
++                if let Some(owner) = describe(value as usize, true) {
++                    line(format!("  rsp+{:#x} {value:#x} is in {owner}", i * 8));
++                }
++            }
++        }
++    }
+     for (i, pc) in unwind(*context).into_iter().enumerate() {
+         line(format!("  #{i:<2} {}", locate(pc as usize)));
+     }
+diff --git a/crates/gdk-loader/src/lib.rs b/crates/gdk-loader/src/lib.rs
+index 3160ad3..56a66e2 100644
+--- a/crates/gdk-loader/src/lib.rs
++++ b/crates/gdk-loader/src/lib.rs
+@@ -54,11 +54,11 @@ mod windows;
+ pub use crash::save_on_crash;
+ #[cfg(windows)]
+ pub use crash::{
+-    locate, log_crash, log_crashes_to, nop_clwb_loops, note_title_output, report_crashes,
++    describe_addresses_with, locate, log_crash, log_crashes_to, nop_clwb_loops, note_title_output, report_crashes,
+     report_unhandled,
+ };
+ #[cfg(windows)]
+-pub use patch::patch_code;
++pub use patch::{hook_entry, patch_code};
+ pub use prepare::{PrepareError, PreparedImage, prepare};
+ pub use resolve::{ImportResolver, Provenance, Resolution};
+ #[cfg(all(windows, feature = "diagnostics"))]
+diff --git a/crates/gdk-loader/src/patch.rs b/crates/gdk-loader/src/patch.rs
+index 9af57f2..ec301c6 100644
+--- a/crates/gdk-loader/src/patch.rs
++++ b/crates/gdk-loader/src/patch.rs
+@@ -29,3 +29,50 @@ pub fn patch_code(base: u64, rva: u32, original: &[u8], replacement: &[u8]) -> b
+     }
+     true
+ }
++
++/// Runs `prologue` at the entry of the function at `rva`, then the function
++/// itself. The function's first instructions, `entry` (at least 12 bytes,
++/// whole instructions, none relative to rip and none a jump target), move
++/// to a stub after `prologue` that jumps back past them; the entry becomes
++/// `mov rax, stub; jmp rax`, so `rax` is lost at the entry (it carries no
++/// argument). `prologue` must keep every register but `rax` and the flags.
++/// Before any title thread runs. False if the entry differs (another build)
++/// or memory could not be had.
++pub fn hook_entry(base: u64, rva: u32, entry: &[u8], prologue: &[u8]) -> bool {
++    use windows_sys::Win32::System::Diagnostics::Debug::FlushInstructionCache;
++    use windows_sys::Win32::System::Memory::{MEM_COMMIT, MEM_RESERVE, PAGE_EXECUTE_READ, PAGE_READWRITE, VirtualAlloc, VirtualProtect};
++    use windows_sys::Win32::System::Threading::GetCurrentProcess;
++    if entry.len() < 12 {
++        return false;
++    }
++    let at = base + u64::from(rva);
++    // SAFETY: an RVA inside the mapped image; only read.
++    if unsafe { std::slice::from_raw_parts(at as *const u8, entry.len()) } != entry {
++        return false;
++    }
++    let mut stub = prologue.to_vec();
++    stub.extend_from_slice(entry);
++    // jmp [rip+0]; the address after it.
++    stub.extend_from_slice(&[0xFF, 0x25, 0, 0, 0, 0]);
++    stub.extend_from_slice(&(at + entry.len() as u64).to_le_bytes());
++    // SAFETY: a fresh page of ours, written then made executable.
++    let page = unsafe {
++        let page = VirtualAlloc(std::ptr::null(), stub.len().max(4096), MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
++        if page.is_null() {
++            return false;
++        }
++        std::ptr::copy_nonoverlapping(stub.as_ptr(), page.cast::<u8>(), stub.len());
++        let mut old = 0;
++        if VirtualProtect(page, stub.len(), PAGE_EXECUTE_READ, &mut old) == 0 {
++            return false;
++        }
++        FlushInstructionCache(GetCurrentProcess(), page, stub.len());
++        page as u64
++    };
++    // mov rax, page; jmp rax; int3 over the rest of the moved instructions.
++    let mut jump = vec![0x48, 0xB8];
++    jump.extend_from_slice(&page.to_le_bytes());
++    jump.extend_from_slice(&[0xFF, 0xE0]);
++    jump.resize(entry.len(), 0xCC);
++    patch_code(base, rva, entry, &jump)
++}
 diff --git a/tools/macos/metal-bridge.sh b/tools/macos/metal-bridge.sh
-index debd9bf..ec884e9 100755
+index debd9bf..b641527 100755
 --- a/tools/macos/metal-bridge.sh
 +++ b/tools/macos/metal-bridge.sh
-@@ -5635,8 +5635,21 @@ static void prune_empty_tex_heaps(void)
+@@ -52,6 +52,7 @@ trap 'rm -f "$so_tmp" "$dll_tmp"' EXIT
+ #include <errno.h>
+ #include <math.h>
+ #include <objc/message.h>
++#include <objc/runtime.h>
+ #include <stdlib.h>
+ #include <mach/mach.h>
+ #include <mach/mach_time.h>
+@@ -70,7 +71,7 @@ typedef uint32_t NTSTATUS;
+ typedef uint64_t u64;
+ 
+ // Raised whenever an entry, an argument struct or a stream command changes.
+-#define ABI 18
++#define ABI 20
+ 
+ static id<MTLDevice> device;
+ static id<MTLCommandQueue> queue;
+@@ -87,6 +88,44 @@ static id<MTLResidencySet> residency;
+ static os_unfair_lock residency_lock = OS_UNFAIR_LOCK_INIT;
+ static int residency_added;
+ static u64 residency_removed;
++// Wraps of title memory and standalone textures come and go every frame. A
++// commit makes the driver wire a set's memory again, which takes hundreds of
++// ms for the big set (heaps, the title's physical memory): they live in a
++// set of their own, marked with `churn_key`.
++static id<MTLResidencySet> residency_churn;
++static int churn_added;
++static u64 churn_removed;
++static const char churn_key;
++// Commits each set with additions, or with at least `removed_min` (> 0) removals.
++static int commit_residency_locked(u64 removed_min)
++{
++    int n = 0;
++    if (residency_added || (removed_min && residency_removed >= removed_min)) {
++        [residency commit];
++        residency_added = 0;
++        residency_removed = 0;
++        n++;
++    }
++    if (churn_added || (removed_min && churn_removed >= removed_min)) {
++        [residency_churn commit];
++        churn_added = 0;
++        churn_removed = 0;
++        n++;
++    }
++    return n;
++}
++static void leave_residency(id<MTLAllocation> allocation)
++{
++    os_unfair_lock_lock(&residency_lock);
++    if (objc_getAssociatedObject(allocation, &churn_key)) {
++        [residency_churn removeAllocation:allocation];
++        churn_removed++;
++    } else {
++        [residency removeAllocation:allocation];
++        residency_removed++;
++    }
++    os_unfair_lock_unlock(&residency_lock);
++}
+ static NSString *const WRAP_LABEL = @"wrap";
+ static _Atomic u64 res_wrap_cnt, res_wrap_bytes;
+ static _Atomic u64 res_th_cnt, res_th_bytes;
+@@ -554,6 +593,7 @@ static id<MTLCounterSampleBuffer> gprof_acquire_sb(int *out_slot)
+     return nil;
+ }
+ 
++static void sparse_report_line(void);
+ static void stats_maybe_report_locked(void)
+ {
+     int st = stats_enabled();
+@@ -568,8 +608,8 @@ static void stats_maybe_report_locked(void)
+     if (dt_ns < 5000000000ull || !gstats.frames) return;
+     double f = (double)gstats.frames;
+     os_unfair_lock_lock(&residency_lock);
+-    u64 res_allocs = residency ? residency.allocationCount : 0;
+-    u64 res_bytes = residency ? residency.allocatedSize : 0;
++    u64 res_allocs = residency.allocationCount + residency_churn.allocationCount;
++    u64 res_bytes = residency.allocatedSize + residency_churn.allocatedSize;
+     os_unfair_lock_unlock(&residency_lock);
+     u64 gap_ns = atomic_exchange(&gstats_gpu_gap_ns, 0);
+     u64 gap_n02 = atomic_exchange(&gstats_gpu_gap_n02, 0);
+@@ -604,6 +644,7 @@ static void stats_maybe_report_locked(void)
+             atomic_load(&archive_hits), atomic_load(&archive_misses),
+             atomic_load(&archive_shards_loaded), atomic_load(&archive_shards_written),
+             atomic_load(&archive_add_failures), atomic_load(&archive_save_failures), atomic_load(&archive_rename_failures));
++    sparse_report_line();
+     if (st >= 2 && gprof_ts_set && device) {
+         MTLTimestamp c1 = 0, g1 = 0;
+         [device sampleTimestamps:&c1 gpuTimestamp:&g1];
+@@ -744,7 +785,8 @@ static void os_health_init(void)
+ static void say_memory(const char *when)
+ {
+     os_unfair_lock_lock(&residency_lock);
+-    u64 resident = residency.allocatedSize, count = residency.allocationCount;
++    u64 resident = residency.allocatedSize + residency_churn.allocatedSize;
++    u64 count = residency.allocationCount + residency_churn.allocationCount;
+     os_unfair_lock_unlock(&residency_lock);
+     u64 refused = atomic_load(&wrap_refused_total);
+     fprintf(stderr,
+@@ -754,13 +796,20 @@ static void say_memory(const char *when)
+             host_wire_limit_bytes / 1073741824.0, resident / 1073741824.0, count, refused);
+ }
+ 
+-static void make_resident(id<MTLAllocation> allocation)
++static void make_resident_in(id<MTLAllocation> allocation, int churn)
+ {
+     os_unfair_lock_lock(&residency_lock);
+-    [residency addAllocation:allocation];
+-    residency_added = 1;
++    if (churn) {
++        [residency_churn addAllocation:allocation];
++        objc_setAssociatedObject(allocation, &churn_key, @1, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
++        churn_added = 1;
++    } else {
++        [residency addAllocation:allocation];
++        residency_added = 1;
++    }
+     os_unfair_lock_unlock(&residency_lock);
+ }
++static void make_resident(id<MTLAllocation> allocation) { make_resident_in(allocation, 0); }
+ 
+ // Per-CB useResidencySet: avoids queue-attached kernel re-wiring slow modes
+ // (MACBOX_METAL_PER_CB_RESIDENCY=0 restores queue-attached mode).
+@@ -769,6 +818,7 @@ static inline void attach_residency(id<MTLCommandBuffer> cb)
+ {
+     if (per_cb_residency && residency && cb) {
+         [cb useResidencySet:residency];
++        [cb useResidencySet:residency_churn];
+     }
+ }
+ 
+@@ -799,17 +849,21 @@ static NTSTATUS init(void *p)
+             const char *pcbr = getenv("MACBOX_METAL_PER_CB_RESIDENCY");
+             if (pcbr && pcbr[0] == '0' && pcbr[1] == '\0') per_cb_residency = 0;
+             residency = [device newResidencySetWithDescriptor:rd error:&e];
+-            if (residency) {
++            rd.label = @"macbox wraps";
++            residency_churn = [device newResidencySetWithDescriptor:rd error:&e];
++            if (residency && residency_churn) {
+                 [residency requestResidency];
++                [residency_churn requestResidency];
+                 if (!per_cb_residency) {
+                     [queue addResidencySet:residency];
++                    [queue addResidencySet:residency_churn];
+                 }
+             }
+             init_cache(a->cache);
+             os_health_init();
+             mfx_fg_init();
+         }
+-        if (!device || !queue || !event || !fence || !residency) {
++        if (!device || !queue || !event || !fence || !residency || !residency_churn) {
+             SAY(a->err, "no Metal device, queue, event or residency set");
+             return 0;
+         }
+@@ -1373,10 +1427,7 @@ static id<MTLTexture> mfx_ensure_private_tex(
+     }
+     if (*slot) {
+         if (cb_retain) [cb_retain addObject:*slot];
+-        os_unfair_lock_lock(&residency_lock);
+-        [residency removeAllocation:*slot];
+-        residency_removed++;
+-        os_unfair_lock_unlock(&residency_lock);
++        leave_residency(*slot);
+         *slot = nil;
+     }
+     MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:fmt
+@@ -1597,11 +1648,7 @@ static NTSTATUS present(void *p)
+                                 out_w, out_h, src.pixelFormat, out_u, fg_retain);
+                             if (cur_c && out_c) {
+                                 os_unfair_lock_lock(&residency_lock);
+-                                if (residency_added) {
+-                                    [residency commit];
+-                                    residency_added = 0;
+-                                    residency_removed = 0;
+-                                }
++                                commit_residency_locked(0);
+                                 os_unfair_lock_unlock(&residency_lock);
+ 
+                                 u64 now_fg = now_ns();
+@@ -1776,11 +1823,7 @@ static NTSTATUS present(void *p)
+         id<MTLCommandBuffer> commands = [queue commandBuffer];
+         if (__builtin_expect(fg_seeded_this_frame && fg_seed_dst != nil && present_src != nil, 0)) {
+             os_unfair_lock_lock(&residency_lock);
+-            if (residency_added) {
+-                [residency commit];
+-                residency_added = 0;
+-                residency_removed = 0;
+-            }
++            commit_residency_locked(0);
+             os_unfair_lock_unlock(&residency_lock);
+             id<MTLBlitCommandEncoder> sblit = [commands blitCommandEncoder];
+             [sblit waitForFence:fence];
+@@ -1850,12 +1893,9 @@ static NTSTATUS present(void *p)
+         attach_residency(commands);
+         [commands commit];
+         os_unfair_lock_lock(&residency_lock);
+-        if (residency_removed >= 64 || (residency_removed > 0 && (a->frame & 31) == 0)) {
++        {
+             u64 r0 = stats_enabled() ? now_ns() : 0;
+-            [residency commit];
+-            residency_added = 0;
+-            residency_removed = 0;
+-            if (stats_enabled()) {
++            if (commit_residency_locked((a->frame & 31) == 0 ? 1 : 64) && stats_enabled()) {
+                 gstats.res_commits++;
+                 gstats.res_commit_ns += now_ns() - r0;
+             }
+@@ -1950,7 +1990,7 @@ static NTSTATUS wrap(void *p)
+             return 0;
+         }
+         b.label = WRAP_LABEL;
+-        make_resident(b);
++        make_resident_in(b, 1);
+         atomic_fetch_add(&res_wrap_cnt, 1);
+         atomic_fetch_add(&res_wrap_bytes, (u64)b.allocatedSize);
+         a->handle = hand_out(b);
+@@ -1964,6 +2004,7 @@ static NTSTATUS wrap(void *p)
+ // texture also leaves the residency set.
+ static void prune_empty_tex_heaps(void);
+ struct release_args { u64 handle; };
++static int sp_is_sparse(id object, int release);
+ static NTSTATUS release_handle(void *p)
+ {
+     struct release_args *a = p;
+@@ -1977,7 +2018,9 @@ static NTSTATUS release_handle(void *p)
+             && ([(id<MTLTexture>)object parentTexture] != nil || [(id<MTLTexture>)object buffer] != nil);
+         if (!from_heap && !is_view && [object conformsToProtocol:@protocol(MTLAllocation)]) {
+             u64 sz = (u64)[(id<MTLAllocation>)object allocatedSize];
+-            if ([object conformsToProtocol:@protocol(MTLTexture)]) {
++            if (sp_is_sparse(object, 1)) {
++                // counted by the sparse textures' own statistics
++            } else if ([object conformsToProtocol:@protocol(MTLTexture)]) {
+                 atomic_fetch_sub(&res_stex_cnt, 1);
+                 atomic_fetch_sub(&res_stex_bytes, sz);
+             } else if ([object conformsToProtocol:@protocol(MTLBuffer)]) {
+@@ -1989,10 +2032,7 @@ static NTSTATUS release_handle(void *p)
+                     atomic_fetch_sub(&res_sbuf_bytes, sz);
+                 }
+             }
+-            os_unfair_lock_lock(&residency_lock);
+-            [residency removeAllocation:object];
+-            residency_removed++;
+-            os_unfair_lock_unlock(&residency_lock);
++            leave_residency(object);
+         }
+         object = nil;
+         if (from_heap) {
+@@ -2847,6 +2887,7 @@ enum {
+     K_CLEAR_UAV = 25, // mode (0 buf, 1..9 tex), handle, p2, p3, p4, v0|v1, v2|v3
+     K_SPATIAL_UPSCALE = 27,
+     K_TEMPORAL_UPSCALE = 28,
++    K_SPARSE_UNMAP = 33, // texture, level, slice: give a sparse subresource's tiles back after this command buffer
+     K_RESOLVE = 29, // src tex, src_lvl | src_slc<<16, dst tex, dst_lvl | dst_slc<<16, format (0: src), flags (bit0: depth)
+     K_METALFX_INTERPOLATE = 31, // flags, color, prev_color, depth, motion, ui, output, mv_scale, jitter, dt|near, far|fov, aspect, pad
+     K_EXPAND_RECTS_INDIRECT = 26, // slot, src_buf, src_off, stride, max_rects, elems_len, elems...
+@@ -3205,10 +3246,7 @@ static id<MTLTexture> ensure_mfx_out(NSUInteger w, NSUInteger h, MTLTextureUsage
+     if (mfx_out && mfx_out_w == w && mfx_out_h == h && (mfx_out_usage & need) == need) return mfx_out;
+     if (mfx_out) {
+         [cb_retain addObject:mfx_out];
+-        os_unfair_lock_lock(&residency_lock);
+-        [residency removeAllocation:mfx_out];
+-        residency_removed++;
+-        os_unfair_lock_unlock(&residency_lock);
++        leave_residency(mfx_out);
+         mfx_out = nil;
+     }
+     MTLTextureDescriptor *d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA16Float
+@@ -3464,6 +3502,556 @@ static void report_error(id<MTLCommandBuffer> done, u64 serial)
+ // 7: encodes one stream into one command buffer and commits it. `serial`
+ // gets the number the completion word reaches when the GPU has finished it.
+ // `bad` names the word where decoding stopped, when it did.
++// ---- Placement sparse textures (MACBOX_TEX_SPARSE=1) ----
++// A CPU-fed texture made sparse has no memory of its own: 16 KiB tiles of
++// 32 MiB placement heaps are mapped to a subresource the first time the GPU
++// writes it (an upload, a copy or a resolve into it), on an MTL4 command
++// queue, before the command buffer that writes it runs. Unmapped tiles read
++// as zero, which is what a subresource never written holds in a texture
++// that has memory, so every read (sample at any LOD, texel load, blit,
++// dimensions) returns what it would. Mapped tiles of a placement heap keep
++// stale bytes, so a subresource newly mapped is first filled with zeros by
++// a blit from a twin texture with nothing mapped. When MacBox uploads zeros
++// over a whole subresource it asks (`K_SPARSE_UNMAP`) for its tiles back:
++// they are unmapped once the command buffer of that submission is done and
++// go to the next mapping. A texture's tiles are freed when its Metal object
++// goes away (after `memory::bury`'s grave frames and its views). The mip
++// tail of a slice (one 16 KiB tile) is mapped whole and never unmapped.
++typedef uint32_t u32;
++#define SP_PAGE MTLSparsePageSize16
++#define SP_TILE 16384u
++#define SP_HEAP_TILES 2048u
++static id sp_queue;  // id<MTL4CommandQueue>, made with the first sparse texture
++static id<MTLSharedEvent> sp_event;
++static u64 sp_value;
++static int sp_state;  // 0 untried, 1 available, -1 not available
++static os_unfair_lock sp_lock = OS_UNFAIR_LOCK_INIT;
++static NSMutableArray *sp_heaps;  // MBSpHeap, or NSNull where one was released
++static NSMutableDictionary<NSString *, id<MTLTexture>> *sp_twins;
++static _Atomic u64 sp_tex_cnt, sp_dense_bytes, sp_mapped_tiles, sp_heap_cnt, sp_maps, sp_unmaps, sp_fallbacks, sp_zero_fills,
++    sp_heaps_released;
++static char sp_key;
++static id<MTLTexture> sp_twin(id<MTLTexture> t);
++
++@interface MBSpHeap : NSObject {
++@public
++    id<MTLHeap> heap;
++    uint64_t bits[SP_HEAP_TILES / 64];
++    u32 used;
++    u64 empty_serial, empty_value;
++}
++@end
++@implementation MBSpHeap
++@end
++
++struct sp_run { u32 heap, start, count; };
++
++@interface MBSparse : NSObject {
++@public
++    u32 slices, levels, tail, per_slice, tail_tiles;
++    u32 tw[16], th[16];
++    u64 dense_bytes;
++    uint8_t *mapped;
++    struct sp_run **runs;
++    u32 *nruns;
++}
++@end
++
++static void sp_free_runs_locked(struct sp_run *r, u32 n, u64 serial, u64 value)
++{
++    for (u32 k = 0; k < n; k++) {
++        if (r[k].heap >= sp_heaps.count) continue;
++        MBSpHeap *h = sp_heaps[r[k].heap];
++        if (![h isKindOfClass:[MBSpHeap class]]) continue;
++        for (u32 i = r[k].start; i < r[k].start + r[k].count; i++) h->bits[i >> 6] &= ~(1ull << (i & 63));
++        h->used -= r[k].count;
++        if (!h->used) {
++            h->empty_serial = serial;
++            h->empty_value = value;
++        }
++        atomic_fetch_sub(&sp_mapped_tiles, r[k].count);
++    }
++}
++
++@implementation MBSparse
++// Frees every tile (sp_lock held). Its Metal texture is not used again.
++- (void)freeAllLocked
++{
++    u32 subs = slices * per_slice;
++    for (u32 s = 0; s < subs; s++) {
++        if (runs[s]) sp_free_runs_locked(runs[s], nruns[s], last_serial, sp_value);
++        free(runs[s]);
++        runs[s] = NULL;
++        nruns[s] = 0;
++        mapped[s] = 0;
++    }
++}
++- (void)dealloc
++{
++    os_unfair_lock_lock(&sp_lock);
++    [self freeAllLocked];
++    os_unfair_lock_unlock(&sp_lock);
++    free(runs);
++    free(nruns);
++    free(mapped);
++    atomic_fetch_sub(&sp_tex_cnt, 1);
++    atomic_fetch_sub(&sp_dense_bytes, dense_bytes);
++}
++@end
++
++static MBSparse *sp_info(id object, u32 *level, u32 *slice)
++{
++    if (!object || !atomic_load(&sp_tex_cnt)) return nil;
++    MBSparse *s = objc_getAssociatedObject(object, &sp_key);
++    if (s) return s;
++    if (![object conformsToProtocol:@protocol(MTLTexture)]) return nil;
++    id<MTLTexture> t = object;
++    id<MTLTexture> parent = t.parentTexture;
++    if (!parent) return nil;
++    s = objc_getAssociatedObject(parent, &sp_key);
++    if (s) {
++        *level += (u32)t.parentRelativeLevel;
++        *slice += (u32)t.parentRelativeSlice;
++    }
++    return s;
++}
++
++static int sp_available(void)
++{
++    if (sp_state) return sp_state > 0;
++    sp_state = -1;
++    if (@available(macOS 26.0, *)) {
++        id<MTL4CommandQueue> q4 = [device newMTL4CommandQueue];
++        id<MTLSharedEvent> ev = [device newSharedEvent];
++        if (q4 && ev && [device sparseTileSizeInBytesForSparsePageSize:SP_PAGE] == SP_TILE) {
++            sp_queue = q4;
++            sp_event = ev;
++            sp_heaps = [NSMutableArray new];
++            sp_twins = [NSMutableDictionary new];
++            sp_state = 1;
++        }
++    }
++    fprintf(stderr, "macbox_metal: sparse textures %s\n", sp_state > 0 ? "available (placement heaps, 16 KiB tiles)" : "not available on this system");
++    return sp_state > 0;
++}
++
++// A sparse texture for `d` (2D or 2D array, one sample, private, neither a
++// target nor shader-written), or nil.
++static id<MTLTexture> sp_make(MTLTextureDescriptor *d)
++{
++    if (d.textureType != MTLTextureType2D && d.textureType != MTLTextureType2DArray) return nil;
++    if (d.sampleCount != 1 || d.mipmapLevelCount < 2 || d.mipmapLevelCount > 16 || d.storageMode != MTLStorageModePrivate) return nil;
++    if (d.usage & (MTLTextureUsageRenderTarget | MTLTextureUsageShaderWrite)) return nil;
++    pthread_mutex_lock(&submit_lock);
++    int ok = sp_available();
++    pthread_mutex_unlock(&submit_lock);
++    if (!ok) return nil;
++    id<MTLTexture> t = nil;
++    MBSparse *s = [MBSparse new];
++    if (@available(macOS 26.0, *)) {
++        MTLTextureDescriptor *sd = [d copy];
++        sd.placementSparsePageSize = SP_PAGE;
++        t = [device newTextureWithDescriptor:sd];
++        if (!t) {
++            atomic_fetch_add(&sp_fallbacks, 1);
++            return nil;
++        }
++        s->slices = d.textureType == MTLTextureType2DArray ? (u32)d.arrayLength : 1;
++        s->levels = (u32)d.mipmapLevelCount;
++        s->tail = (u32)MIN(t.firstMipmapInTail, (NSUInteger)s->levels);
++        s->per_slice = s->tail < s->levels ? s->tail + 1 : s->levels;
++        s->tail_tiles = s->tail < s->levels ? (u32)((t.tailSizeInBytes + SP_TILE - 1) / SP_TILE) : 0;
++        if (s->tail < s->levels && !s->tail_tiles) s->tail_tiles = 1;
++        MTLSize ts = [device sparseTileSizeWithTextureType:d.textureType pixelFormat:d.pixelFormat sampleCount:1 sparsePageSize:SP_PAGE];
++        if (!ts.width || !ts.height) {
++            atomic_fetch_add(&sp_fallbacks, 1);
++            return nil;
++        }
++        for (u32 l = 0; l < s->tail && l < 16; l++) {
++            NSUInteger w = MAX(d.width >> l, 1u), h = MAX(d.height >> l, 1u);
++            s->tw[l] = (u32)((w + ts.width - 1) / ts.width);
++            s->th[l] = (u32)((h + ts.height - 1) / ts.height);
++        }
++    }
++    // The zeros a newly mapped subresource is filled with come from a twin.
++    pthread_mutex_lock(&submit_lock);
++    id<MTLTexture> twin = sp_twin(t);
++    pthread_mutex_unlock(&submit_lock);
++    if (!twin) {
++        atomic_fetch_add(&sp_fallbacks, 1);
++        return nil;
++    }
++    u32 subs = s->slices * s->per_slice;
++    s->mapped = calloc(subs, 1);
++    s->runs = calloc(subs, sizeof(struct sp_run *));
++    s->nruns = calloc(subs, sizeof(u32));
++    s->dense_bytes = (u64)[device heapTextureSizeAndAlignWithDescriptor:d].size;
++    objc_setAssociatedObject(t, &sp_key, s, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
++    atomic_fetch_add(&sp_tex_cnt, 1);
++    atomic_fetch_add(&sp_dense_bytes, s->dense_bytes);
++    return t;
++}
++
++// `n` tiles as runs, first fit across the heaps, new heaps when short.
++static int sp_alloc_locked(u32 n, struct sp_run **out, u32 *nout)
++{
++    u64 room = 0;
++    for (MBSpHeap *x in sp_heaps)
++        if ([x isKindOfClass:[MBSpHeap class]]) room += SP_HEAP_TILES - x->used;
++    while (room < n) {
++        id<MTLHeap> mh = nil;
++        if (@available(macOS 26.0, *)) {
++            MTLHeapDescriptor *hd = [MTLHeapDescriptor new];
++            hd.type = MTLHeapTypePlacement;
++            hd.storageMode = MTLStorageModePrivate;
++            hd.hazardTrackingMode = MTLHazardTrackingModeUntracked;
++            hd.maxCompatiblePlacementSparsePageSize = SP_PAGE;
++            hd.size = (NSUInteger)SP_HEAP_TILES * SP_TILE;
++            mh = [device newHeapWithDescriptor:hd];
++        }
++        if (!mh) return 0;
++        MBSpHeap *h = [MBSpHeap new];
++        h->heap = mh;
++        make_resident(mh);
++        NSUInteger slot = [sp_heaps indexOfObject:[NSNull null]];
++        if (slot == NSNotFound) [sp_heaps addObject:h];
++        else sp_heaps[slot] = h;
++        atomic_fetch_add(&sp_heap_cnt, 1);
++        room += SP_HEAP_TILES;
++    }
++    u32 cap = 4, cnt = 0, need = n;
++    struct sp_run *r = malloc(cap * sizeof *r);
++    for (NSUInteger hi = 0; hi < sp_heaps.count && need; hi++) {
++        MBSpHeap *h = sp_heaps[hi];
++        if (![h isKindOfClass:[MBSpHeap class]] || h->used == SP_HEAP_TILES) continue;
++        for (u32 i = 0; i < SP_HEAP_TILES && need;) {
++            if ((i & 63) == 0 && h->bits[i >> 6] == ~0ull) {
++                i += 64;
++                continue;
++            }
++            if (h->bits[i >> 6] >> (i & 63) & 1) {
++                i++;
++                continue;
++            }
++            u32 j = i;
++            while (j < SP_HEAP_TILES && j - i < need && !(h->bits[j >> 6] >> (j & 63) & 1)) j++;
++            for (u32 k = i; k < j; k++) h->bits[k >> 6] |= 1ull << (k & 63);
++            h->used += j - i;
++            if (cnt == cap) r = realloc(r, (cap *= 2) * sizeof *r);
++            r[cnt++] = (struct sp_run){(u32)hi, i, j - i};
++            need -= j - i;
++            i = j;
++        }
++    }
++    atomic_fetch_add(&sp_mapped_tiles, n - need);
++    if (need) {  // cannot happen: `room` was counted above
++        sp_free_runs_locked(r, cnt, last_serial, sp_value);
++        free(r);
++        return 0;
++    }
++    *out = r;
++    *nout = cnt;
++    return 1;
++}
++
++// Releases heaps that have been empty since work that is now done, keeping one.
++static void sp_trim_locked(void)
++{
++    u64 done = event.signaledValue, sdone = sp_event.signaledValue;
++    int spare = 0;
++    for (NSUInteger hi = 0; hi < sp_heaps.count; hi++) {
++        MBSpHeap *h = sp_heaps[hi];
++        if (![h isKindOfClass:[MBSpHeap class]] || h->used) continue;
++        if (!spare || done < h->empty_serial || sdone < h->empty_value) {
++            spare = 1;
++            continue;
++        }
++        os_unfair_lock_lock(&residency_lock);
++        [residency removeAllocation:h->heap];
++        residency_removed++;
++        os_unfair_lock_unlock(&residency_lock);
++        sp_heaps[hi] = [NSNull null];
++        atomic_fetch_sub(&sp_heap_cnt, 1);
++        atomic_fetch_add(&sp_heaps_released, 1);
++    }
++}
++
++// A texture of `t`'s format with nothing mapped (it reads zero) to copy
++// zeros from: of `t`'s size and levels for block formats, whose copies must
++// end at a texture's edge, else 16384 square for any size.
++static id<MTLTexture> sp_twin(id<MTLTexture> t)
++{
++    MTLPixelFormat f = t.pixelFormat;
++    int block = f >= MTLPixelFormatBC1_RGBA && f <= MTLPixelFormatBC7_RGBAUnorm_sRGB;
++    NSString *key = block ? [NSString stringWithFormat:@"%lu/%lu/%lu/%lu", (unsigned long)f, (unsigned long)t.width,
++                                                       (unsigned long)t.height, (unsigned long)t.mipmapLevelCount]
++                          : [NSString stringWithFormat:@"%lu", (unsigned long)f];
++    id<MTLTexture> z = sp_twins[key];
++    if (z) return z;
++    if (@available(macOS 26.0, *)) {
++        MTLTextureDescriptor *d = [MTLTextureDescriptor new];
++        d.textureType = MTLTextureType2D;
++        d.pixelFormat = f;
++        d.width = block ? t.width : 16384;
++        d.height = block ? t.height : 16384;
++        d.mipmapLevelCount = block ? t.mipmapLevelCount : 1;
++        d.storageMode = MTLStorageModePrivate;
++        d.hazardTrackingMode = MTLHazardTrackingModeUntracked;
++        d.usage = MTLTextureUsageShaderRead;
++        d.placementSparsePageSize = SP_PAGE;
++        z = [device newTextureWithDescriptor:d];
++    }
++    if (!z) return nil;
++    make_resident(z);
++    sp_twins[key] = z;
++    return z;
++}
++
++struct sp_fill { __unsafe_unretained id<MTLTexture> t; u32 level, slice; };
++
++// Maps every subresource the stream writes that has no tiles, on the MTL4
++// queue, and fills them with zeros in a command buffer of their own that
++// waits for the mapping; returns the value `commands` must wait for (0: no
++// mapping). Collects the stream's unmap requests in `*unmaps` (submit lock held).
++static u64 sparse_prepare(const u64 *w, u64 words, NSMutableData **unmaps)
++{
++    if (sp_state <= 0 || !atomic_load(&sp_tex_cnt)) return 0;
++    struct sp_fill *fills = NULL;
++    u64 nfill = 0, capfill = 0, mapped_any = 0;
++    if (@available(macOS 26.0, *)) {
++        id<MTL4CommandQueue> q4 = sp_queue;
++        MTL4UpdateSparseTextureMappingOperation *ops = NULL;
++        u64 nops = 0, capops = 0;
++        id<MTLTexture> op_tex = nil;
++        u32 op_heap = 0;
++#define SP_FLUSH() do { \
++            if (nops) { \
++                MBSpHeap *_h = sp_heaps[op_heap]; \
++                [q4 updateTextureMappings:op_tex heap:_h->heap operations:ops count:nops]; \
++                nops = 0; \
++            } \
++        } while (0)
++        os_unfair_lock_lock(&sp_lock);
++        sp_trim_locked();
++        // Command buffers already committed may still read subresources that
++        // are mapped here, and read zero while they are not: tiles appear
++        // (with stale bytes until the zero fill) only once those are done.
++        int waited = 0;
++        for (u64 i = 0; i < words;) {
++            u64 h = w[i], k = h & 0xffff, l = (h >> 16) & 0xffff;
++            if (l == 0 || i + l > words) break;
++            const u64 *o = w + i + 1;
++            u64 th = 0;
++            u32 level = 0, slice = 0;
++            if (k == K_UPLOAD && l == 14) { th = o[4]; level = (u32)o[5]; slice = (u32)o[6]; }
++            else if (k == K_COPY_TEXTURE && l == 16) { th = o[9]; slice = (u32)o[10]; level = (u32)o[11]; }
++            else if (k == K_RESOLVE && l >= 5) { th = o[2]; level = (u32)(o[3] & 0xffff); slice = (u32)(o[3] >> 16); }
++            else if (k == K_SPARSE_UNMAP && l == 4) {
++                if (!*unmaps) *unmaps = [NSMutableData new];
++                [*unmaps appendBytes:o length:3 * sizeof(u64)];
++            }
++            i += l;
++            if (!th) continue;
++            id<MTLTexture> t = OBJ(th);
++            MBSparse *s = sp_info(t, &level, &slice);
++            if (!s || level >= s->levels || slice >= s->slices) continue;
++            if (t.parentTexture && objc_getAssociatedObject(t, &sp_key) == nil) t = t.parentTexture;
++            u32 lv = level < s->tail ? level : s->tail;
++            u32 sub = slice * s->per_slice + lv;
++            if (s->mapped[sub]) continue;
++            u32 n = lv < s->tail ? s->tw[lv] * s->th[lv] : s->tail_tiles;
++            struct sp_run *r = NULL;
++            u32 nr = 0;
++            if (!sp_alloc_locked(n, &r, &nr)) {
++                static int said;
++                if (!said++) fprintf(stderr, "macbox_metal: sparse textures: no placement heap for %u tiles; the write is dropped\n", n);
++                continue;
++            }
++            if (!waited) {
++                [q4 waitForEvent:event value:last_serial];
++                waited = 1;
++            }
++            s->mapped[sub] = 1;
++            s->runs[sub] = r;
++            s->nruns[sub] = nr;
++            atomic_fetch_add(&sp_maps, 1);
++            mapped_any = 1;
++            // Tiles go in X then Y order; a run fills whole rows where it can.
++            u32 tw = lv < s->tail ? s->tw[lv] : s->tail_tiles, at = 0;
++            for (u32 q = 0; q < nr; q++) {
++                u32 left = r[q].count, off = r[q].start;
++                if (op_tex != t || op_heap != r[q].heap) {
++                    SP_FLUSH();
++                    op_tex = t;
++                    op_heap = r[q].heap;
++                }
++                while (left) {
++                    u32 x = at % tw, y = at / tw, cw, ch;
++                    if (x == 0 && left >= tw && lv < s->tail) { cw = tw; ch = left / tw; }
++                    else { cw = MIN(left, tw - x); ch = 1; }
++                    if (nops == capops) ops = realloc(ops, (capops = capops ? capops * 2 : 64) * sizeof *ops);
++                    MTL4UpdateSparseTextureMappingOperation op = {0};
++                    op.mode = MTLSparseTextureMappingModeMap;
++                    op.textureRegion = MTLRegionMake2D(x, lv < s->tail ? y : 0, cw, ch);
++                    op.textureLevel = lv;
++                    op.textureSlice = slice;
++                    op.heapOffset = off;
++                    ops[nops++] = op;
++                    off += cw * ch;
++                    at += cw * ch;
++                    left -= cw * ch;
++                }
++            }
++            // Zeros for what this subresource held before (stale tiles otherwise):
++            // the level, or every level of the tail.
++            for (u32 zl = lv; zl < (lv < s->tail ? lv + 1 : s->levels); zl++) {
++                if (nfill == capfill) fills = realloc(fills, (capfill = capfill ? capfill * 2 : 32) * sizeof *fills);
++                fills[nfill++] = (struct sp_fill){t, zl, slice};
++            }
++        }
++        SP_FLUSH();
++#undef SP_FLUSH
++        os_unfair_lock_unlock(&sp_lock);
++        free(ops);
++        if (!mapped_any) {
++            free(fills);
++            return 0;
++        }
++        u64 value = ++sp_value;
++        [q4 signalEvent:sp_event value:value];
++        id<MTLCommandBuffer> zcb = [queue commandBufferWithUnretainedReferences];
++        NSMutableArray *keep = [NSMutableArray new];
++        for (u64 f = 0; f < nfill; f++) {
++            id<MTLTexture> z = sp_twin(fills[f].t);
++            [keep addObject:z ? (id)z : (id)[NSNull null]];
++        }
++        os_unfair_lock_lock(&residency_lock);
++        if (residency_added) {
++            [residency commit];
++            residency_added = 0;
++            residency_removed = 0;
++        }
++        os_unfair_lock_unlock(&residency_lock);
++        [zcb encodeWaitForEvent:sp_event value:value];
++        id<MTLBlitCommandEncoder> zb = [zcb blitCommandEncoder];
++        for (u64 f = 0; f < nfill; f++) {
++            id<MTLTexture> t = fills[f].t, z = keep[f];
++            if ((id)z == [NSNull null]) continue;
++            u32 lvl = fills[f].level;
++            NSUInteger lw = MAX(t.width >> lvl, 1u), lh = MAX(t.height >> lvl, 1u);
++            [zb copyFromTexture:z sourceSlice:0 sourceLevel:(z.mipmapLevelCount > 1 ? lvl : 0) sourceOrigin:MTLOriginMake(0, 0, 0)
++                     sourceSize:MTLSizeMake(lw, lh, 1) toTexture:t destinationSlice:fills[f].slice destinationLevel:lvl
++              destinationOrigin:MTLOriginMake(0, 0, 0)];
++        }
++        atomic_fetch_add(&sp_zero_fills, nfill);
++        [zb updateFence:fence];
++        [zb endEncoding];
++        [zcb addCompletedHandler:^(id<MTLCommandBuffer> done) {
++            (void)keep;
++            if (done.status == MTLCommandBufferStatusError && error_word) {
++                atomic_fetch_add(error_word, 1);
++                fprintf(stderr, "macbox_metal: sparse zero fill failed: %s\n", done.error.localizedDescription.UTF8String ?: "?");
++            }
++        }];
++        attach_residency(zcb);
++        [zcb commit];
++        free(fills);
++        return value;
++    }
++    return 0;
++}
++
++// After the command buffer of serial `serial` was committed: its unmap
++// requests (texture, level, slice), once it has run (submit lock held).
++static void sparse_unmap_after(u64 serial, NSData *unmaps)
++{
++    if (!unmaps.length || sp_state <= 0) return;
++    if (@available(macOS 26.0, *)) {
++        id<MTL4CommandQueue> q4 = sp_queue;
++        const u64 *u = unmaps.bytes;
++        u64 n = unmaps.length / (3 * sizeof(u64)), did = 0;
++        os_unfair_lock_lock(&sp_lock);
++        for (u64 k = 0; k < n; k++) {
++            u32 level = (u32)u[3 * k + 1], slice = (u32)u[3 * k + 2];
++            id<MTLTexture> t = OBJ(u[3 * k]);
++            MBSparse *s = sp_info(t, &level, &slice);
++            if (!s || level >= s->levels || slice >= s->slices || level >= s->tail) continue;
++            if (t.parentTexture && objc_getAssociatedObject(t, &sp_key) == nil) t = t.parentTexture;
++            u32 sub = slice * s->per_slice + level;
++            if (!s->mapped[sub]) continue;
++            if (!did) [q4 waitForEvent:event value:serial];
++            MTL4UpdateSparseTextureMappingOperation op = {0};
++            op.mode = MTLSparseTextureMappingModeUnmap;
++            op.textureRegion = MTLRegionMake2D(0, 0, s->tw[level], s->th[level]);
++            op.textureLevel = level;
++            op.textureSlice = slice;
++            [q4 updateTextureMappings:t heap:nil operations:&op count:1];
++            did++;
++            s->mapped[sub] = 0;
++            sp_free_runs_locked(s->runs[sub], s->nruns[sub], serial, sp_value + 1);
++            free(s->runs[sub]);
++            s->runs[sub] = NULL;
++            s->nruns[sub] = 0;
++        }
++        os_unfair_lock_unlock(&sp_lock);
++        if (did) {
++            [q4 signalEvent:sp_event value:++sp_value];
++            atomic_fetch_add(&sp_unmaps, did);
++        }
++    }
++}
++
++// 18: the sparse textures' counters (`MACBOX_TEX_SPARSE`).
++struct sparse_stats_args { u64 available, textures, dense_bytes, mapped_bytes, heap_bytes, heaps, maps, unmaps, fallbacks, zero_fills, released, twins; };
++static NTSTATUS sparse_stats(void *p)
++{
++    struct sparse_stats_args *a = p;
++    a->available = sp_state > 0;
++    a->textures = atomic_load(&sp_tex_cnt);
++    a->dense_bytes = atomic_load(&sp_dense_bytes);
++    a->mapped_bytes = atomic_load(&sp_mapped_tiles) * SP_TILE;
++    a->heaps = atomic_load(&sp_heap_cnt);
++    a->heap_bytes = a->heaps * (u64)SP_HEAP_TILES * SP_TILE;
++    a->maps = atomic_load(&sp_maps);
++    a->unmaps = atomic_load(&sp_unmaps);
++    a->fallbacks = atomic_load(&sp_fallbacks);
++    a->zero_fills = atomic_load(&sp_zero_fills);
++    a->released = atomic_load(&sp_heaps_released);
++    pthread_mutex_lock(&submit_lock);
++    a->twins = sp_twins.count;
++    pthread_mutex_unlock(&submit_lock);
++    return 0;
++}
++
++static void sparse_report_line(void)
++{
++    if (sp_state <= 0) return;
++    u64 dense = atomic_load(&sp_dense_bytes), heaps = atomic_load(&sp_heap_cnt) * (u64)SP_HEAP_TILES * SP_TILE;
++    fprintf(stderr,
++            "macbox_metal: sparse textures: %llu, dense size %.2f GiB, mapped %.2f GiB, placement heaps %llu (%.2f GiB), "
++            "saved %.2f GiB; maps %llu unmaps %llu zero fills %llu heaps released %llu fallbacks %llu\n",
++            (unsigned long long)atomic_load(&sp_tex_cnt), dense / 1073741824.0,
++            atomic_load(&sp_mapped_tiles) * (double)SP_TILE / 1073741824.0, (unsigned long long)atomic_load(&sp_heap_cnt),
++            heaps / 1073741824.0, ((double)dense - (double)heaps) / 1073741824.0, (unsigned long long)atomic_load(&sp_maps),
++            (unsigned long long)atomic_load(&sp_unmaps), (unsigned long long)atomic_load(&sp_zero_fills),
++            (unsigned long long)atomic_load(&sp_heaps_released), (unsigned long long)atomic_load(&sp_fallbacks));
++}
++// ---- end sparse textures ----
++
++// Whether `object` is a sparse texture; with `release`, its tiles go back
++// now: release_handle runs after the grave frames, when nothing uses it
++// any more (the residency set may keep the object itself a while).
++static int sp_is_sparse(id object, int release)
++{
++    MBSparse *s = object ? objc_getAssociatedObject(object, &sp_key) : nil;
++    if (s && release) {
++        os_unfair_lock_lock(&sp_lock);
++        [s freeAllLocked];
++        os_unfair_lock_unlock(&sp_lock);
++    }
++    return s != nil;
++}
++
+ struct submit_args { u64 stream, words, ok, serial, bad; };
+ static NTSTATUS submit(void *p)
+ {
+@@ -3474,6 +4062,10 @@ static NTSTATUS submit(void *p)
+         // waits are ordered as encoded (see `present`).
+         pthread_mutex_lock(&submit_lock);
+         id<MTLCommandBuffer> commands = [queue commandBufferWithUnretainedReferences];
++        // Tiles for sparse textures this stream writes (see sparse_prepare).
++        NSMutableData *sp_unmaps = nil;
++        u64 sp_wait = sparse_prepare(w, a->words, &sp_unmaps);
++        if (sp_wait) [commands encodeWaitForEvent:sp_event value:sp_wait];
+         NSMutableArray *cb_retain = nil;
+         id<MTLComputeCommandEncoder> compute = nil;
+         id<MTLBlitCommandEncoder> blit = nil;
+@@ -3592,12 +4184,9 @@ static NTSTATUS submit(void *p)
+             [blit waitForFence:fence]; if (rfence_armed) [blit waitForFence:rfence]; st_benc++; cb_encoded = 1; }
+ #define FLUSH_RESIDENCY() do { \
+             os_unfair_lock_lock(&residency_lock); \
+-            if (residency_added) { \
+-                u64 _r0 = st_on ? now_ns() : 0; \
+-                [residency commit]; \
++            u64 _r0 = st_on ? now_ns() : 0; \
++            if (commit_residency_locked(0)) { \
+                 if (st_on) st_rcom_ns += now_ns() - _r0; \
+-                residency_added = 0; \
+-                residency_removed = 0; \
+                 st_rcom++; \
+             } \
+             os_unfair_lock_unlock(&residency_lock); \
+@@ -3627,6 +4216,7 @@ static NTSTATUS submit(void *p)
+                 attach_residency(_pre_cb); \
+                 [_pre_cb commit]; \
+                 commands = [queue commandBufferWithUnretainedReferences]; \
++                if (sp_wait) [commands encodeWaitForEvent:sp_event value:sp_wait]; \
+                 cb_encoded = 0; \
+                 sub_cb_committed = 1; \
+                 st_extra_cbs++; \
+@@ -5371,6 +5961,9 @@ static NTSTATUS submit(void *p)
+                 }
+                 break;
+             }
++            case K_SPARSE_UNMAP:  // done after the commit (sparse_unmap_after)
++                if (len != 4) ok = 0;
++                break;
+             default:
+                 ok = 0;
+             }
+@@ -5404,12 +5997,9 @@ static NTSTATUS submit(void *p)
+             return 0;
+         }
+         os_unfair_lock_lock(&residency_lock);
+-        if (residency_added) {
+-            u64 r0 = st_on ? now_ns() : 0;
+-            [residency commit];
++        u64 r0 = st_on ? now_ns() : 0;
++        if (commit_residency_locked(0)) {
+             if (st_on) st_rcom_ns += now_ns() - r0;
+-            residency_added = 0;
+-            residency_removed = 0;
+             st_rcom++;
+         }
+         os_unfair_lock_unlock(&residency_lock);
+@@ -5574,6 +6164,7 @@ static NTSTATUS submit(void *p)
+         }];
+         attach_residency(commands);
+         [commands commit];
++        sparse_unmap_after(serial, sp_unmaps);
+         pthread_mutex_unlock(&submit_lock);
+         a->serial = serial;
+         a->ok = 1;
+@@ -5615,10 +6206,7 @@ static void prune_heap_pool_locked(NSMutableArray<id<MTLHeap>> *pool, NSUInteger
+             u64 sz = (u64)eh.allocatedSize;
+             atomic_fetch_sub(cnt_p, 1);
+             atomic_fetch_sub(bytes_p, sz);
+-            os_unfair_lock_lock(&residency_lock);
+-            [residency removeAllocation:eh];
+-            residency_removed++;
+-            os_unfair_lock_unlock(&residency_lock);
++            leave_residency(eh);
+             [pool removeObjectAtIndex:(NSUInteger)k];
+         }
+     }
+@@ -5635,8 +6223,21 @@ static void prune_empty_tex_heaps(void)
      os_unfair_lock_unlock(&buf_heap_lock);
  }
  
@@ -536,19 +3955,23 @@ index debd9bf..ec884e9 100755
      MTLSizeAndAlign sa = [device heapTextureSizeAndAlignWithDescriptor:d];
      if (sa.size == 0 || sa.size > TEX_HEAP_MAX_ALLOC) return nil;
      int is_rt = (d.usage & MTLTextureUsageRenderTarget) != 0;
-@@ -5684,7 +5697,7 @@ static id<MTLTexture> alloc_private_texture(MTLTextureDescriptor *d)
+@@ -5684,7 +6285,8 @@ static id<MTLTexture> alloc_private_texture(MTLTextureDescriptor *d)
  
  // 9: a texture, made resident. `usage` and `storage` are MTLTextureUsage and
  // MTLStorageMode values; `resource_id` is its gpuResourceID for heap entries.
 -struct texture_args { u64 type, format, width, height, depth, layers, levels, samples, usage, storage, ok, handle, resource_id; };
-+struct texture_args { u64 type, format, width, height, depth, layers, levels, samples, usage, storage, ok, handle, resource_id, place, place_offset, place_limit, place_row; };
++// `sparse`: in, 1 asks for a sparse texture (MACBOX_TEX_SPARSE); out, 1 if it is one.
++struct texture_args { u64 type, format, width, height, depth, layers, levels, samples, usage, storage, ok, handle, resource_id, place, place_offset, place_limit, place_row, sparse; };
  
  static NTSTATUS make_texture(void *p)
  {
-@@ -5705,6 +5718,40 @@ static NTSTATUS make_texture(void *p)
+@@ -5704,15 +6306,78 @@ static NTSTATUS make_texture(void *p)
+         d.cpuCacheMode = MTLCPUCacheModeDefaultCache;
          d.hazardTrackingMode = MTLHazardTrackingModeUntracked;
          id<MTLTexture> t = nil;
-         int pooled = 0;
+-        int pooled = 0;
+-        if (a->storage == MTLStorageModePrivate) {
++        int pooled = 0, sparse = 0;
 +        // local: `place` names a buffer that fills a placement heap (a physical
 +        // section, `make_buffer` flags & 2); the texture goes in that heap at the
 +        // buffer's byte `place_offset`, over the title's own memory, when Metal's
@@ -557,17 +3980,30 @@ index debd9bf..ec884e9 100755
 +            id<MTLBuffer> b = OBJ(a->place);
 +            id<MTLHeap> h = b.heap;
 +            d.storageMode = MTLStorageModeShared;
-+            if (!h || h.type != MTLHeapTypePlacement) {
++            // local: in a placement heap, a texture whose Metal layout is
++            // larger than the title's room for it goes linear over the same
++            // buffer, as over any other title memory (`MACBOX_TARGETS_LINEAR_IN_HEAP`,
++            // on unless 0): the title's targets are tiled more tightly.
++            static int linear_in_heap = -1;
++            if (linear_in_heap < 0) { const char *e = getenv("MACBOX_TARGETS_LINEAR_IN_HEAP"); linear_in_heap = !(e && e[0] == '0'); }
++            int heap_ok = h && h.type == MTLHeapTypePlacement;
++            if (heap_ok && a->place_row && linear_in_heap) {
++                MTLSizeAndAlign sa0 = [device heapTextureSizeAndAlignWithDescriptor:d];
++                if (sa0.size > a->place_limit) heap_ok = 0;
++            }
++            if (!heap_ok) {
 +                // Any other buffer (title memory wrapped with no copy): a
 +                // linear texture over it, `place_row` bytes a row unpadded
 +                // (0: not linear-able: depth, mips, layers, blocks).
-+                if (!a->place_row) return 0;
++                // local: why nothing was made, in `resource_id` (`ok` 0).
++                if (!a->place_row) { a->resource_id = 1; return 0; }
 +                NSUInteger la = [device minimumLinearTextureAlignmentForPixelFormat:d.pixelFormat];
-+                if (la == 0) return 0;
++                if (la == 0) { a->resource_id = 2; return 0; }
 +                u64 row = (a->place_row + la - 1) / la * la;
-+                if (a->place_offset % la || row * d.height > a->place_limit || a->place_offset + row * d.height > b.length) return 0;
++                if (a->place_offset % la) { a->resource_id = 3; return 0; }
++                if (row * d.height > a->place_limit || a->place_offset + row * d.height > b.length) { a->resource_id = 4; return 0; }
 +                t = [b newTextureWithDescriptor:d offset:a->place_offset bytesPerRow:row];
-+                if (!t) return 0;
++                if (!t) { a->resource_id = 5; return 0; }
 +                a->resource_id = t.gpuResourceID._impl;
 +                a->handle = hand_out(t);
 +                a->ok = 1;
@@ -575,18 +4011,44 @@ index debd9bf..ec884e9 100755
 +            }
 +            MTLSizeAndAlign sa = [device heapTextureSizeAndAlignWithDescriptor:d];
 +            u64 off = (u64)b.heapOffset + a->place_offset;
-+            if (sa.size == 0 || sa.align == 0 || off % sa.align || sa.size > a->place_limit || off + sa.size > h.size) return 0;
++            if (sa.size == 0 || sa.align == 0) { a->resource_id = 6; return 0; }
++            if (off % sa.align) { a->resource_id = 7; return 0; }
++            if (sa.size > a->place_limit) { a->resource_id = 8; return 0; }
++            if (off + sa.size > h.size) { a->resource_id = 9; return 0; }
 +            t = [h newTextureWithDescriptor:d offset:off];
-+            if (!t) return 0;
++            if (!t) { a->resource_id = 10; return 0; }
 +            a->resource_id = t.gpuResourceID._impl;
 +            a->handle = hand_out(t);
 +            a->ok = 1;
 +            return 0;
 +        }
-         if (a->storage == MTLStorageModePrivate) {
++        // Private textures are their own allocations unless MACBOX_METAL_TEX_HEAPS=1:
++        // a freed texture's memory goes back at once, where heaps kept a loading
++        // peak wired, and past ~22 GiB resident macOS keeps unwiring and wiring
++        // it all again before every command buffer.
++        static int tex_heaps_on = -1;
++        if (tex_heaps_on < 0) { const char *v = getenv("MACBOX_METAL_TEX_HEAPS"); tex_heaps_on = v && strcmp(v, "1") == 0; }
++        if (a->sparse && a->storage == MTLStorageModePrivate) {
++            t = sp_make(d);
++            sparse = (t != nil);
++        }
++        if (!t && a->storage == MTLStorageModePrivate && tex_heaps_on) {
              t = alloc_private_texture(d);
              pooled = (t != nil);
-@@ -5844,7 +5891,8 @@ static NTSTATUS make_buffer_view(void *p)
+         }
+         if (!t) t = [device newTextureWithDescriptor:d];
+         if (!t) return 0;
+-        if (!pooled) {
+-            make_resident(t);
++        a->sparse = sparse;
++        if (sparse) {
++            make_resident_in(t, 1);
++        } else if (!pooled) {
++            make_resident_in(t, 1);
+             atomic_fetch_add(&res_stex_cnt, 1);
+             atomic_fetch_add(&res_stex_bytes, (u64)t.allocatedSize);
+         }
+@@ -5844,7 +6509,8 @@ static NTSTATUS make_buffer_view(void *p)
  // Shared buffer heap pool for PhysicalHeap sections <= 32 MiB (64 KiB aligned),
  // keeping the residency set small even when the title allocates many small
  // physical-page sections.
@@ -596,7 +4058,7 @@ index debd9bf..ec884e9 100755
  static const NSUInteger BUF_HEAP_MAX_ALLOC = 32ull << 20;
  
  // 16: allocates a shared, untracked Metal buffer of `len` bytes (zeroed unless
-@@ -5859,6 +5907,28 @@ static NTSTATUS make_buffer(void *p)
+@@ -5859,6 +6525,28 @@ static NTSTATUS make_buffer(void *p)
          MTLResourceOptions opts = MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked;
          id<MTLBuffer> b = nil;
          int pooled = 0;
@@ -625,3 +4087,46 @@ index debd9bf..ec884e9 100755
          // Suballocate 64 KiB-multiple sections up to 32 MiB from 256 MiB shared
          // heaps; verify 16 KiB page alignment required by mach_vm_remap.
          if (a->len <= BUF_HEAP_MAX_ALLOC && (a->len & 0xffffull) == 0) {
+@@ -5947,6 +6635,18 @@ static NTSTATUS archive_stats(void *p)
+     return 0;
+ }
+ 
++// 19: local: a wrap put in or taken out of the residency set
++// (`MACBOX_COLD_UNRESIDENT`). Wraps live in the churn set (`wrap`).
++struct residency_args { u64 handle, resident; };
++static NTSTATUS set_residency(void *p)
++{
++    struct residency_args *a = p;
++    if (!a->handle) return 0;
++    id<MTLBuffer> b = OBJ(a->handle);
++    if (a->resident) make_resident_in(b, 1); else leave_residency(b);
++    return 0;
++}
++
+ __attribute__((visibility("default"))) const void *__wine_unix_call_funcs[] = {
+     init,
+     nop,
+@@ -5966,6 +6666,8 @@ __attribute__((visibility("default"))) const void *__wine_unix_call_funcs[] = {
+     make_buffer_view,
+     make_buffer,
+     archive_stats,
++    sparse_stats,
++    set_residency,
+ };
+ OBJC
+ codesign -s - -f "$so_tmp" 2>/dev/null
+diff --git a/tools/macos/test-metal.sh b/tools/macos/test-metal.sh
+index 6949db8..2aef86b 100755
+--- a/tools/macos/test-metal.sh
++++ b/tools/macos/test-metal.sh
+@@ -44,8 +44,8 @@ if ! tools/macos/test-wine.sh -p gdk-gpu --lib metal:: -- --test-threads=1 --noc
+     exit 1
+ fi
+ cat "$log"
+-if grep -q 'SKIPPED' "$log" || ! grep -q '^test result: ok\. 83 passed; 0 failed; 0 ignored;' "$log"; then
+-    echo "The complete set of 83 Metal tests must run without skips." >&2
++if grep -q 'SKIPPED' "$log" || ! grep -q '^test result: ok\. 87 passed; 0 failed; 0 ignored;' "$log"; then
++    echo "The complete set of 87 Metal tests must run without skips." >&2
+     exit 1
+ fi
+ # The temporal tests pass on spatial too, and two frames are too few to reach
