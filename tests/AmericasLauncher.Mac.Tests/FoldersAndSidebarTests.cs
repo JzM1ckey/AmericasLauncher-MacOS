@@ -39,7 +39,7 @@ public class FoldersAndSidebarTests
         Assert.NotNull(w.FindControl<RadioButton>("FoldersNavButton"));
         Assert.NotNull(w.FindControl<Button>("CoffeeButton"));
         Assert.NotNull(w.FindControl<Button>("QuitButton"));
-        Assert.Contains("paypal.com", MainWindow.CoffeeUrl);
+        Assert.Equal("https://donatello.to/JzM1ckey", MainWindow.CoffeeUrl);
         w.Close();
     }
 

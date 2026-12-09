@@ -47,8 +47,8 @@ public partial class MainWindow : Window
         SidebarScroll.PropertyChanged += (_, e) => { if (e.Property == ScrollViewer.ViewportProperty) SidebarGrid.MinHeight = SidebarScroll.Viewport.Height; };
     }
 
-    /// <summary>Opens the Mac version's PayPal donation page (Buy me a coffee).</summary>
-    internal const string CoffeeUrl = "https://www.paypal.com/donate/?hosted_button_id=4EY3D7LH6EV3A";
+    /// <summary>Opens the Mac version's Donatello donation page (Buy me a coffee).</summary>
+    internal const string CoffeeUrl = "https://donatello.to/JzM1ckey";
 
     private void Coffee_Click(object? sender, RoutedEventArgs e) => OpenInFinder(CoffeeUrl);   // /usr/bin/open opens URLs too
 

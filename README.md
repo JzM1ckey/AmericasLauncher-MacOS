@@ -1,6 +1,6 @@
 # Americas Launcher for macOS
 
-[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=4EY3D7LH6EV3A)
+[![Donate on Donatello](https://img.shields.io/badge/Donate-Donatello-F59E0B?style=for-the-badge&logo=buymeacoffee&logoColor=white)](https://donatello.to/JzM1ckey)
 
 **macOS (Apple Silicon) only** · Windows: use the original [Americas Launcher](https://github.com/isaac-btw/AmericasLauncher) · Linux: not supported
 
@@ -202,7 +202,7 @@ the macOS version. Port Status uses [MetalWatch-VI](https://metalwatch-vi.github
 
 The launcher is free and will stay free. If it helps you, you can support the Mac version's development:
 
-[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=4EY3D7LH6EV3A)
+[![Donate on Donatello](https://img.shields.io/badge/Donate-Donatello-F59E0B?style=for-the-badge&logo=buymeacoffee&logoColor=white)](https://donatello.to/JzM1ckey)
 
 ## License
 

@@ -133,7 +133,7 @@
                             </StackPanel>
                         </RadioButton>
                         <Button x:Name="CoffeeButton" Classes="sidebar-action" Click="Coffee_Click"
-                                ToolTip.Tip="https://www.paypal.com/donate/?hosted_button_id=4EY3D7LH6EV3A">
+                                ToolTip.Tip="https://donatello.to/JzM1ckey">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Classes="nav-icon" Text="☕"/>
                                 <TextBlock Text="Buy me a coffee" VerticalAlignment="Center"/>
