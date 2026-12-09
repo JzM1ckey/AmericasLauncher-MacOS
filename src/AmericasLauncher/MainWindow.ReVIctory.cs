@@ -92,7 +92,11 @@ public partial class MainWindow
         return list;
     }
 
-    private void ReVIctoryInstall_Click(object sender, RoutedEventArgs e) => ReVIctoryInstallMenu.IsOpen = true;
+    private void ReVIctoryInstall_Click(object sender, RoutedEventArgs e)
+    {
+        if (!RequireGamePaths()) return;
+        ReVIctoryInstallMenu.IsOpen = true;
+    }
 
     private async void ReVIctoryInstallLast_Click(object sender, RoutedEventArgs e)
     {
@@ -242,6 +246,7 @@ public partial class MainWindow
         _reviRunning = true;
         _reviNote = null;
         UpdateReVIctoryState();
+        DiscordRpcService.SetBuild("ReVIctory");
         try
         {
             const string args = "";
@@ -270,6 +275,7 @@ public partial class MainWindow
             cts.Dispose();
             _reviRunning = false;
             UpdateReVIctoryState();
+            DiscordRpcService.ClearBuild();
         }
     }
 

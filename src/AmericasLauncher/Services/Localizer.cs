@@ -31,6 +31,9 @@ public static partial class Localizer
     public const string Portuguese = "pt";
     public const string Persian = "fa";
     public const string SimplifiedChinese = "zh-Hans";
+    public const string TraditionalChinese = "zh-Hant";
+    public const string Catalan = "ca";
+    public const string Galician = "gl";
     public const string SimplifiedChineseRegion = "zh-CN";
 
     /// <summary>True while a language other than English is on.</summary>
@@ -67,6 +70,9 @@ public static partial class Localizer
             Portuguese => PtData,
             Persian => FaData,
             SimplifiedChinese => ZhData,
+            TraditionalChinese => ZhHantData,
+            Catalan => CaData,
+            Galician => GlData,
             _ => RuData
         };
         foreach (var raw in data.Split('\n'))
@@ -79,7 +85,7 @@ public static partial class Localizer
         }
         // A shorter pattern such as "Installed: {0}" must not swallow a longer
         // message that also includes an update, a version, or a warning.
-        if (Language == Persian || Language == Thai)
+        if (Language is Persian or Thai or TraditionalChinese or Catalan or Galician)
             Patterns.Sort((left, right) => right.Specificity.CompareTo(left.Specificity));
     }
 
@@ -199,6 +205,9 @@ public static partial class Localizer
             Portuguese => Portuguese,
             Persian => Persian,
             SimplifiedChinese or SimplifiedChineseRegion => SimplifiedChinese,
+            TraditionalChinese or "zh-TW" or "zh-HK" or "zh-MO" => TraditionalChinese,
+            Catalan => Catalan,
+            Galician => Galician,
             _ => English
         };
         Cache.Clear();
@@ -209,6 +218,11 @@ public static partial class Localizer
             _timer.Tick -= OnTick;
             _timer.Tick += OnTick;
             _timer.Start();
+            if (!_activationHooked)
+            {
+                Application.Current.Activated += OnActivated;
+                _activationHooked = true;
+            }
         }
         else
         {
@@ -216,7 +230,45 @@ public static partial class Localizer
         }
     }
 
-    private static void OnTick(object? sender, EventArgs e) => ApplyAll();
+    /// <summary>One pass in this many while no launcher window is in front (about 2 s at 300 ms).</summary>
+    private const int IdleEvery = 7;
+    private static int _idleTicks;
+    private static bool _activationHooked;
+
+    // A pass walks the logical and visual trees of every open window. One every 300 ms cost 10-14 % of a CPU core
+    // with the launcher idle and Spanish on (measured on v2.5.1 and v2.5.2), also while a game runs in front of it.
+    // With no launcher window in front, one pass in IdleEvery is enough. A minimized or hidden launcher shows no
+    // text, so it is skipped. Activating a window translates it at once (OnActivated).
+    private static void OnTick(object? sender, EventArgs e)
+    {
+        if (!AnyWindowShown(out var active)) return;
+        if (!active && ++_idleTicks % IdleEvery != 0) return;
+        ApplyAll();
+    }
+
+    private static void OnActivated(object? sender, EventArgs e)
+    {
+        if (Translating) ApplyAll();
+    }
+
+    /// <summary>Whether any launcher window is on screen (visible, not minimized); <paramref name="active"/> if one is in front.</summary>
+    private static bool AnyWindowShown(out bool active)
+    {
+        active = false;
+        if (Application.Current == null) return false;
+        var shown = false;
+        foreach (Window window in Application.Current.Windows)
+        {
+            if (!window.IsVisible || window.WindowState == WindowState.Minimized) continue;
+            shown = true;
+            if (window.IsActive)
+            {
+                active = true;
+                break;
+            }
+        }
+        return shown;
+    }
 
     public static void ApplyAll()
     {
@@ -333,7 +385,7 @@ public static partial class Localizer
         if (_toEnglish == null)
         {
             var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var data in new[] { RuData, EsData, FrData, TrData, PlData, PtData, ZhData, ItData, FaData, ThData })
+            foreach (var data in new[] { RuData, EsData, FrData, TrData, PlData, PtData, ZhData, ItData, FaData, ThData, ZhHantData, CaData, GlData })
                 foreach (var raw in data.Split('\n'))
                 {
                     var line = raw.TrimEnd('\r');

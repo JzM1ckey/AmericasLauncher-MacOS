@@ -75,7 +75,7 @@ public class HomeAndPortStatusTests
     }
 
     [AvaloniaFact]
-    public async Task Every_Tracker_Stage_Has_Its_Own_Milestone_Column()
+    public async Task Every_Milestone_Has_Its_Own_Column()
     {
         var w = Open();
         w.ShowPage("PortStatusView");

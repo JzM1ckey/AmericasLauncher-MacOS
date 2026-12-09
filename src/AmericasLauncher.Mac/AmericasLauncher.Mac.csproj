@@ -32,6 +32,10 @@
     <Compile Remove="..\AmericasLauncher\Services\PersianMessageBox.cs" />
     <!-- The WPF interface's English/Russian strings (v2.0.0); they walk WPF controls, so the Mac build leaves them out. -->
     <Compile Remove="..\AmericasLauncher\Services\Localizer*.cs" />
+    <!-- Windows only: XInput gamepad, the Discord RPC package and the DXGI display list for LarpCity. -->
+    <Compile Remove="..\AmericasLauncher\Services\GamepadService.cs" />
+    <Compile Remove="..\AmericasLauncher\Services\DiscordRpcService.cs" />
+    <Compile Remove="..\AmericasLauncher\Services\LarpCityDisplay.cs" />
     <Compile Include="..\AmericasLauncher\Models\**\*.cs" LinkBase="Shared\Models" />
     <!-- The Mac runner list replaces the Windows one (runners.json). -->
     <Content Include="Data\runners.mac.json">

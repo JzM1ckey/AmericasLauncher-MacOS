@@ -8,10 +8,21 @@ namespace AmericasLauncher.Tests;
 public class MacRunnerCatalogTests
 {
     [AvaloniaFact]
-    public void Catalog_Lists_BareMetalVI_MacBox_And_Three_Custom_Slots()
+    public void The_Srt_Fork_Is_Offered_Clean_On_Its_Beta_Branch()
     {
         var catalog = MacRunnerCatalog.Load();
-        Assert.Equal(["custom", "custom2", "custom3", "baremetalvi", "macbox"], catalog.Profiles.Select(p => p.Id));
+        var srt = catalog.Profiles.Single(p => p.Id == "macbox-srt");
+        Assert.Equal("https://github.com/srt54558/macbox-gdk", srt.GitUrl);
+        Assert.Equal("beta", srt.Branch);
+        Assert.Empty(catalog.Extras(srt).Patches);   // as published: no launcher patches
+        Assert.Equal(catalog.Extras(catalog.Profiles.Single(p => p.Id == "macbox")).BuiltFile, catalog.Extras(srt).BuiltFile);
+    }
+
+    [AvaloniaFact]
+    public void Catalog_Lists_MacBox_First_Then_Custom_Slots_And_BareMetalVI()
+    {
+        var catalog = MacRunnerCatalog.Load();
+        Assert.Equal(["macbox", "macbox-srt", "custom", "custom2", "custom3", "baremetalvi"], catalog.Profiles.Select(p => p.Id));
         var victory = catalog.Profiles.Single(p => p.Id == "custom");   // a Custom Runner is set up as a VIctory build
         Assert.Equal("", victory.GitUrl);
         Assert.Equal(["./setup.sh"], victory.BuildCommands);

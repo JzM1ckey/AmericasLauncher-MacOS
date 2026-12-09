@@ -49,37 +49,6 @@ public class MacPortStatusTests
         Assert.Equal("2026-12-01", report.UpdatedAt);
     }
 
-    private const string Tracker = "https://gta6-mac-tracker.vercel.app/";
-
-    /// <summary>A page shaped like the tracker's: its data is one line, "const DATA = {...};", in an inline script.</summary>
-    private const string TrackerPage = """
-        <html><body><header><span class="live">Data 30.11.26</span><span id="clock"></span></header>
-        <script>
-        const DATA = {"efforts": [{"id": "hw", "name": "Halfwave", "repo": "halfwave50/VIctory-macOS-halfwave50", "url": "https://github.com/halfwave50/VIctory-macOS-halfwave50", "approach": "Wine + D3DMetal", "stage_n": 5, "best_fps": 6.1, "shown_fps": null, "best_fps_where": "Mac mini M5 Pro, 24 GB", "picture": "Close to the console", "picture_pts": 5, "stability": "Rare crash", "evidence": "Self-reported", "summary": "A Mac fork.", "works": "Player control in the prologue | Sunlight and shadows", "blocking": "Slow while driving"}, {"id": "vm", "name": "VIctory for macOS", "repo": "pragyaangaur/VIctory-macOS", "stage_n": 5, "best_fps": 6, "picture": "Partial", "picture_pts": 3, "stability": "Runs", "works": "Player control", "blocking": ""}, {"id": "mv", "name": "MetVL", "repo": "cloverfield11/MetVL", "stage_n": 1, "best_fps": null, "picture": "None yet", "picture_pts": 0, "stability": "-", "works": "", "blocking": "No world frames yet"}], "macs": [], "pc": [], "private": []};
-          const STAGES = ['Groundwork'];
-        </script></body></html>
-        """;
-
-    [Fact]
-    public async Task The_Tracker_Gives_The_Runners_Scored_As_It_Scores_Them()
-    {
-        var service = Service(new() { [Tracker] = TrackerPage, [Raw] = Status });
-        var report = await service.FetchAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(["Halfwave", "VIctory for macOS", "MetVL"], service.Runners.Select(r => r.Name));
-        var hw = service.Runners[0];
-        Assert.Equal(61.1, hw.Score);   // Player control 50 + 6.1 fps + picture 5
-        Assert.Equal(59.0, service.Runners[1].Score);
-        Assert.Equal(10.0, service.Runners[2].Score);   // Exe runs, no fps
-        Assert.Equal(("halfwave50/VIctory-macOS-halfwave50", "Player control", "Close to the console", 6.1, "Rare crash", "Player control in the prologue"),
-            (hw.Repo, hw.Reached, hw.Render, hw.Fps, hw.Stability, hw.Story));
-        Assert.Equal("Halfwave", report.LeaderName);
-        Assert.Equal(Math.Round((61.1 + 59 + 10) / 3, 1), report.Top3Average);
-        Assert.Equal("30.11.26 (tracker)", report.UpdatedAt);
-        Assert.Contains("Player control", report.Milestones.Where(m => m.Reached).Select(m => m.Label));
-        Assert.DoesNotContain("Playable", report.Milestones.Where(m => m.Reached).Select(m => m.Label));
-        Assert.Contains(report.Changes, c => c.Text == "Leader: player control");   // our own notes stay
-    }
-
     private const string MetalWatch = "https://metalwatch-vi.github.io/api/v1/latest.json";
 
     /// <summary>Shaped like MetalWatch-VI's api/v1/latest.json (only the fields the launcher reads).</summary>
@@ -97,7 +66,7 @@ public class MacPortStatusTests
     [Fact]
     public async Task MetalWatch_Comes_First_With_Its_Own_Scores()
     {
-        var service = Service(new() { [MetalWatch] = MetalWatchJson, [Tracker] = TrackerPage, [Raw] = Status });
+        var service = Service(new() { [MetalWatch] = MetalWatchJson, [Raw] = Status });
         var report = await service.FetchAsync(TestContext.Current.CancellationToken);
         Assert.Equal(["0xjohnny Direct Metal (VIctory)", "BareMetalVI", "MetVL"], service.Runners.Select(r => r.Name));
         var jd = service.Runners[0];
@@ -111,17 +80,9 @@ public class MacPortStatusTests
     }
 
     [Fact]
-    public async Task Without_MetalWatch_The_Tracker_Page_Is_Used()
+    public async Task A_Broken_MetalWatch_Falls_Back_To_Our_File()
     {
-        var report = await Service(new() { [MetalWatch] = "{ \"broken\": ", [Tracker] = TrackerPage, [Raw] = Status })
-            .FetchAsync(TestContext.Current.CancellationToken);
-        Assert.Equal("Halfwave", report.LeaderName);
-    }
-
-    [Fact]
-    public async Task A_Tracker_Page_Without_Its_Data_Falls_Back_To_Our_File()
-    {
-        var service = Service(new() { [Tracker] = "<html>maintenance</html>", [Raw] = Status });
+        var service = Service(new() { [MetalWatch] = "{ \"broken\": ", [Raw] = Status });
         var report = await service.FetchAsync(TestContext.Current.CancellationToken);
         Assert.Equal("Leader", report.LeaderName);
         Assert.Equal("2026-12-01", report.UpdatedAt);
@@ -204,9 +165,8 @@ public class MacPortStatusTests
             await Task.Delay(20);
         }
         Assert.Equal("VIctory-macOS", w.FindControl<TextBlock>("PortLeaderNameText")!.Text);
-        var header = (StackPanel)w.FindControl<TextBlock>("PortSourceText")!.Parent!;   // the tracker is credited and linked
-        Assert.Contains(header.Children.OfType<HyperlinkButton>(), b => b.NavigateUri == new Uri("https://gta6-mac-tracker.vercel.app/"));
-        Assert.Contains(header.Children.OfType<TextBlock>(), t => t.Text == " by @Sentaxic, else ");
+        var header = (StackPanel)w.FindControl<TextBlock>("PortSourceText")!.Parent!;   // no third-party tracker any more
+        Assert.DoesNotContain(header.Children.OfType<HyperlinkButton>(), b => b.NavigateUri!.Host.Contains("vercel"));
         Assert.EndsWith("(built-in data)", w.FindControl<TextBlock>("PortUpdatedText")!.Text);   // tests are offline
         var runners = w.FindControl<ItemsControl>("PortRunnersList")!.ItemsSource!.Cast<MacPortStatusService.RunnerStatus>().ToList();
         Assert.Equal("VIctory-macOS", runners[0].Name);

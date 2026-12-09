@@ -8,23 +8,20 @@ namespace AmericasLauncher.Mac;
 
 /// <summary>
 /// Port Status for the Mac. The runners and their scores come from MetalWatch-VI (metalwatch-vi.github.io), from
-/// its JSON API; when it cannot be read, from the GTA VI Mac Tracker (gta6-mac-tracker.vercel.app, by @Sentaxic),
-/// whose page carries its data as one line, "const DATA = {...};"; and when neither can, from
+/// its JSON API; when it cannot be read, from
 /// data/mac-status.json in this repository (downloaded, else the copy built into the app). "What changed" is that file's notes plus each runner's latest commit from GitHub.
 /// Portwatch VI tracks no Mac runners, so it is not used here.
 /// </summary>
 public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJson)
 {
     public const string StatusUrl = "https://raw.githubusercontent.com/JzM1ckey/AmericasLauncher-MacOS/main/data/mac-status.json";
-    public const string TrackerUrl = "https://gta6-mac-tracker.vercel.app/";
     public const string MetalWatchUrl = "https://metalwatch-vi.github.io/api/v1/latest.json";
     public const string MetalWatchSite = "https://metalwatch-vi.github.io/";
 
     /// <summary>GitHub's unsigned limit is 60 requests an hour, so only the best runners get their latest commit.</summary>
     private const int CommitsFor = 8;
 
-    /// <summary>The tracker's stages and the score each starts at (its own scale; a score adds the best world fps,
-    /// up to 10, and 0-5 for the picture).</summary>
+    /// <summary>The milestones Port Status shows and the score each starts at.</summary>
     public static readonly (string Label, int Base)[] Stages =
     [
         ("Groundwork", 0), ("Exe runs", 10), ("First frame", 20), ("Menus", 30),
@@ -58,28 +55,6 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
 
     /// <summary>Every runner from the last <see cref="FetchAsync"/>, best score first.</summary>
     public IReadOnlyList<RunnerStatus> Runners { get; private set; } = [];
-
-    /// <summary>The runners and the data date from the tracker's page, or null when the page has no data.</summary>
-    public static (List<RunnerStatus> Runners, string Date)? ParseTracker(string html)
-    {
-        var m = Regex.Match(html, @"const DATA = (\{.*\});[ \t]*$", RegexOptions.Multiline);
-        if (!m.Success) return null;
-        using var doc = JsonDocument.Parse(m.Groups[1].Value);
-        if (!doc.RootElement.TryGetProperty("efforts", out var efforts) || efforts.ValueKind != JsonValueKind.Array) return null;
-        var runners = new List<RunnerStatus>();
-        foreach (var e in efforts.EnumerateArray())
-        {
-            var stage = Math.Clamp((int)Num(e, "stage_n"), 0, Stages.Length - 1);
-            var fps = Num(e, "best_fps");
-            var score = Math.Round(Stages[stage].Base + Math.Min(fps, 10) + Num(e, "picture_pts"), 1);
-            var works = Str(e, "works").Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            runners.Add(new RunnerStatus(Str(e, "name"), Str(e, "repo"), score, Stages[stage].Label,
-                works.FirstOrDefault() ?? "-", Str(e, "picture"), fps, Str(e, "stability")));
-        }
-        if (runners.Count == 0) return null;
-        var date = Regex.Match(html, @"class=""live"">\s*Data\s+([0-9.]+)\s*<");
-        return (runners, date.Success ? date.Groups[1].Value : "");
-    }
 
     /// <summary>The runners, the time of the data and MetalWatch's own changelog from its api/v1/latest.json, or
     /// null when the file has no projects. "Reached" is the milestone up to its first "(", the fps the highest
@@ -121,16 +96,9 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { return null; }
     }
 
-    private async Task<(List<RunnerStatus> Runners, string Date)?> FetchTrackerAsync(CancellationToken ct)
-    {
-        try { return ParseTracker(await http.GetStringAsync(TrackerUrl, ct)); }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { return null; }
-    }
-
     public async Task<PortStatusReport> FetchAsync(CancellationToken ct = default)
     {
         var metalWatch = await FetchMetalWatchAsync(ct);
-        var tracker = metalWatch == null ? await FetchTrackerAsync(ct) : null;
         string json;
         var builtIn = false;
         try
@@ -151,8 +119,6 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
         var runners = new List<RunnerStatus>();
         if (metalWatch != null)
             runners.AddRange(metalWatch.Value.Runners);
-        else if (tracker != null)
-            runners.AddRange(tracker.Value.Runners);
         else if (root.TryGetProperty("runners", out var list) && list.ValueKind == JsonValueKind.Array)
             foreach (var r in list.EnumerateArray())
                 runners.Add(new RunnerStatus(Str(r, "name"), Str(r, "repo"), Num(r, "score"), Str(r, "reached"),
@@ -162,7 +128,7 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
         var leader = runners.FirstOrDefault() ?? new RunnerStatus("-", "-", 0, "-", "-", "-", 0, "-");
         var top3 = runners.Count > 0 ? Math.Round(runners.Take(3).Average(r => r.Score), 1) : 0;
 
-        // The tracker's scale and labels (Playable means 10 fps or more).
+        // Milestones the leader has reached (Playable means 10 fps or more).
         var milestones = Stages
             .Select(st => new PortMilestone(st.Label.ToLowerInvariant().Replace(' ', '-'), st.Label, st.Base, leader.Score >= st.Base))
             .ToList();
@@ -181,7 +147,6 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
 
         return new PortStatusReport(
             UpdatedAt: metalWatch != null ? $"{metalWatch.Value.Date} (MetalWatch)".TrimStart()
-                : tracker != null ? $"{tracker.Value.Date} (tracker)".TrimStart()
                 : builtIn ? $"{updated} (built-in data)" : updated,
             LeaderName: leader.Name,
             LeaderRepo: leader.Repo,

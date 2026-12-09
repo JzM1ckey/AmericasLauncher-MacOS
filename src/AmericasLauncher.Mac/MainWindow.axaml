@@ -18,14 +18,20 @@
              left, so the text starts after them and the Windows minimize/maximize/close buttons are not ported. -->
         <Border x:Name="TitleBarBorder" Grid.Row="0" Background="#141822" BorderBrush="#252E42"
                 BorderThickness="0,0,0,1" WindowDecorationProperties.ElementRole="TitleBar">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="78,0,0,0">
-                <Image Source="/assets/logo.png" Width="18" Height="18" Stretch="Uniform" Margin="0,0,10,0"/>
-                <TextBlock x:Name="TitleBarText" Text="Americas Launcher" FontSize="12.5" FontWeight="SemiBold"
-                           Foreground="#E2E8F0" VerticalAlignment="Center"/>
-                <TextBlock x:Name="TitleUpdateText" Text="- New Update available" IsVisible="False"
-                           Margin="8,0,0,0" FontSize="12.5" FontWeight="SemiBold" Foreground="#EAB308"
+            <Grid ColumnDefinitions="*,Auto">
+                <!-- The title, then the current page in grey (v2.1, as on Windows) -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="78,0,0,0">
+                    <Image Source="/assets/logo.png" Width="18" Height="18" Stretch="Uniform" Margin="0,0,10,0"/>
+                    <TextBlock x:Name="TitleBarText" Text="Americas Launcher" FontSize="12.5" FontWeight="SemiBold"
+                               Foreground="#E2E8F0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TitleSectionText" Text="" FontSize="12.5" Foreground="#94A3B8"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+                <!-- Update notice, yellow; at the right, since macOS keeps its window buttons at the left -->
+                <TextBlock x:Name="TitleUpdateText" Grid.Column="1" Text="Update Available" IsVisible="False"
+                           Margin="0,0,16,0" FontSize="12.5" FontWeight="SemiBold" Foreground="#EAB308"
                            VerticalAlignment="Center"/>
-            </StackPanel>
+            </Grid>
         </Border>
 
         <!-- Subtle American flag accent line -->
@@ -45,10 +51,12 @@
             <Image x:Name="BackgroundImage" Grid.ColumnSpan="2" Source="/assets/background.jpg" Stretch="UniformToFill"
                    Opacity="0.30" IsHitTestVisible="False"/>
 
-            <!-- LEFT SIDEBAR -->
+            <!-- LEFT SIDEBAR (v2.1, as the Windows launcher 2.6): a compact menu in groups split by lines; the last
+                 group is kept at the bottom. It scrolls when the window is too short for all of it. -->
             <Border Grid.Column="0" Background="#E6141822" BorderBrush="#252E42" BorderThickness="0,0,1,0"
-                    Padding="18,20">
-                <Grid RowDefinitions="Auto,28,Auto,*,Auto">
+                    Padding="10,16">
+              <ScrollViewer x:Name="SidebarScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid x:Name="SidebarGrid" RowDefinitions="Auto,28,Auto,*,Auto">
 
                     <StackPanel Grid.Row="0" HorizontalAlignment="Center">
                         <Image Source="/assets/logo.png" Width="96" Height="96" Stretch="Uniform"
@@ -71,6 +79,7 @@
                                 <TextBlock Text="Home" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
+                        <Border Classes="nav-line"/>
                         <RadioButton x:Name="LaunchNavButton" Classes="nav-radio" GroupName="Nav"
                                      IsCheckedChanged="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
@@ -78,8 +87,9 @@
                                 <TextBlock Text="Launch" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
+                        <Border Classes="nav-line"/>
                         <RadioButton x:Name="SaveNavButton" Classes="nav-radio" GroupName="Nav"
-                                     Margin="16,0,0,0" IsCheckedChanged="Nav_Checked">
+                                     IsCheckedChanged="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Classes="nav-icon" Text="💾"/>
                                 <TextBlock Text="Save" VerticalAlignment="Center"/>
@@ -87,17 +97,27 @@
                         </RadioButton>
                         <!-- Coming later: no Apple Silicon runner loads mods yet -->
                         <RadioButton x:Name="ModsNavButton" Classes="nav-radio" GroupName="Nav" IsEnabled="False"
-                                     Margin="16,0,0,0" ToolTip.Tip="Coming soon: no Apple Silicon runner loads mods yet">
+                                     ToolTip.Tip="Coming soon: no Apple Silicon runner loads mods yet">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Classes="nav-icon" Text="🧩"/>
                                 <TextBlock Text="Mods" VerticalAlignment="Center"/>
                                 <TextBlock Text="Soon" FontSize="10.5" Foreground="#EAB308" Margin="8,1,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
+                        <RadioButton x:Name="FoldersNavButton" Classes="nav-radio" GroupName="Nav"
+                                     IsCheckedChanged="Nav_Checked">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Classes="nav-icon" Text="📁"/>
+                                <TextBlock Text="Folders" VerticalAlignment="Center"/>
+                                <TextBlock Text="New" FontSize="10.5" FontWeight="SemiBold" Foreground="#FACC15" Opacity="0.45"
+                                           Margin="8,1,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
                     </StackPanel>
 
-                    <!-- Kept at the bottom, above Questions & Requests (Settings lowest) -->
-                    <StackPanel x:Name="SidebarBottomNav" Grid.Row="3" VerticalAlignment="Bottom" Margin="0,0,0,14">
+                    <!-- Kept at the bottom, above Questions & Requests -->
+                    <StackPanel x:Name="SidebarBottomNav" Grid.Row="3" VerticalAlignment="Bottom" Margin="0,0,0,10">
+                        <Border Classes="nav-line"/>
                         <RadioButton x:Name="PortStatusNavButton" Classes="nav-radio" GroupName="Nav"
                                      IsCheckedChanged="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
@@ -112,6 +132,13 @@
                                 <TextBlock Text="Runners" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
+                        <Button x:Name="CoffeeButton" Classes="sidebar-action" Click="Coffee_Click"
+                                ToolTip.Tip="https://www.paypal.com/donate/?hosted_button_id=4EY3D7LH6EV3A">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Classes="nav-icon" Text="☕"/>
+                                <TextBlock Text="Buy me a coffee" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                         <RadioButton x:Name="SettingsNavButton" Classes="nav-radio" GroupName="Nav"
                                      IsCheckedChanged="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
@@ -122,6 +149,12 @@
                                          ToolTip.Tip="A new launcher update is available"/>
                             </StackPanel>
                         </RadioButton>
+                        <Button x:Name="QuitButton" Classes="sidebar-action" Click="Quit_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Classes="nav-icon" Text="🚪"/>
+                                <TextBlock Text="Quit" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
 
                     <StackPanel Grid.Row="4" HorizontalAlignment="Center">
@@ -132,11 +165,9 @@
                         </HyperlinkButton>
                         <TextBlock x:Name="SidebarVersionText" Text="" FontSize="12" Foreground="#64748B"
                                    HorizontalAlignment="Center"/>
-                        <!-- Language (v2.0.1): English, Ukrainian or Russian, and from v2.0.6 French or Spanish; see Mac/MacLocalizer.cs. -->
-                        <ComboBox x:Name="LanguageBox" HorizontalAlignment="Center" Margin="0,6,0,0" MinWidth="120"
-                                  FontSize="12" ToolTip.Tip="Language" SelectionChanged="Language_Changed"/>
                     </StackPanel>
                 </Grid>
+              </ScrollViewer>
             </Border>
 
             <!-- RIGHT CONTENT AREA: one page visible at a time -->
@@ -391,7 +422,20 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
-                <!-- VIEW: PORT STATUS (MetalWatch-VI, else the GTA VI Mac Tracker, else data/mac-status.json; plus GitHub). The whole page
+                <!-- VIEW: FOLDERS (v2.1, as the Windows launcher 2.6): each runner's folder, three cards a row -->
+                <ScrollViewer x:Name="FoldersView" IsVisible="False" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,12,16">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="Folders" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
+                            <Button Grid.Column="1" Classes="patriot-blue-button secondary-button" Content="Refresh"
+                                    Padding="18,8" Click="FoldersRefresh_Click"/>
+                        </Grid>
+                        <TextBlock Text="The folder each runner is downloaded and built in. Add local folder uses a copy you already have (git checkout); Move folder moves the runner somewhere else, such as another disk. Paths cannot have spaces: Wine's build breaks on them."
+                                   FontSize="12.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,6,0,14"/>
+                        <UniformGrid x:Name="FoldersPanel" Columns="3"/>
+                    </StackPanel>
+                </ScrollViewer>
+                <!-- VIEW: PORT STATUS (MetalWatch-VI, else data/mac-status.json; plus GitHub). The whole page
                      scrolls: with every tracked effort listed, a fixed-height last row was squeezed to nothing. -->
                 <ScrollViewer x:Name="PortStatusView" IsVisible="False" VerticalScrollBarVisibility="Auto">
                 <Grid RowDefinitions="Auto,Auto,Auto,Auto" Margin="0,0,12,16">
@@ -405,12 +449,7 @@
                                                  Padding="0" Foreground="#60A5FA" VerticalAlignment="Center">
                                     <TextBlock Text="MetalWatch-VI" FontSize="12.5" TextDecorations="Underline"/>
                                 </HyperlinkButton>
-                                <TextBlock Text=", else the " FontSize="12.5" Foreground="#94A3B8" VerticalAlignment="Center"/>
-                                <HyperlinkButton NavigateUri="https://gta6-mac-tracker.vercel.app/"
-                                                 Padding="0" Foreground="#60A5FA" VerticalAlignment="Center">
-                                    <TextBlock Text="GTA VI Mac Tracker" FontSize="12.5" TextDecorations="Underline"/>
-                                </HyperlinkButton>
-                                <TextBlock Text=" by @Sentaxic, else " FontSize="12.5" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                <TextBlock Text=", else " FontSize="12.5" Foreground="#94A3B8" VerticalAlignment="Center"/>
                                 <HyperlinkButton NavigateUri="https://github.com/JzM1ckey/AmericasLauncher-MacOS/blob/main/data/mac-status.json"
                                                  Padding="0" Foreground="#60A5FA" VerticalAlignment="Center">
                                     <TextBlock Text="mac-status.json" FontSize="12.5" TextDecorations="Underline"/>
@@ -598,8 +637,11 @@
                 </Grid>
 
                 <!-- VIEW: SETTINGS -->
+                <!-- v2.1 (as the Windows launcher 2.6): the settings on the left, a line, then language and the
+                     launcher's switches in a right-hand column. -->
                 <ScrollViewer x:Name="SettingsView" IsVisible="False" VerticalScrollBarVisibility="Auto">
-                    <StackPanel MaxWidth="820" Width="820" HorizontalAlignment="Left" Margin="0,0,0,16">
+                  <Grid ColumnDefinitions="Auto,Auto,*">
+                    <StackPanel Grid.Column="0" MaxWidth="820" Width="820" HorizontalAlignment="Left" Margin="0,0,0,16">
                         <TextBlock Text="Settings" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
                         <TextBlock Text="Configure your game directory, executable path, storage, and launcher updates."
                                    FontSize="13" Foreground="#94A3B8" Margin="0,4,0,20"/>
@@ -893,18 +935,34 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Runner builds: optional review step between downloading and building -->
+                    </StackPanel>
+                    <Border Grid.Column="1" Width="1" Background="#3B4659" Margin="16,0,16,16" VerticalAlignment="Stretch"/>
+                    <StackPanel x:Name="SettingsRightColumn" Grid.Column="2" Width="300" Margin="0,72,0,16"
+                                HorizontalAlignment="Left" VerticalAlignment="Top">
+                        <!-- Launcher language: English, Ukrainian, Russian, French or Spanish (Mac/MacLocalizer.cs) -->
                         <Border Classes="settings-card" Padding="20" Margin="0,0,0,16">
-                            <Grid ColumnDefinitions="Auto,*">
-                                <ToggleButton x:Name="ReviewBeforeBuildToggle" Grid.Column="0" Classes="switch-toggle"
+                            <StackPanel>
+                                <TextBlock Text="Launcher Language" FontSize="13" FontWeight="SemiBold" Foreground="#CBD5E1" Margin="0,0,0,10"/>
+                                <ComboBox x:Name="LanguageBox" Width="210" HorizontalAlignment="Left" FontSize="12.5"
+                                          ToolTip.Tip="Language" SelectionChanged="Language_Changed"/>
+                            </StackPanel>
+                        </Border>
+                        <!-- Options: one card, each switch in its own section -->
+                        <Border Classes="settings-card" Padding="20" Margin="0,0,0,16">
+                            <StackPanel>
+                                <ToggleButton x:Name="ReviewBeforeBuildToggle" Classes="switch-toggle"
                                               Content="Review Before Build: OFF" IsChecked="False"
+                                              ToolTip.Tip="Splits Install / Update into Update Source (downloads the runner with git, builds and runs nothing) and Build (builds the downloaded source without updating it), so a runner's new code can be checked before it is built."
                                               IsCheckedChanged="ReviewBeforeBuild_Changed"/>
-                                <TextBlock Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" FontSize="12.5"
-                                           Foreground="#94A3B8" TextWrapping="Wrap"
-                                           Text="Splits Install / Update into Update Source (downloads the runner with git, builds and runs nothing) and Build (builds the downloaded source without updating it), so a runner's new code can be checked before it is built."/>
-                            </Grid>
+                                <Border Height="1" Background="#2E3A52" Margin="0,14"/>
+                                <ToggleButton x:Name="ShowPreLaunchTipsToggle" Classes="switch-toggle"
+                                              Content="Show Pre-launch Tips: ON" IsChecked="True"
+                                              ToolTip.Tip="Shows the tips before a game starts. Turn this off to skip that dialog; it can be turned back on here at any time."
+                                              IsCheckedChanged="ShowPreLaunchTips_Changed"/>
+                            </StackPanel>
                         </Border>
                     </StackPanel>
+                  </Grid>
                 </ScrollViewer>
             </Grid>
         </Grid>

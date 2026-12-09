@@ -229,6 +229,10 @@ Could not open the folder: {0} ||| بازکردن پوشه ممکن نشد: {0}
 Configure your game directory, executable path, storage, and launcher updates. ||| پوشه و مسیر فایل اجرایی بازی، فضای ذخیره‌سازی و به‌روزرسانی لانچر را تنظیم کنید.
 Auto Update: OFF ||| به‌روزرسانی خودکار: خاموش
 Auto Update: ON ||| به‌روزرسانی خودکار: روشن
+Discord RPC: OFF ||| Discord RPC: خاموش
+Discord RPC: ON ||| Discord RPC: روشن
+Show Build: OFF ||| نمایش نام نسخه: خاموش
+Show Build: ON ||| نمایش نام نسخه: روشن
 Current version ||| نسخهٔ فعلی
 Current version: v{0} ||| نسخهٔ فعلی: v{0}
 Update Now ||| همین حالا به‌روزرسانی کن
@@ -328,6 +332,10 @@ Failed to delete {0}: {1} ||| حذف {0} ناموفق بود: {1}
 No GitHub URL is set for this runner yet. ||| هنوز نشانی GitHub برای این اجراکننده تعیین نشده است.
 Could not open browser: {0} ||| بازکردن مرورگر ممکن نشد: {0}
 Before you launch ||| پیش از اجرا
+Show Pre-launch Tips: ON ||| نمایش نکات پیش از اجرا: روشن
+Show Pre-launch Tips: OFF ||| نمایش نکات پیش از اجرا: خاموش
+Shows the tips before a game starts. Turn this off to skip that dialog; it can be turned back on here at any time. ||| نکات را پیش از شروع بازی نشان می‌دهد. برای رد کردن آن پنجره این را خاموش کنید؛ هر زمان بخواهید می‌توانید از همین‌جا دوباره روشنش کنید.
+Don't show this again ||| دیگر نشان نده
 Before the game starts: ||| پیش از شروع بازی:
 • The Pipeline option no longer exists. The game already collects its cache while you play. By the second or third time you play, the pipelines are built. ||| • گزینهٔ Pipeline دیگر وجود ندارد. بازی هنگام بازی‌کردن کش خود را جمع‌آوری می‌کند و تا بار دوم یا سوم پایپ‌لاین‌ها ساخته می‌شوند.
 • The Xbox Series S / X option does not work with some runners. If you get a black screen or a crash, try the other Xbox Series version. ||| • گزینهٔ Xbox Series S / X با بعضی اجراکننده‌ها کار نمی‌کند. اگر صفحه سیاه شد یا بازی بسته شد، نسخهٔ دیگر Xbox Series را امتحان کنید.
@@ -1030,7 +1038,60 @@ Choose a fix release (newest first): ||| یک نسخهٔ وصله انتخاب �
 Download the normal runner first: 1. Get the runner. ||| ابتدا runner معمولی را دانلود کنید: ۱. دریافت runner
 Not applied yet. Click Install V. ||| هنوز اعمال نشده. روی نصب V کلیک کنید.
 Puts back the normal larp.exe (larp-original.exe). Works only while the fix is applied. ||| larp.exe معمولی (larp-original.exe) را برمی‌گرداند. فقط وقتی وصله اعمال شده کار می‌کند.
+Only Install "Update" if you have a full build! ||| فقط در صورت داشتن نسخهٔ کامل، «Update» را نصب کنید!
+Export/Import Save ||| خروجی/ورودی ذخیره
+Export Save ||| خروجی ذخیره
+Import Save ||| ورود ذخیره
+Choose the runner whose save you want to export. ||| رانری را انتخاب کنید که می‌خواهید ذخیره‌اش را خروجی بگیرید.
+No installed runner has a saves folder yet. ||| هیچ رانر نصب‌شده‌ای هنوز پوشهٔ ذخیره ندارد.
+Exported {0}. ||| {0} خروجی گرفته شد.
+Do not select a sub-folder or a parent folder of the saves folder. You must select the saves folder itself. ||| زیرپوشه یا پوشهٔ والد پوشهٔ ذخیره را انتخاب نکنید. باید خود پوشهٔ ذخیره را انتخاب کنید.
+Name this save ||| این ذخیره را نام‌گذاری کنید
+Give the save a name: ||| یک نام برای ذخیره وارد کنید:
+A save with this name already exists. ||| ذخیره‌ای با این نام از قبل وجود دارد.
+Imported {0}. ||| {0} وارد شد.
+Export failed: {0} ||| خروجی ناموفق بود: {0}
+Import failed: {0} ||| ورود ناموفق بود: {0}
+The folder must be named "saves". Choose the saves folder itself. ||| پوشه باید «saves» نام داشته باشد. خود پوشهٔ ذخیره را انتخاب کنید.
+The name contains characters that are not allowed in a file name. ||| نام شامل نویسه‌هایی است که در نام فایل مجاز نیستند.
+Choose folder ||| انتخاب پوشه
+MFG Unlocker for Nvidia ||| MFG Unlocker برای Nvidia
+Unlocks Multi Frame Generation for Nvidia cards. It does NOT work on AMD cards! ||| قفل Multi Frame Generation را برای کارت‌های Nvidia باز می‌کند. روی کارت‌های AMD کار نمی‌کند!
+Install MFG Unlocker into: ||| نصب MFG Unlocker در:
+Could not read the MFG Unlocker release page: {0} ||| خواندن صفحهٔ انتشار MFG Unlocker ممکن نشد: {0}
+The newest release has no MFGUnlocker zip. ||| جدیدترین انتشار فایل zip MFGUnlocker ندارد.
+Could not read the MFG Unlocker releases: {0} ||| خواندن انتشارهای MFG Unlocker ممکن نشد: {0}
+No MFG Unlocker release with a zip was found. ||| هیچ انتشار MFG Unlocker با فایل zip پیدا نشد.
+Choose an MFG Unlocker version to download: ||| یک نسخهٔ MFG Unlocker برای دانلود انتخاب کنید:
+Install an older MFG Unlocker ||| نصب نسخهٔ قدیمی‌تر MFG Unlocker
+Delete winmm.dll from: {0}? Other mods are not touched. ||| winmm.dll از {0} حذف شود؟ سایر مودها تغییر نمی‌کنند.
+Could not install MFG Unlocker: {0} ||| نصب MFG Unlocker ممکن نشد: {0}
+The zip has no MFGUnlocker.dll. ||| فایل zip شامل MFGUnlocker.dll نیست.
+(newest) ||| (جدیدترین)
+Select Build(All) ||| انتخاب نسخه (همه)
+Stable Last ||| آخرین نسخهٔ پایدار
+Controller Navigation: ON ||| ناوبری با کنترلر: روشن
+Controller Navigation: OFF ||| ناوبری با کنترلر: خاموش
+Move through the launcher with an Xbox (XInput) controller: D-pad or left stick to move, A to select, B to go back, LB/RB to switch pages. Paused while a game is running. PlayStation pads work through Steam Input or DS4Windows. ||| با کنترلر Xbox (XInput) در لانچر حرکت کنید: دکمه‌های جهت‌نما یا آنالوگ چپ برای حرکت، A برای انتخاب، B برای بازگشت، LB/RB برای تغییر صفحه. هنگام اجرای بازی متوقف می‌شود. کنترلرهای PlayStation از طریق Steam Input یا DS4Windows کار می‌کنند.
+Delete the selected local save. GitHub saves cannot be deleted. ||| ذخیره محلی انتخاب‌شده را حذف می‌کند. ذخیره‌های GitHub قابل حذف نیستند.
+Only local saves can be deleted. Saves from GitHub are not affected. ||| فقط ذخیره‌های محلی قابل حذف‌اند. ذخیره‌های GitHub تغییر نمی‌کنند.
+Delete this local save? This cannot be undone. ||| این ذخیره محلی حذف شود؟ این کار قابل بازگشت نیست.
+Could not delete the save: {0} ||| حذف ذخیره انجام نشد: {0}
+Deleted {0}. ||| {0} حذف شد.
+Quit ||| خروج
+Folders ||| پوشه‌ها
+soon ||| به‌زودی
+Update Available ||| به‌روزرسانی موجود است
+Launcher Language ||| زبان لانچر
+Show Runners Name: ON ||| نمایش نام runner: روشن
+Show the runner's name on Discord while a game is running. Turn this off to only show GTA VI. ||| هنگام اجرای بازی، نام runner را در Discord نشان می‌دهد. برای نمایش فقط GTA VI خاموش کنید.
 Pipeline / shared cache for CNF ||| Pipeline / کش مشترک CNF
+Pipeline / shared cache for Original CNF ||| Pipeline / کش مشترک Original CNF
+Pipeline / shared cache for Larpcity ||| Pipeline / کش مشترک Larpcity
+Pipeline / shared cache for Larp-AMD ||| Pipeline / کش مشترک Larp-AMD
+Show your Americas Launcher status on Discord while the launcher is open. ||| وقتی لانچر باز است، وضعیت Americas Launcher را در Discord نشان بده.
+Show the active build name on Discord while a game is running. Turn this off to only show GTA VI. ||| هنگام اجرای بازی، نام نسخه فعال را در Discord نشان بده. برای نمایش فقط GTA VI این گزینه را خاموش کنید.
+The original CNF file is flagged as a virus due to a false positive. It is actually safe, but you need to remove the block in Windows Defender manually ||| فایل Original CNF به‌اشتباه (false positive) ویروس تشخیص داده شده است. در واقع این فایل امن است. مسدودسازی آن را از طریق Defender به‌صورت دستی برطرف کنید.
 Which runner's saves do you want to bring back? ||| ذخیره‌های کدام runner را می‌خواهید برگردانید؟
 Wait until CNF has finished. ||| صبر کنید تا CNF تمام شود.
 %LocalAppData%\CNF-Larp\cache ||| %LocalAppData%\CNF-Larp\cache
@@ -1050,11 +1111,24 @@ Could not connect to git.gtahub.st. The site may be blocked on your network or t
 Check manually added CNF ||| بررسی CNF که دستی اضافه شده
 Pick a CNF-Larp folder you put in place yourself. Updates, the shared cache and the saves then use that folder. ||| یک پوشهٔ CNF-Larp را که خودتان گذاشته‌اید انتخاب کنید. به‌روزرسانی‌ها، کش مشترک و ذخیره‌ها از آن پوشه استفاده می‌کنند.
 Move CNF folder ||| انتقال پوشهٔ CNF
-•  Community CNF-Larp ||| •  Community CNF-Larp
+Larpcity (Community) ||| Larpcity (Community)
+Downloads the newest worldsmith.dll. ||| جدیدترین worldsmith.dll را دانلود می‌کند.
+Original CNF Mods Folder ||| پوشهٔ مادهای Original CNF
+Mods for Original CNF do not work yet. This has not been tested. ||| مادهای Original CNF هنوز کار نمی‌کنند. آزمایش نشده‌اند.
+Larpcity (Community) Mods Folder ||| پوشهٔ مادهای Larpcity (Community)
+The mods folder inside the Community CNF-Larp folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| پوشهٔ مادها داخل پوشهٔ Community CNF-Larp. اگر نباشد، لانچر آن را می‌سازد. این پوشه اینجا قابل تغییر نیست.
+Larp-AMD Mods Folder ||| پوشهٔ مادهای Larp-AMD
+The mods folder inside the Larp-AMD folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| پوشهٔ مادها داخل پوشهٔ Larp-AMD. اگر نباشد، لانچر آن را می‌سازد. این پوشه اینجا قابل تغییر نیست.
+Installs worldsmith.dll into the runners you choose: Darner, VIctory Based Runners, Community CNF-Larp and Larp-AMD. Original CNF is not included. ||| worldsmith.dll را در runnerهای انتخابی نصب می‌کند: Darner، VIctory Based Runners، Community CNF-Larp و Larp-AMD. Original CNF شامل نمی‌شود.
+Choose a World Smith Trainer VI version to download: ||| یک نسخهٔ World Smith Trainer VI برای دانلود انتخاب کنید:
+Install an older World Smith Trainer VI ||| نصب نسخهٔ قدیمی‌تر World Smith Trainer VI
+Could not read the World Smith Trainer VI releases: {0} ||| خواندن نسخه‌های World Smith Trainer VI ممکن نشد: {0}
+No World Smith Trainer VI release with a worldsmith.dll was found. ||| نسخه‌ای از World Smith Trainer VI با worldsmith.dll پیدا نشد.
+•  Larpcity (Community) ||| •  Larpcity (Community)
 •  Original CNF ||| •  Original CNF
 •  Larp-AMD ||| •  Larp-AMD
 Original CNF save folder ||| پوشهٔ ذخیرهٔ CNF اصلی
-Community CNF-Larp save folder ||| پوشهٔ ذخیرهٔ CNF-Larp جامعه
+Larpcity (Community) save folder ||| پوشهٔ ذخیرهٔ CNF-Larp جامعه
 Larp-AMD save folder ||| پوشهٔ ذخیرهٔ Larp-AMD
 Found automatically in the CNF-Larp-Community folder: data\<TITLE_ID>\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here. ||| به‌طور خودکار در پوشهٔ CNF-Larp-Community پیدا می‌شود: data\<TITLE_ID>\saves. شناسهٔ بازی روی هر رایانه متفاوت است، بنابراین لانچر آن را برای شما پیدا می‌کند. پوشه را اینجا نمی‌توان تغییر داد.
 Found automatically in the CNF-Larp-AMD folder: data\<TITLE_ID>\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here. ||| به‌طور خودکار در پوشهٔ CNF-Larp-AMD پیدا می‌شود: data\<TITLE_ID>\saves. شناسهٔ بازی روی هر رایانه متفاوت است، بنابراین لانچر آن را برای شما پیدا می‌کند. پوشه را اینجا نمی‌توان تغییر داد.
@@ -1064,7 +1138,7 @@ original CNF build ||| نسخهٔ اصلی CNF
 Community CNF-Larp ||| CNF-Larp جامعه
 Larp-AMD ||| Larp-AMD
 Community Larp for AMD Gpu ||| Larp جامعه برای GPU مربوط به AMD
-Install downloads the nvidia-FULL or amd-FULL release from github.com/gamingwithhomie/larp, then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd. ||| Install نسخهٔ nvidia-FULL یا amd-FULL را از github.com/gamingwithhomie/larp دانلود می‌کند، سپس configure.cmd را در لاگ زیر اجرا می‌کند. Play فایل series-s.cmd یا series-x.cmd را اجرا می‌کند.
+Install downloads the nvidia-FULL or amd-FULL release from github.com/larpcity/larp, then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd. ||| Install نسخهٔ nvidia-FULL یا amd-FULL را از github.com/larpcity/larp دانلود می‌کند، سپس configure.cmd را در لاگ زیر اجرا می‌کند. Play فایل series-s.cmd یا series-x.cmd را اجرا می‌کند.
 Broken for now. It will be fixed later. ||| فعلاً خراب است. بعداً رفع خواهد شد.
 Please continue from the log below. ||| لطفاً از گزارش زیر ادامه دهید.
 Install downloads larp.zip, extracts it and then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd. ||| نصب، فایل larp.zip را دریافت و استخراج می‌کند و سپس configure.cmd را در گزارش زیر اجرا می‌کند. Play فایل series-s.cmd یا series-x.cmd را اجرا می‌کند.
@@ -1087,5 +1161,7 @@ Preparing the move... ||| در حال آماده‌سازی انتقال...
 Moving CNF-Larp: {0}% ({1} of {2}) ||| در حال انتقال CNF-Larp: {0}% ({1} از {2})
 Found automatically in the CNF-Larp folder: data\<TITLE_ID>\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here. ||| به‌طور خودکار در پوشهٔ CNF-Larp پیدا می‌شود: data\<TITLE_ID>\saves. شناسهٔ بازی روی هر رایانه فرق دارد، پس لانچر آن را برای شما پیدا می‌کند. پوشه را اینجا نمی‌توان تغییر داد.
 The mods folder inside the CNF-Larp folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| پوشهٔ مادها داخل پوشهٔ CNF-Larp. اگر نباشد لانچر آن را می‌سازد. پوشه را اینجا نمی‌توان تغییر داد.
+Export/Import ▾ ||| برون‌بری / درون‌ریزی ▾
+Export a save from this PC into a local zip, or import one back. ||| یک ذخیرهٔ بازی را از این رایانه به یک فایل ZIP محلی صادر کنید یا دوباره از یک فایل ZIP وارد کنید.
 """;
 }

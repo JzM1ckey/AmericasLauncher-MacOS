@@ -142,7 +142,6 @@ Stop ||| Zatrzymaj
 3. DLSS settings ||| 3. Ustawienia DLSS
 The same settings as the game's F1 menu, saved to darner-settings.txt (only these are changed; the rest of the file stays as it is). Applies at the next start. ||| Te same ustawienia co w menu F1 gry, zapisywane w darner-settings.txt (zmieniane są tylko one; reszta pliku pozostaje bez zmian). Stosowane przy następnym uruchomieniu.
 To change these settings, install the Darner runner and run the game once. The settings file is created automatically when it runs. ||| Aby zmienić te ustawienia, zainstaluj runnera Darner i uruchom grę raz. Plik ustawień tworzy się automatycznie przy uruchomieniu.
-FRAME GENERATION ||| GENEROWANIE KLATEK
 FRAME GEN TYPE ||| TYP GENEROWANIA KLATEK
 FRAME RATE CAP ||| LIMIT KLATEK
 CONSOLE ||| KONSOLA
@@ -238,9 +237,12 @@ Open folder ||| Otwórz folder
 Could not open the folder: {0} ||| Nie udało się otworzyć folderu: {0}
 # ---- settings
 Configure your game directory, executable path, storage, and launcher updates. ||| Skonfiguruj folder gry, ścieżkę do pliku wykonywalnego, pamięć i aktualizacje launchera.
-Check for Updates ||| Sprawdź aktualizacje
 Auto Update: OFF ||| Autoaktualizacja: WYŁ
 Auto Update: ON ||| Autoaktualizacja: WŁ
+Discord RPC: OFF ||| Discord RPC: WYŁ
+Discord RPC: ON ||| Discord RPC: WŁ
+Show Build: OFF ||| Pokazuj wersję: WYŁ
+Show Build: ON ||| Pokazuj wersję: WŁ
 Current version ||| Bieżąca wersja
 Current version: v{0} ||| Bieżąca wersja: v{0}
 Update Now ||| Aktualizuj teraz
@@ -345,6 +347,10 @@ Failed to delete {0}: {1} ||| Nie udało się usunąć {0}: {1}
 No GitHub URL is set for this runner yet. ||| Dla tego runnera nie ustawiono jeszcze adresu URL GitHub.
 Could not open browser: {0} ||| Nie udało się otworzyć przeglądarki: {0}
 Before you launch ||| Przed uruchomieniem
+Show Pre-launch Tips: ON ||| Pokazuj wskazówki przed uruchomieniem: WŁ
+Show Pre-launch Tips: OFF ||| Pokazuj wskazówki przed uruchomieniem: WYŁ
+Shows the tips before a game starts. Turn this off to skip that dialog; it can be turned back on here at any time. ||| Pokazuje wskazówki przed startem gry. Wyłącz, aby pomijać to okno; możesz je tutaj w każdej chwili włączyć ponownie.
+Don't show this again ||| Nie pokazuj więcej
 Before the game starts: ||| Zanim gra się uruchomi:
 • The Pipeline option no longer exists. The game already collects its cache while you play. By the second or third time you play, the pipelines are built. ||| • Opcja Pipeline już nie istnieje. Gra sama zbiera pamięć podręczną podczas grania. Do drugiego lub trzeciego uruchomienia potoki zostają zbudowane.
 • The Xbox Series S / X option does not work with some runners. If you get a black screen or a crash, try the other Xbox Series version. ||| • Opcja Xbox Series S / X nie działa z niektórymi runnerami. Jeśli pojawi się czarny ekran lub awaria, spróbuj drugiej wersji Xbox Series.
@@ -415,9 +421,7 @@ Join parts ||| Łączenie części
 How many parts of the game work are sent to the card as one. 8 sends fewer, bigger pieces: Less CPU time. ||| Ile części pracy gry jest wysyłanych do karty jako jedna. 8 wysyła mniej, większych porcji: mniej czasu procesora.
 Async submit (frame gen without thin) ||| Wysyłanie asynchroniczne (gen. klatek bez cienkich list)
 On: Work for the card is sent from a thread of ours, in order. Lets frame generation run with thin lists off. ||| Wł.: praca dla karty jest wysyłana z naszego wątku, po kolei. Pozwala generowaniu klatek działać przy wyłączonych cienkich listach.
-Controls and display ||| Sterowanie i ekran
 Frame generation ||| Generowanie klatek
-Performance (advanced) ||| Wydajność (zaawansowane)
 Picture ||| Obraz
 Hardware ray tracing ||| Sprzętowe śledzenie promieni
 The rays of the game on the ray tracing cores of the card. A trial: in place of Ray tracing above, not with it. The ray tracing shaders are translated again. ||| Promienie gry na rdzeniach śledzenia promieni karty. Próba: zamiast Śledzenia promieni powyżej, nie razem z nim. Shadery śledzenia promieni są tłumaczone ponownie.
@@ -448,10 +452,8 @@ DISPLAY ||| EKRAN
 DLAA (native) ||| DLAA (natywny)
 Default ||| Domyślny
 Downloads foxhound-windows-x64.zip from the latest release and unpacks it. ||| Pobiera foxhound-windows-x64.zip z najnowszego wydania i rozpakowuje go.
-FRAME RATE ||| LICZBA KLATEK
 FSR 3 (older cards) ||| FSR 3 (starsze karty)
 Full (default) ||| Pełna (domyślnie)
-GAME EXE (game_scarlett_master.exe) ||| EXE GRY (game_scarlett_master.exe)
 Half ||| Połowiczna
 High ||| Wysoka
 Install ||| Zainstaluj
@@ -482,7 +484,7 @@ Americas Launcher crashed ||| Americas Launcher uległ awarii
 Turn on "Mouse and keyboard" and save. In the game, press F1 > Key bindings (mouse and keyboard) to change the keys. ||| Włącz „Mysz i klawiatura” i zapisz. W grze naciśnij F1 > Key bindings (mouse and keyboard), aby zmienić klawisze.
 Could not save: ||| Nie udało się zapisać:
 Downloading FoxHound... ||| Pobieranie FoxHound...
-Game exe (game_scarlett_master.exe) ||| Exe gry (game_scarlett_master.exe)
+Game exe (game_scarlett_master.exe) ||| Plik exe gry (game_scarlett_master.exe)
 Run Foxhound.exe once first: the settings file is created then. ||| Najpierw uruchom Foxhound.exe raz: wtedy tworzony jest plik ustawień.
 Saved. FoxHound uses them the next time it starts. ||| Zapisano. FoxHound użyje ich przy następnym uruchomieniu.
 Streamline folder (bin\x64) ||| Folder Streamline (bin\x64)
@@ -521,8 +523,6 @@ AMD ||| AMD
 Auto Mod Installer ||| Automatyczny instalator modów
 ViceX-Darner ||| ViceX-Darner
 GitHub ||| GitHub
-Check for updates ||| Sprawdź aktualizacje
-Delete ||| Usuń
 Clear all mods ||| Usuń wszystkie mody
 Darner Mods Folder ||| Folder modów Darner
 VIctory Based Runners Mods Folder ||| Folder modów runnerów opartych na VIctory
@@ -565,7 +565,6 @@ Open darner-settings.txt ||| Otwórz darner-settings.txt
 Preloads the shaders once, for this start only, then launches the game. ||| Wczytuje shadery jednorazowo, tylko przy tym uruchomieniu, a potem uruchamia grę.
 Downloads: each button opens a window that runs the Darner command (darner get-dlss, or darner get-fsr) and stays open until you close it. ||| Pobieranie: każdy przycisk otwiera okno uruchamiające polecenie Darner (darner get-dlss lub darner get-fsr), które pozostaje otwarte, dopóki go nie zamkniesz.
 Pipeline / shared cache for Darner ||| Pipeline / wspólna pamięć podręczna dla Darner
-Storage & Cache ||| Pamięć i pamięć podręczna
 Auto Save ||| Automatyczny zapis
 Re-Save ||| Przywróć zapis
 Darner Save folder ||| Folder zapisów Darner
@@ -631,18 +630,386 @@ Choose a CNF release to download: ||| Wybierz wydanie CNF do pobrania:
 Download the normal runner first: 1. Get the runner. ||| Najpierw pobierz zwykły runner: 1. Pobierz runner.
 Not applied yet. Click Install V. ||| Jeszcze nie zastosowano. Kliknij Zainstaluj V.
 Puts back the normal larp.exe (larp-original.exe). Works only while the fix is applied. ||| Przywraca zwykły larp.exe (larp-original.exe). Działa tylko, gdy poprawka jest zastosowana.
+Launch options could not be opened ({0}). Changes will not be saved until the launcher is restarted. ||| Nie udało się otworzyć opcji uruchamiania ({0}). Zmiany nie zostaną zapisane, dopóki launcher nie zostanie uruchomiony ponownie.
+Launch options could not be read ({0}). Changes will not be saved until the launcher is restarted. ||| Nie udało się odczytać opcji uruchamiania ({0}). Zmiany nie zostaną zapisane, dopóki launcher nie zostanie uruchomiony ponownie.
+Launch options could not be read ({0}). The file was kept as {1}. ||| Nie udało się odczytać opcji uruchamiania ({0}). Plik zachowano jako {1}.
+The launch options file was damaged; it was kept as {0} and rewritten. ||| Plik opcji uruchamiania był uszkodzony; zachowano go jako {0} i zapisano ponownie.
+Unknown error ||| Nieznany błąd
+2x ||| 2x
+3x ||| 3x
+4x ||| 4x
+5x ||| 5x
+1920x1080 (DLAA) ||| 1920x1080 (DLAA)
+Memory ||| Pamięć
+Tools ||| Narzędzia
+Keyboard ||| Klawiatura
+Gamepad ||| Gamepad
+DualSense (native) ||| DualSense (natywny)
+Left out ||| Pominięte
+Run (slower, smears) ||| Uruchom (wolniej, smużenie)
+Every frame ||| Co klatkę
+Every 4 frames ||| Co 4 klatki
+0% (off) ||| 0% (wyłączone)
+10% ||| 10%
+20% ||| 20%
+30% ||| 30%
+40% ||| 40%
+50% ||| 50%
+60% ||| 60%
+70% ||| 70%
+80% ||| 80%
+90% ||| 90%
+100% (max) ||| 100% (maks.)
+1 (off) ||| 1 (wyłączone)
+0 (off) ||| 0 (wyłączone)
+Saved in {0}. FoxHound reads them when it starts. Keys this page does not show are kept as they are. ||| Zapisano w {0}. FoxHound odczytuje je przy starcie. Klucze, których ta strona nie pokazuje, pozostają bez zmian.
+No FoxHound settings yet. Run Foxhound.exe once and choose its game folder; then these settings appear here. ||| Brak ustawień FoxHound. Uruchom Foxhound.exe raz i wybierz folder gry; wtedy ustawienia pojawią się tutaj.
+GPU: AMD ||| GPU: AMD
+GPU: Nvidia ||| GPU: Nvidia
+GitHub ↗ ||| GitHub ↗
+•  CNF ||| •  CNF
+Your current save was kept in a backup folder called saves.old, next to the saves folder, for: {0}. ||| Twój obecny zapis zachowano w folderze kopii zapasowej o nazwie saves.old, obok folderu zapisów, dla: {0}.
+This backup stays the same from now on, however often you install. To bring your current save back, press Re-Save. ||| Ta kopia zapasowa pozostaje taka sama od teraz, bez względu na liczbę instalacji. Aby przywrócić obecny zapis, naciśnij Re-Save.
+VIctory Based Runners ||| Runnery oparte na VIctory
+There is no victory.exe to delete yet. Install the runner first. ||| Nie ma jeszcze pliku victory.exe do usunięcia. Najpierw zainstaluj runner.
+{0} is not in the CNF folder. Install CNF again. ||| {0} nie znajduje się w folderze CNF. Zainstaluj CNF ponownie.
+Delete everything in the mods folder of {0}? ||| Usunąć wszystko z folderu modów {0}?
+Some files could not be deleted: ||| Niektórych plików nie udało się usunąć:
+Frame-rate cap ||| Limit liczby klatek
+Upscaler ||| Upscaler
+Upscaler mode ||| Tryb upscalera
+Upscaler sharpening ||| Ostrość upscalera
+Frame generator ||| Generator klatek
+Texture detail ||| Szczegółowość tekstur
+Render scale (title's) ||| Skala renderowania (gry)
+Temporal anti-aliasing ||| Czasowe wygładzanie krawędzi
+Motion blur ||| Rozmycie ruchu
+Motion blur limit ||| Limit rozmycia ruchu
+Motion blur scale ||| Skala rozmycia ruchu
+Gamma ||| Gamma
+Sync interval ||| Interwał synchronizacji
+Desired frame rate ||| Pożądana liczba klatek
+Sun shadow quality ||| Jakość cieni słońca
+Global illumination quality ||| Jakość globalnego oświetlenia
+Graphics quality preset ||| Ustawienie jakości grafiki
+Lighting quality ||| Jakość oświetlenia
+Local shadow quality ||| Jakość lokalnych cieni
+Mirror quality ||| Jakość luster
+Particle quality ||| Jakość cząsteczek
+Reflection quality ||| Jakość odbić
+Subsurface scattering ||| Rozpraszanie podpowierzchniowe
+Tessellation ||| Tesselacja
+Texture quality ||| Jakość tekstur
+Volumetrics quality ||| Jakość efektów objętościowych
+Water quality ||| Jakość wody
+Asynchronous compute ||| Obliczenia asynchroniczne
+Light through thin surfaces ||| Światło przez cienkie powierzchnie
+Ray-tracing structure quality ||| Jakość struktur ray tracingu
+Damage models ||| Modele uszkodzeń
+Decal quality ||| Jakość naklejek
+Decoration texture shift ||| Przesunięcie tekstur dekoracji
+Deep surface quality ||| Jakość głębokich powierzchni
+Sun screen-space shadows ||| Cienie słońca w przestrzeni ekranu
+Fur display quality ||| Jakość wyświetlania sierści
+Grass detail distance ||| Odległość szczegółów trawy
+Hair memory budget ||| Budżet pamięci włosów
+Hair simulation quality ||| Jakość symulacji włosów
+Object detail distance ||| Odległość szczegółów obiektów
+Texture distance, all ||| Odległość tekstur, wszystkie
+Texture distance, high mat ||| Odległość tekstur, materiały wysokie
+Texture distance, medium mat ||| Odległość tekstur, materiały średnie
+Texture distance, low mat ||| Odległość tekstur, materiały niskie
+Texture distance, buildings ||| Odległość tekstur, budynki
+Texture distance, objects ||| Odległość tekstur, obiekty
+Texture distance, HD models ||| Odległość tekstur, modele HD
+Texture distance, lone HD ||| Odległość tekstur, samotne HD
+Texture distance, distant ||| Odległość tekstur, dalekie
+Texture distance, far 1 ||| Odległość tekstur, daleko 1
+Texture distance, far 2 ||| Odległość tekstur, daleko 2
+Texture distance, far 3 ||| Odległość tekstur, daleko 3
+Texture distance, far 4 ||| Odległość tekstur, daleko 4
+Small object cull size ||| Rozmiar pomijania małych obiektów
+Texture upgrades a frame ||| Ulepszenia tekstur na klatkę
+Texture streaming quality ||| Jakość strumieniowania tekstur
+Lens flare resolution shift ||| Przesunięcie rozdzielczości flar
+People texture limit ||| Limit tekstur ludzi
+People props texture limit ||| Limit tekstur rekwizytów ludzi
+Parallax occlusion quality ||| Jakość okluzji paralaksy
+Ray-traced sun shadows ||| Cienie słońca z ray tracingiem
+Ray-traced local shadows ||| Lokalne cienie z ray tracingiem
+Ray-traced distant lights ||| Odległe światła z ray tracingiem
+Ray-traced moving shadows ||| Ruchome cienie z ray tracingiem
+See-through shadow quality ||| Jakość cieni przezroczystych powierzchni
+Tinted see-through shadows ||| Barwne cienie przezroczystych powierzchni
+Grass shadows ||| Cienie trawy
+Long shadows ||| Długie cienie
+Particle shadows ||| Cienie cząsteczek
+Soft shadows ||| Miękkie cienie
+Sharpening strength (adv.) ||| Siła wyostrzania (zaaw.)
+Screen-space samples ||| Próbki w przestrzeni ekranu
+Transfer queues ||| Kolejki transferu
+Tree quality ||| Jakość drzew
+Tree tessellation ||| Tesselacja drzew
+Imposter quality ||| Jakość imposterów
+Vehicle detail bias ||| Odchylenie szczegółów pojazdów
+Vehicle texture limit ||| Limit tekstur pojazdów
+High-detail vehicles ||| Pojazdy o wysokich szczegółach
+Volumetric lighting quality ||| Jakość oświetlenia objętościowego
+Volumetric full resolution ||| Efekty objętościowe w pełnej rozdzielczości
+Water lighting quality ||| Jakość oświetlenia wody
+Water reflection width ||| Szerokość odbicia wody
+Water reflection height ||| Wysokość odbicia wody
+Water screen-space reflection ||| Odbicie wody w przestrzeni ekranu
+Water simulation quality ||| Jakość symulacji wody
+Water wave simulation ||| Symulacja fal wody
+Water tessellation ||| Tesselacja wody
+Weapon texture limit ||| Limit tekstur broni
+Height-map shadow quality ||| Jakość cieni mapy wysokości
+Map multisampling ||| Multisampling mapy
+Variable-rate shading ||| Cieniowanie o zmiennej szybkości
+Time-of-day quality ||| Jakość pory dnia
+Texture level bias ||| Odchylenie poziomu tekstur
+Output size the title renders at: its window, its back buffers and the targets sized from the output (the render size is a part of it). Takes effect at the next start (the title makes its window and back buffers at this size once, at start). ||| Rozmiar wyjścia, w jakim gra renderuje: jej okno, bufory tylne i cele dopasowane do wyjścia (rozmiar renderowania jest jego częścią). Działa od następnego uruchomienia (gra tworzy okno i bufory tylne w tym rozmiarze raz, przy starcie).
+Frames a second the title aims for: the frame interval it asks for and the least step of its game clock. Takes effect at once. ||| Klatki na sekundę, do których dąży gra: odstęp klatek, o który prosi, i najmniejszy krok jej zegara gry. Działa od razu.
+What upscales the picture: NVIDIA DLSS, or AMD FSR (FSR 4 on the AMD cards that have it, else FSR 3.1), in place of the title's own, which renders at two thirds of the output size (off). Takes effect at once: the title makes its renderer's resources again. ||| Co skaluje obraz: NVIDIA DLSS lub AMD FSR (FSR 4 na kartach AMD, które go obsługują, w przeciwnym razie FSR 3.1), zamiast upscalera gry, która renderuje w dwóch trzecich rozmiaru wyjścia (wyłączone). Działa od razu: gra ponownie tworzy zasoby renderowania.
+Render size while DLSS or FSR upscales, each side as a part of the output's: quality 0.667, balanced 0.58, performance 0.5, ultra performance 0.333, to the nearest multiple of 16 pixels. Takes effect at once: the title makes its renderer's resources again. ||| Rozmiar renderowania podczas upscalingu DLSS lub FSR, każdy bok jako część wyjścia: jakość 0,667, zbalansowany 0,58, wydajność 0,5, ultra wydajność 0,333, zaokrąglony do najbliższej wielokrotności 16 pikseli. Działa od razu: gra ponownie tworzy zasoby renderowania.
+Sharpening of the upscaled picture: FSR's own under FSR, NVIDIA Image Scaling's under DLSS, none with the title's own upscaler. The title's own sharpening never runs with an upscaler. Takes effect at once. ||| Ostrość powiększonego obrazu: własna FSR przy FSR, NVIDIA Image Scaling przy DLSS, brak przy upscalerze gry. Własna ostrość gry nigdy nie działa z upscalerem. Działa od razu.
+Pictures generated between the title's frames: one, two or three to each (2x to 4x; FSR makes one). Needs DLSS or FSR upscaling. Takes effect at once. ||| Obrazy generowane między klatkami gry: jeden, dwa lub trzy na każdą (2x do 4x; FSR generuje jeden). Wymaga upscalingu DLSS lub FSR. Działa od razu.
+What generates the pictures between the title's frames: NVIDIA DLSS frame generation, or AMD FSR's. Either works with either upscaler. Takes effect at once. ||| Co generuje klatki między klatkami gry: generowanie klatek NVIDIA DLSS lub AMD FSR. Oba działają z każdym upscalerem. Działa od razu.
+The driver starts each frame's game tick as late as the card can take the frame, so what the pad does shows sooner. Boost also holds the card at its highest clock. NVIDIA cards. Takes effect at once. ||| Sterownik rozpoczyna takt gry każdej klatki tak późno, jak karta może ją obsłużyć, więc to, co robi pad, widać szybciej. Boost utrzymuje kartę na najwyższym zegarze. Karty NVIDIA. Działa od razu.
+Streamed textures one or two levels coarser than the title asks for, at every distance: each level down takes about three quarters off the nearest textures' memory on the card. For a card whose memory fills (the VRAM row of the panel, F9). Takes effect at once. ||| Tekstury strumieniowane o jeden lub dwa poziomy grubsze niż żąda gra, na każdym dystansie: każdy poziom niżej zabiera około trzy czwarte pamięci najbliższych tekstur na karcie. Dla karty, której pamięć się zapełnia (wiersz VRAM w panelu, F9). Działa od razu.
+The title's temporal anti-aliasing: 0 turns it off, above 0 on (1 is the title's default). Takes effect at once: the title makes its renderer's resources again. ||| Czasowe wygładzanie krawędzi gry: 0 wyłącza, powyżej 0 włącza (1 to domyślna wartość gry). Działa od razu: gra ponownie tworzy zasoby renderowania.
+Longest blur, the limit of the motion blur's length (the title's default is 16). Takes effect at once. ||| Najdłuższe rozmycie, limit długości rozmycia ruchu (domyślna wartość gry to 16). Działa od razu.
+Strength of the motion blur, a factor on its length (the title's default is 1). Takes effect at once. ||| Siła rozmycia ruchu, współczynnik długości (domyślna wartość gry to 1). Działa od razu.
+Display refreshes a frame; it sets the frame rate only while the frame-rate cap is 0. Takes effect at once: the title makes its renderer's resources again. ||| Odświeżanie ekranu określa klatkę; ustawia liczbę klatek tylko wtedy, gdy limit klatek wynosi 0. Działa od razu: gra ponownie tworzy zasoby renderowania.
+Quality of the sun's shadows. Takes effect at once: the title makes its renderer's resources again. ||| Jakość cieni słońca. Działa od razu: gra ponownie tworzy zasoby renderowania.
+Quality of the global illumination. Takes effect at once: the title makes its renderer's resources again. ||| Jakość globalnego oświetlenia. Działa od razu: gra ponownie tworzy zasoby renderowania.
+The title's graphics preset number; no reader of it was found. Takes effect at once. ||| Numer predefinicji grafiki gry; nie znaleziono jego odbiorcy. Działa od razu.
+Quality of the lighting. Takes effect at once. ||| Jakość oświetlenia. Działa od razu.
+Quality of mirror reflections. Takes effect at once: the title makes its renderer's resources again. ||| Jakość lustrzanych odbić. Działa od razu: gra ponownie tworzy zasoby renderowania.
+Quality of particles. Takes effect at once. ||| Jakość cząsteczek. Działa od razu.
+Quality of reflections. Takes effect at once: the title makes its renderer's resources again. ||| Jakość odbić. Działa od razu: gra ponownie tworzy zasoby renderowania.
+Quality of subsurface scattering (skin and the like). Takes effect at once: the title makes its renderer's resources again. ||| Jakość rozpraszania podpowierzchniowego (skóra i podobne). Działa od razu: gra ponownie tworzy zasoby renderowania.
+Tessellation level. Takes effect at once. ||| Poziom tesselacji. Działa od razu.
+Texture quality; no reader of it was found. Takes effect at once. ||| Jakość tekstur; nie znaleziono jej odbiorcy. Działa od razu.
+Quality of volumetric effects (fog, light shafts). Takes effect at once. ||| Jakość efektów objętościowych (mgła, smugi światła). Działa od razu.
+Quality of water. Takes effect at once. ||| Jakość wody. Działa od razu.
+Quality of light through thin surfaces (leaves, cloth). Takes effect at once. ||| Jakość światła przez cienkie powierzchnie (liście, tkaniny). Działa od razu.
+Quality of the ray-tracing structures. Takes effect at once. ||| Jakość struktur ray tracingu. Działa od razu.
+Damage models of vehicles and objects. Takes effect at once. ||| Modele uszkodzeń pojazdów i obiektów. Działa od razu.
+Quality of decals. Takes effect at once. ||| Jakość śladów i detali powierzchni (decals). Działa od razu.
+Quality of deep surfaces (snow, mud, sand that deforms). Takes effect at once: the title makes its renderer's resources again. ||| Jakość głębokich powierzchni (śnieg, błoto, piasek, który się odkształca). Działa od razu: gra ponownie tworzy zasoby renderowania.
+Quality of the sun's screen-space shadows. Takes effect at once. ||| Jakość cieni słońca w przestrzeni ekranu. Działa od razu.
+Quality of fur. Takes effect at once. ||| Jakość sierści. Działa od razu.
+Distance scale of grass detail. Takes effect at once. ||| Skala odległości szczegółów trawy. Działa od razu.
+Memory budget of hair on the card. Takes effect at once. ||| Budżet pamięci włosów na karcie. Działa od razu.
+Quality of the hair simulation. Takes effect at once. ||| Jakość symulacji włosów. Działa od razu.
+Distance scale of object detail. Takes effect at once. ||| Skala odległości szczegółów obiektów. Działa od razu.
+Size under which small objects are not drawn. Takes effect at once. ||| Rozmiar, poniżej którego małe obiekty nie są rysowane. Działa od razu.
+Quality of texture streaming. Takes effect at once. ||| Jakość strumieniowania tekstur. Działa od razu.
+Quality of parallax occlusion mapping. Takes effect at once. ||| Jakość mapowania okluzji paralaksy. Działa od razu.
+Ray-traced shadows of the sun. Takes effect at once. ||| Cienie słońca z ray tracingiem. Działa od razu.
+Ray-traced shadows of local lights. Takes effect at once. ||| Cienie lokalnych świateł z ray tracingiem. Działa od razu.
+Ray-traced shadows of distant lights. Takes effect at once. ||| Cienie odległych świateł z ray tracingiem. Działa od razu.
+Ray-traced shadows of moving objects. Takes effect at once. ||| Cienie ruchomych obiektów z ray tracingiem. Działa od razu.
+Quality of shadows of see-through surfaces. Takes effect at once. ||| Jakość cieni przezroczystych powierzchni. Działa od razu.
+Tinted shadows of see-through surfaces. Takes effect at once. ||| Barwne cienie przezroczystych powierzchni. Działa od razu.
+Quality of grass shadows. Takes effect at once. ||| Jakość cieni trawy. Działa od razu.
+Long shadows. Takes effect at once. ||| Długie cienie. Działa od razu.
+Shadows of particles. Takes effect at once. ||| Cienie cząsteczek. Działa od razu.
+Soft shadows. Takes effect at once: the title makes its renderer's resources again. ||| Miękkie cienie. Działa od razu: gra ponownie tworzy zasoby renderowania.
+Samples of the screen-space reflection and occlusion. Takes effect at once. ||| Próbki odbicia i okluzji w przestrzeni ekranu. Działa od razu.
+Quality of trees. Takes effect at once. ||| Jakość drzew. Działa od razu.
+Tessellation of trees. Takes effect at once. ||| Tesselacja drzew. Działa od razu.
+Quality of imposters (flat stand-ins for distant objects). Takes effect at once. ||| Jakość imposterów (płaskich zastępników odległych obiektów). Działa od razu.
+Detail bias of vehicles. Takes effect at once. ||| Odchylenie szczegółów pojazdów. Działa od razu.
+Quality of the lighting of volumetric effects. Takes effect at once: the title makes its renderer's resources again. ||| Jakość oświetlenia efektów objętościowych. Działa od razu: gra ponownie tworzy zasoby renderowania.
+Quality of the lighting of water. Takes effect at once: the title makes its renderer's resources again. ||| Jakość oświetlenia wody. Działa od razu: gra ponownie tworzy zasoby renderowania.
+Width of the water reflection. Takes effect at once. ||| Szerokość odbicia wody. Działa od razu.
+Height of the water reflection. Takes effect at once. ||| Wysokość odbicia wody. Działa od razu.
+Screen-space reflections on water. Takes effect at once. ||| Odbicia w przestrzeni ekranu na wodzie. Działa od razu.
+Quality of the water simulation. Takes effect at once: the title makes its renderer's resources again. ||| Jakość symulacji wody. Działa od razu: gra ponownie tworzy zasoby renderowania.
+Quality of the water surface wave simulation. Takes effect at once. ||| Jakość symulacji fal na powierzchni wody. Działa od razu.
+Tessellation of water. Takes effect at once. ||| Tesselacja wody. Działa od razu.
+Quality of the world height-map shadows. Takes effect at once. ||| Jakość cieni mapy wysokości świata. Działa od razu.
+Multisampling of the map. Takes effect at once. ||| Multisampling mapy. Działa od razu.
+Variable-rate shading. Takes effect at once. ||| Cieniowanie o zmiennej szybkości. Działa od razu.
+Quality of the time-of-day effects. Takes effect at once. ||| Jakość efektów pory dnia. Działa od razu.
+Texture level bias added by hand (below 0 sharper, above 0 blurrier). Takes effect at once. ||| Odchylenie poziomu tekstur dodane ręcznie (poniżej 0 ostrzej, powyżej 0 bardziej rozmycie). Działa od razu.
+Screen effects ||| Efekty ekranu
+Vignette ||| Winieta
+The picture's own vignette. Off removes it. On is the game's own. Needs a restart. ||| Własna winieta obrazu. Wyłączone usuwa ją. Włączone to winieta gry. Wymaga ponownego uruchomienia.
+Aim and speed vignette ||| Winieta celowania i prędkości
+The darker vignette when aiming or moving fast. Off removes it; the exposure metering then stays as it is in those moments. On is the game's own. Needs a restart. ||| Ciemniejsza winieta podczas celowania lub szybkiego ruchu. Wyłączone ją usuwa; pomiar ekspozycji pozostaje wtedy bez zmian. Włączone to winieta gry. Wymaga ponownego uruchomienia.
+Dark screen edges ||| Ciemne krawędzie ekranu
+The darkening at the top, bottom and sides. Off removes it. On is the game's own. Needs a restart. ||| Przyciemnienie u góry, na dole i po bokach. Wyłączone je usuwa. Włączone to efekt gry. Wymaga ponownego uruchomienia.
+Screen overlay ||| Nakładka ekranu
+The full-screen texture over the picture. Off removes it. On is the game's own. Needs a restart. ||| Tekstura pełnoekranowa nałożona na obraz. Wyłączone ją usuwa. Włączone to tekstura gry. Wymaga ponownego uruchomienia.
+Lens flare ||| Flara obiektywu
+Lens flare. Off removes it. Patches the 1.0.2.1 executable; another build is left alone. On is the game's own. Needs a restart. ||| Flara obiektywu. Wyłączone ją usuwa. Modyfikuje plik wykonywalny 1.0.2.1; inna wersja pozostaje bez zmian. Włączone to efekt gry. Wymaga ponownego uruchomienia.
+Depth of field ||| Głębia ostrości
+The blur of what is nearer or farther than the focus. Off removes it. On is the game's own. Needs a restart. ||| Rozmycie tego, co jest bliżej lub dalej niż ostrość. Wyłączone je usuwa. Włączone to efekt gry. Wymaga ponownego uruchomienia.
+The ray tracing of the game: Light, shadows, reflections. Off: Light estimate stands in. Software: The game's own ray tracing, slower and needs more card memory. Hardware: Its rays run on the ray tracing cores of the card. A trial. ||| Ray tracing gry: światło, cienie, odbicia. Wyłączone: zastępuje go szacowanie światła. Oprogramowanie: ray tracing gry, wolniejszy i wymagający więcej pamięci karty. Sprzęt: promienie działają na rdzeniach ray tracingu karty. Funkcja eksperymentalna.
+Hardware ||| Sprzęt
+Software ||| Oprogramowanie
+Installing {0}... ||| Instalowanie {0}...
+{0} = {1} written to settings.ini. ||| {0} = {1} zapisano w settings.ini.
+Installed for: {0} ||| Zainstalowano dla: {0}
+Update available: {0} ||| Dostępna aktualizacja: {0}
+Latest version: {0} ||| Najnowsza wersja: {0}
+Up to date ({0}). ||| Aktualne ({0}).
+Installed: {0}. Update available: {1}. ||| Zainstalowano: {0}. Dostępna aktualizacja: {1}.
+Installed: {0} (up to date). ||| Zainstalowano: {0} (aktualne).
+Latest release: {0}. Click Install to download it. ||| Najnowsze wydanie: {0}. Kliknij Zainstaluj, aby je pobrać.
+Input: {0} ||| Wejście: {0}
+Output: {0} ||| Wyjście: {0}
+■  Stop Game ||| ■  Zatrzymaj grę
+Updated ||| Zaktualizowano
+Updated: {0} ||| Zaktualizowano: {0}
+1 level down ||| 1 poziom niżej
+2 levels down ||| 2 poziomy niżej
+boost ||| boost
+full ||| pełny
+ultra ||| ultra
+{0}  (experimental) ||| {0}  (eksperymentalne)
+Cleared. This Custom Runner's buttons are disabled until a GitHub URL is set. ||| Wyczyszczono. Przyciski tego niestandardowego runnera są wyłączone, dopóki nie ustawisz adresu GitHub.
+Saved: {0} ||| Zapisano: {0}
+This runner has no console selection. ||| Ten runner nie ma wyboru konsoli.
+the latest release has no darner.exe. ||| najnowsze wydanie nie zawiera darner.exe.
+the latest release has no {0}. ||| najnowsze wydanie nie zawiera {0}.
+the latest release has no {0}. Use the Releases page. ||| najnowsze wydanie nie zawiera {0}. Użyj strony wydań.
+Foxhound.exe was not found in the zip. ||| Nie znaleziono Foxhound.exe w archiwum zip.
+Installed in {0} ||| Zainstalowano w {0}
+The installed version is unknown. Latest release: {0}. Click Install to get it. ||| Zainstalowana wersja jest nieznana. Najnowsze wydanie: {0}. Kliknij Zainstaluj, aby je pobrać.
+Add variable ||| Dodaj zmienną
+No GitHub URL set yet. Set it in Custom Runners above. ||| Nie ustawiono jeszcze adresu GitHub. Ustaw go w sekcji Niestandardowe runnery powyżej.
+Exe runs ||| Exe działa
+First frame ||| Pierwsza klatka
+Main menu ||| Menu główne
+In the world ||| W świecie
+Playable ||| Grywalne
+Complete ||| Ukończone
+Groundwork ||| Podstawy
+RT on ||| RT włączone
+RT off ||| RT wyłączone
+{n0} testers · {n1} with evidence ||| {n0} testerów · {n1} z dowodami
+All files ||| Wszystkie pliki
+1080p class: Series S (lightest) ||| Klasa 1080p: Series S (najlżejsza)
+1440p: Series X (tested) ||| 1440p: Series X (testowany)
+4K: Series X profile ||| 4K: profil Series X
+Fullscreen (borderless) ||| Pełny ekran (bez ramki)
+Borderless window ||| Okno bez ramki
+Window with a title bar ||| Okno z paskiem tytułu
+30 fps (the title's own) ||| 30 fps (własny gry)
+60 fps (experimental) ||| 60 fps (eksperymentalne)
+Detail on demand ||| Szczegóły na żądanie
+All detail loaded ||| Wszystkie szczegóły załadowane
+Normal ||| Normalny
+Above normal ||| Powyżej normy
+Profile 1 ||| Profil 1
+Profile 2 ||| Profil 2
+Profile 3 ||| Profil 3
+Profile 4 ||| Profil 4
+The title's own render size as a part of the output size; while DLSS or FSR upscales its size is used instead. Takes effect at once: the title makes its renderer's resources again. ||| Rozmiar renderowania gry jako część rozmiaru wyjściowego; gdy DLSS lub FSR skalują obraz, zamiast tego używany jest jego rozmiar. Działa od razu: gra ponownie tworzy zasoby renderowania.
+Quality of the shadows of local lights. Takes effect at once: the title makes its renderer's resources again. ||| Jakość cieni lokalnych świateł. Działa od razu: gra ponownie tworzy zasoby renderowania.
+Lets the title run work on its asynchronous compute queue. Takes effect at once. ||| Pozwala grze wykonywać pracę w jej asynchronicznej kolejce obliczeń. Działa od razu.
+Resolution of decoration textures, as a power-of-two shift down. Takes effect at once: the title makes its renderer's resources again. ||| Rozdzielczość tekstur dekoracji jako przesunięcie w dół o potęgę dwójki. Działa od razu: gra ponownie tworzy zasoby renderowania.
+Texture detail distance scale, all textures. Takes effect at once. ||| Skala odległości szczegółów tekstur, wszystkie tekstury. Działa od razu.
+Texture detail distance scale, high-detail materials. Takes effect at once. ||| Skala odległości szczegółów tekstur, materiały o wysokich szczegółach. Działa od razu.
+Texture detail distance scale, medium-detail materials. Takes effect at once. ||| Skala odległości szczegółów tekstur, materiały o średnich szczegółach. Działa od razu.
+Texture detail distance scale, low-detail materials. Takes effect at once. ||| Skala odległości szczegółów tekstur, materiały o niskich szczegółach. Działa od razu.
+Texture detail distance scale, buildings. Takes effect at once. ||| Skala odległości szczegółów tekstur, budynki. Działa od razu.
+Texture detail distance scale, objects. Takes effect at once. ||| Skala odległości szczegółów tekstur, obiekty. Działa od razu.
+Texture detail distance scale, high-detail models. Takes effect at once. ||| Skala odległości szczegółów tekstur, modele o wysokich szczegółach. Działa od razu.
+Texture detail distance scale, high-detail models without a parent. Takes effect at once. ||| Skala odległości szczegółów tekstur, modele o wysokich szczegółach bez rodzica. Działa od razu.
+Texture detail distance scale, distant models. Takes effect at once. ||| Skala odległości szczegółów tekstur, modele odległe. Działa od razu.
+Texture detail distance scale, far models, level 1. Takes effect at once. ||| Skala odległości szczegółów tekstur, modele dalekie, poziom 1. Działa od razu.
+Texture detail distance scale, far models, level 2. Takes effect at once. ||| Skala odległości szczegółów tekstur, modele dalekie, poziom 2. Działa od razu.
+Texture detail distance scale, far models, level 3. Takes effect at once. ||| Skala odległości szczegółów tekstur, modele dalekie, poziom 3. Działa od razu.
+Texture detail distance scale, far models, level 4. Takes effect at once. ||| Skala odległości szczegółów tekstur, modele dalekie, poziom 4. Działa od razu.
+Texture detail upgrades the streamer makes a frame at most. Takes effect at once. ||| Ulepszenia szczegółowości tekstur, jakie streamer wykonuje najwyżej na klatkę. Działa od razu.
+Resolution of lens flares, as a power-of-two division of the screen. Takes effect at once. ||| Rozdzielczość flar obiektywu jako podział ekranu przez potęgę dwójki. Działa od razu.
+Highest texture quality of people. Takes effect at once. ||| Najwyższa jakość tekstur postaci. Działa od razu.
+Highest texture quality of people's props. Takes effect at once. ||| Najwyższa jakość tekstur rekwizytów postaci. Działa od razu.
+Lets the title use its transfer queues. Takes effect at once. ||| Pozwala grze korzystać z jej kolejek transferu. Działa od razu.
+Highest texture quality of vehicles. Takes effect at once. ||| Najwyższa jakość tekstur pojazdów. Działa od razu.
+Vehicles in high detail at once. Takes effect at once. ||| Pojazdy w wysokich szczegółach jednocześnie. Działa od razu.
+Ray marching of volumetric effects at an unclamped resolution. Takes effect at once: the title makes its renderer's resources again. ||| Ray marching efektów objętościowych w nieograniczonej rozdzielczości. Działa od razu: gra ponownie tworzy zasoby renderowania.
+Highest texture quality of weapons. Takes effect at once. ||| Najwyższa jakość tekstur broni. Działa od razu.
+  by ReTerryDavis ||| autor: ReTerryDavis
+  by readmet3xt-lab ||| autor: readmet3xt-lab
+  by recklessfish ||| autor: recklessfish
+Top 10 of The race, from  ||| Top 10 z The race, z
+The title's motion blur. Takes effect at once: the title makes its renderer's resources again. ||| Rozmycie ruchu gry. Działa od razu: gra ponownie tworzy zasoby renderowania.
+The picture's gamma, 2.4 at the title's default of 15 (gamma x 0.0533 + 1.6). Takes effect at once. ||| Gamma obrazu: 2,4 przy domyślnej wartości gry 15 (gamma x 0,0533 + 1,6). Działa od razu.
+A frame rate the title keeps beside the cap; no reader of it was found. Takes effect at once. ||| Liczba klatek, którą gra utrzymuje obok limitu; nie znaleziono jej odbiorcy. Działa od razu.
+A second sharpening strength, of the advanced part; no reader of it was found. Takes effect at once. ||| Druga siła wyostrzania z części zaawansowanej; nie znaleziono jej odbiorcy. Działa od razu.
+Installed in {0} (release {1}) ||| Zainstalowano w {0} (wersja {1})
+Only Install "Update" if you have a full build! ||| Instaluj "Update" tylko wtedy, gdy masz pełną wersję!
+Export/Import Save ||| Eksportuj/Importuj zapis
+Export Save ||| Eksportuj zapis
+Import Save ||| Importuj zapis
+Choose the runner whose save you want to export. ||| Wybierz runnera, którego zapis chcesz wyeksportować.
+No installed runner has a saves folder yet. ||| Żaden zainstalowany runner nie ma jeszcze folderu zapisów.
+Exported {0}. ||| Wyeksportowano {0}.
+Do not select a sub-folder or a parent folder of the saves folder. You must select the saves folder itself. ||| Nie wybieraj podfolderu ani folderu nadrzędnego folderu zapisów. Musisz wybrać sam folder zapisów.
+Name this save ||| Nazwij ten zapis
+Give the save a name: ||| Podaj nazwę zapisu:
+A save with this name already exists. ||| Zapis o tej nazwie już istnieje.
+Imported {0}. ||| Zaimportowano {0}.
+Export failed: {0} ||| Eksport nie powiódł się: {0}
+Import failed: {0} ||| Import nie powiódł się: {0}
+The folder must be named "saves". Choose the saves folder itself. ||| Folder musi nazywać się „saves”. Wybierz sam folder zapisów.
+The name contains characters that are not allowed in a file name. ||| Nazwa zawiera znaki niedozwolone w nazwie pliku.
+Choose folder ||| Wybierz folder
+MFG Unlocker for Nvidia ||| MFG Unlocker dla Nvidia
+Unlocks Multi Frame Generation for Nvidia cards. It does NOT work on AMD cards! ||| Odblokowuje Multi Frame Generation dla kart Nvidia. NIE działa na kartach AMD!
+Install MFG Unlocker into: ||| Zainstaluj MFG Unlocker w:
+Could not read the MFG Unlocker release page: {0} ||| Nie udało się odczytać strony wydań MFG Unlocker: {0}
+The newest release has no MFGUnlocker zip. ||| Najnowsze wydanie nie ma pliku zip MFGUnlocker.
+Could not read the MFG Unlocker releases: {0} ||| Nie udało się odczytać wydań MFG Unlocker: {0}
+No MFG Unlocker release with a zip was found. ||| Nie znaleziono wydania MFG Unlocker z plikiem zip.
+Choose an MFG Unlocker version to download: ||| Wybierz wersję MFG Unlocker do pobrania:
+Install an older MFG Unlocker ||| Zainstaluj starszą wersję MFG Unlocker
+Delete winmm.dll from: {0}? Other mods are not touched. ||| Usunąć winmm.dll z: {0}? Inne mody nie zostaną zmienione.
+Could not install MFG Unlocker: {0} ||| Nie udało się zainstalować MFG Unlocker: {0}
+The zip has no MFGUnlocker.dll. ||| Plik zip nie zawiera MFGUnlocker.dll.
+(newest) ||| (najnowsza)
+Select Build(All) ||| Wybierz build (wszystkie)
+Stable Last ||| Najnowsza stabilna
+Controller Navigation: ON ||| Nawigacja kontrolerem: ON
+Controller Navigation: OFF ||| Nawigacja kontrolerem: OFF
+Move through the launcher with an Xbox (XInput) controller: D-pad or left stick to move, A to select, B to go back, LB/RB to switch pages. Paused while a game is running. PlayStation pads work through Steam Input or DS4Windows. ||| Poruszaj się po launcherze kontrolerem Xbox (XInput): krzyżak lub lewy drążek, A aby wybrać, B aby wrócić, LB/RB aby zmienić stronę. Wstrzymane podczas gry. Kontrolery PlayStation działają przez Steam Input lub DS4Windows.
+Delete the selected local save. GitHub saves cannot be deleted. ||| Usuń wybrany zapis lokalny. Zapisów z GitHub nie można usunąć.
+Only local saves can be deleted. Saves from GitHub are not affected. ||| Można usuwać tylko zapisy lokalne. Zapisy z GitHub nie są zmieniane.
+Delete this local save? This cannot be undone. ||| Usunąć ten zapis lokalny? Tej operacji nie można cofnąć.
+Could not delete the save: {0} ||| Nie udało się usunąć zapisu: {0}
+Deleted {0}. ||| Usunięto {0}.
+Quit ||| Zakończ
+Folders ||| Foldery
+soon ||| wkrótce
+Update Available ||| Dostępna aktualizacja
+Launcher Language ||| Język launchera
+Show Runners Name: ON ||| Pokaż nazwę runnera: ON
+Show the runner's name on Discord while a game is running. Turn this off to only show GTA VI. ||| Pokazuje nazwę runnera w Discordzie podczas gry. Wyłącz, aby pokazywać tylko GTA VI.
 Pipeline / shared cache for CNF ||| Pipeline / wspólny cache dla CNF
+Pipeline / shared cache for Original CNF ||| Pipeline / wspólny cache dla Original CNF
+Pipeline / shared cache for Larpcity ||| Pipeline / wspólny cache dla Larpcity
+Pipeline / shared cache for Larp-AMD ||| Pipeline / wspólny cache dla Larp-AMD
+Show your Americas Launcher status on Discord while the launcher is open. ||| Pokazuj status Americas Launcher w Discordzie, gdy launcher jest otwarty.
+Show the active build name on Discord while a game is running. Turn this off to only show GTA VI. ||| Pokazuj nazwę aktywnej wersji w Discordzie podczas gry. Wyłącz, aby pokazywać tylko GTA VI.
+The original CNF file is flagged as a virus due to a false positive. It is actually safe, but you need to remove the block in Windows Defender manually ||| Plik Original CNF jest uznawany za zawierający wirusa (fałszywy alarm). W rzeczywistości jest bezpieczny. Blokadę w Defenderze trzeba usunąć ręcznie.
 Mods for CNF may not work yet. This has not been tested. ||| Mody do CNF mogą jeszcze nie działać. Nie zostało to przetestowane.
 %LOCALAPPDATA%\CNF-Larp\mods. The launcher creates it if it is missing. The folder cannot be changed here. ||| %LOCALAPPDATA%\CNF-Larp\mods. Launcher tworzy go, jeśli go brakuje. Folderu nie można tu zmienić.
 Found automatically: %LOCALAPPDATA%\CNF-Larp\data\<TITLE_ID>\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here. ||| Znajdowane automatycznie: %LOCALAPPDATA%\CNF-Larp\data\<TITLE_ID>\saves. ID tytułu jest na każdym komputerze inne, więc launcher wyszukuje je za Ciebie. Folderu nie można tu zmienić.
-Not found yet. Start CNF once so its data\TITLE_ID\saves folder is created, then press Refresh. ||| Jeszcze nie znaleziono. Uruchom CNF raz, aby utworzyć folder data\TITLE_ID\saves, a potem kliknij Refresh.
+Not found yet. Start CNF once so its data\TITLE_ID\saves folder is created, then press Refresh. ||| Jeszcze nie znaleziono. Uruchom CNF raz, aby utworzyć folder data\TITLE_ID\saves, a potem kliknij Odśwież.
 Not found yet. Start CNF once, so its data\TITLE_ID folder is made, then open this page again. ||| Jeszcze nie znaleziono. Uruchom CNF raz, aby utworzyć folder data\TITLE_ID, a potem ponownie otwórz tę stronę.
 Play Series S ||| Graj Series S
 Play Series X ||| Graj Series X
 The GitHub addresses of the runners are here. Click a runner to open its page in your browser. ||| Tutaj są adresy GitHub runnerów. Kliknij runner, aby otworzyć jego stronę w przeglądarce.
 Which runner's saves do you want to bring back? ||| Zapisy którego runnera chcesz przywrócić?
-There is no saves.old backup to bring back yet. A backup is made the first time you press Install. ||| Nie ma jeszcze kopii saves.old do przywrócenia. Kopia powstaje za pierwszym razem, gdy klikniesz Install.
-Re-Save brings back the saves from before Install for: {0}. The current saves folder is deleted. Continue? ||| Re-Save przywraca zapisy sprzed Install dla: {0}. Obecny folder zapisów zostanie usunięty. Kontynuować?
+There is no saves.old backup to bring back yet. A backup is made the first time you press Install. ||| Nie ma jeszcze kopii saves.old do przywrócenia. Kopia powstaje za pierwszym razem, gdy klikniesz Zainstaluj.
+Re-Save brings back the saves from before Install for: {0}. The current saves folder is deleted. Continue? ||| Re-Save przywraca zapisy sprzed instalacji dla: {0}. Obecny folder zapisów zostanie usunięty. Kontynuować?
 Re-Saved: {0}. ||| Przywrócono: {0}.
 Installed {0} into {1}. ||| Zainstalowano {0} w {1}.
 Start {0} once first, so its saves folder (data\<TITLE_ID>\saves) is created. Nothing was installed there. ||| Najpierw uruchom {0} raz, aby utworzyć folder zapisów (data\<TITLE_ID>\saves). Nic tam nie zostało zainstalowane.
@@ -696,7 +1063,7 @@ Deletes victory.exe and the revictory folder in %LOCALAPPDATA% (settings, cache,
 Install darner.exe first (Install last or Install old). ||| Najpierw zainstaluj darner.exe (Install last lub Install old).
 Install last downloads the newest victory.exe. Install old lets you pick any release. ||| Install last pobiera najnowszy victory.exe. Install old pozwala wybrać dowolne wydanie.
 No Windows fix was found in the releases. ||| Nie znaleziono poprawki dla Windows w wydaniach.
-No darner.exe is in that folder yet. Click Install to download it there. ||| W tym folderze nie ma jeszcze darner.exe. Kliknij Install, aby go tam pobrać.
+No darner.exe is in that folder yet. Click Install to download it there. ||| W tym folderze nie ma jeszcze darner.exe. Kliknij Zainstaluj, aby go tam pobrać.
 No releases with a larp.zip were found. ||| Nie znaleziono wydań z larp.zip.
 No releases with a leila.exe were found. ||| Nie znaleziono wydań z leila.exe.
 No releases with a victory.exe were found. ||| Nie znaleziono wydań z victory.exe.
@@ -724,7 +1091,7 @@ Install "{0}" into: ||| Zainstalować „{0}” w:
 Top 10 of The race, from ||| Top 10 w The race, z
 The options of the game's F10 menu. Each change is written to settings.ini. ||| Opcje menu F10 gry. Każda zmiana jest zapisywana w settings.ini.
 F9 shows the performance panel (frame rate and time, memory); F10 the settings menu: the upscaler (DLSS or FSR) with its mode and sharpening, frame generation (by DLSS or FSR) and Reflex, kept for the next launch. ||| F9 pokazuje panel wydajności (liczba klatek i czas, pamięć); F10 menu ustawień: upscaler (DLSS lub FSR) z trybem i ostrością, generowanie klatek (przez DLSS lub FSR) i Reflex, zachowane do następnego uruchomienia.
-First launch only: CNF compiles shaders — this can take tens of minutes (about 30–40 min reported on a 16 GB card); loads are slow, don't close it. If the screen stays grey/idle after compiling, press Enter in the game window once. ||| Tylko przy pierwszym uruchomieniu: CNF kompiluje shadery — może to potrwać dziesiątki minut (zgłaszane ok. 30–40 min na karcie 16 GB); ładowanie jest wolne, nie zamykaj go. Jeśli po kompilacji ekran pozostanie szary/bezczynny, naciśnij raz Enter w oknie gry.
+First launch only: CNF compiles shaders — this can take tens of minutes (about 30–40 min reported on a 16 GB card); loads are slow, don't close it. If the screen stays grey/idle after compiling, press Enter in the game window once. ||| Tylko przy pierwszym uruchomieniu: CNF kompiluje shadery — może to potrwać kilkadziesiąt minut (zgłaszane ok. 30–40 min na karcie 16 GB); ładowanie trwa długo, nie zamykaj okna. Jeśli po kompilacji ekran pozostanie szary lub bezczynny, naciśnij raz Enter w oknie gry.
 FSR 4 (experimental) ||| FSR 4 (eksperymentalne)
 Frame rate ||| Liczba klatek
 Graphical fidelity ||| Jakość grafiki
@@ -739,11 +1106,24 @@ Could not connect to git.gtahub.st. The site may be blocked on your network or t
 Check manually added CNF ||| Sprawdź ręcznie dodany CNF
 Pick a CNF-Larp folder you put in place yourself. Updates, the shared cache and the saves then use that folder. ||| Wybierz folder CNF-Larp, który sam umieściłeś. Aktualizacje, wspólny cache i zapisy będą używać tego folderu.
 Move CNF folder ||| Przenieś folder CNF
-•  Community CNF-Larp ||| •  Community CNF-Larp
+Larpcity (Community) ||| Larpcity (Community)
+Downloads the newest worldsmith.dll. ||| Pobiera najnowszy plik worldsmith.dll.
+Original CNF Mods Folder ||| Folder modów Original CNF
+Mods for Original CNF do not work yet. This has not been tested. ||| Mody dla Original CNF jeszcze nie działają. Nie zostały przetestowane.
+Larpcity (Community) Mods Folder ||| Folder modów Larpcity (Community)
+The mods folder inside the Community CNF-Larp folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| Folder modów wewnątrz folderu Community CNF-Larp. Launcher tworzy go, jeśli go brakuje. Tego folderu nie można tutaj zmienić.
+Larp-AMD Mods Folder ||| Folder modów Larp-AMD
+The mods folder inside the Larp-AMD folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| Folder modów wewnątrz folderu Larp-AMD. Launcher tworzy go, jeśli go brakuje. Tego folderu nie można tutaj zmienić.
+Installs worldsmith.dll into the runners you choose: Darner, VIctory Based Runners, Community CNF-Larp and Larp-AMD. Original CNF is not included. ||| Instaluje worldsmith.dll w wybranych runnerach: Darner, VIctory Based Runners, Community CNF-Larp i Larp-AMD. Original CNF nie jest uwzględniony.
+Choose a World Smith Trainer VI version to download: ||| Wybierz wersję World Smith Trainer VI do pobrania:
+Install an older World Smith Trainer VI ||| Zainstaluj starszą wersję World Smith Trainer VI
+Could not read the World Smith Trainer VI releases: {0} ||| Nie udało się odczytać wydań World Smith Trainer VI: {0}
+No World Smith Trainer VI release with a worldsmith.dll was found. ||| Nie znaleziono wydania World Smith Trainer VI z plikiem worldsmith.dll.
+•  Larpcity (Community) ||| •  Larpcity (Community)
 •  Original CNF ||| •  Original CNF
 •  Larp-AMD ||| •  Larp-AMD
 Original CNF save folder ||| Folder zapisów oryginalnego CNF
-Community CNF-Larp save folder ||| Folder zapisów CNF-Larp od społeczności
+Larpcity (Community) save folder ||| Folder zapisów CNF-Larp od społeczności
 Larp-AMD save folder ||| Folder zapisów Larp-AMD
 Found automatically in the CNF-Larp-Community folder: data\<TITLE_ID>\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here. ||| Znajdowane automatycznie w folderze CNF-Larp-Community: data\<TITLE_ID>\saves. Identyfikator tytułu jest inny na każdym komputerze, więc launcher szuka go za Ciebie. Folderu nie można tutaj zmienić.
 Found automatically in the CNF-Larp-AMD folder: data\<TITLE_ID>\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here. ||| Znajdowane automatycznie w folderze CNF-Larp-AMD: data\<TITLE_ID>\saves. Identyfikator tytułu jest inny na każdym komputerze, więc launcher szuka go za Ciebie. Folderu nie można tutaj zmienić.
@@ -753,7 +1133,7 @@ original CNF build ||| oryginalna wersja CNF
 Community CNF-Larp ||| CNF-Larp od społeczności
 Larp-AMD ||| Larp-AMD
 Community Larp for AMD Gpu ||| Larp społecznościowy dla GPU AMD
-Install downloads the nvidia-FULL or amd-FULL release from github.com/gamingwithhomie/larp, then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd. ||| Install pobiera wydanie nvidia-FULL lub amd-FULL z github.com/gamingwithhomie/larp, a następnie uruchamia configure.cmd w logu poniżej. Play uruchamia series-s.cmd lub series-x.cmd.
+Install downloads the nvidia-FULL or amd-FULL release from github.com/larpcity/larp, then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd. ||| Install pobiera wydanie nvidia-FULL lub amd-FULL z github.com/larpcity/larp, a następnie uruchamia configure.cmd w logu poniżej. Play uruchamia series-s.cmd lub series-x.cmd.
 Broken for now. It will be fixed later. ||| Obecnie uszkodzone. Zostanie naprawione później.
 Please continue from the log below. ||| Kontynuuj według logu poniżej.
 Install downloads larp.zip, extracts it and then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd. ||| Install pobiera larp.zip, rozpakowuje go, a następnie uruchamia configure.cmd w logu poniżej. Play uruchamia series-s.cmd lub series-x.cmd.
@@ -776,5 +1156,16 @@ Preparing the move... ||| Przygotowywanie przenoszenia...
 Moving CNF-Larp: {0}% ({1} of {2}) ||| Przenoszenie CNF-Larp: {0}% ({1} z {2})
 Found automatically in the CNF-Larp folder: data\<TITLE_ID>\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here. ||| Znajdowane automatycznie w folderze CNF-Larp: data\<TITLE_ID>\saves. ID tytułu jest na każdym komputerze inne, więc launcher wyszukuje je za Ciebie. Folderu nie można tu zmienić.
 The mods folder inside the CNF-Larp folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| Folder modów wewnątrz folderu CNF-Larp. Launcher tworzy go, jeśli go brakuje. Folderu nie można tu zmienić.
+%LocalAppData%\CNF-Larp\cache ||| %LocalAppData%\CNF-Larp\cache
+Choose the Game Folder and the Game Executable in Settings first. ||| Najpierw wybierz folder gry oraz plik wykonywalny gry w Ustawieniach.
+Please select the required information from the log. ||| Wybierz wymagane informacje w logu poniżej.
+Setup completed. ||| Konfiguracja zakończona.
+Wait until the CNF runner has finished, then delete it. ||| Poczekaj, aż runner CNF się zakończy, a potem go usuń.
+Delete {0}? Its whole folder is removed, including everything saved in it. ||| Usunąć {0}? Cały jego folder zostanie usunięty wraz ze wszystkim, co w nim zapisano.
+Failed to delete the {0} cache: {1} ||| Nie udało się usunąć pamięci podręcznej {0}: {1}
+Could not rename the folder to CNF-Larp: {0} ||| Nie udało się zmienić nazwy folderu na CNF-Larp: {0}
+A folder named CNF-Larp already exists in {0}. Rename or move it first. ||| W {0} istnieje już folder o nazwie CNF-Larp. Najpierw zmień jego nazwę lub go przenieś.
+A folder named {0} already exists in {1}. Pick another place. ||| W {1} istnieje już folder o nazwie {0}. Wybierz inne miejsce.
+CNF-Larp was copied to {0}, and CNF now uses that folder. {1} ||| Skopiowano CNF-Larp do {0} i CNF korzysta teraz z tego folderu. {1}
 """;
 }

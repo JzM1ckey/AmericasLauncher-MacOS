@@ -1,5 +1,142 @@
 [
   {
+    "id": "macbox",
+    "name": "MacBox GDK",
+    "gitUrl": "https://github.com/0xjohnnydev/macbox-gdk",
+    "dependencies": [],
+    "buildCommands": [
+      "./setup.sh"
+    ],
+    "exe": "tools/macos/run.sh",
+    "launchArgs": "run --execute \"{gameExe}\"",
+    "notes": "Wine with a native Metal backend (experimental)",
+    "mac": {
+      "builtFile": "target/x86_64-pc-windows-gnullvm/release/gdk-run.exe",
+      "checks": [
+        "arm64",
+        "macos15",
+        "rosetta",
+        "xcode",
+        "brew",
+        "gptk",
+        "disk15"
+      ],
+      "upscalers": [],
+      "winePrefix": "~/Library/Caches/macbox-gdk/wineprefix",
+      "console": "s",
+      "experimentalPatches": [
+        {
+          "file": "macbox-16gb-memory.patch",
+          "title": "16 GB memory",
+          "desc": "Fits the game into a 16 GB Mac: render targets and depth copies over the game's own memory as on the console, a smaller stream pool, 1280x720 rendering, the finest levels of large textures left out, a cap on unused textures and exact-size texture heaps. GPU memory the game has not touched for a while is let go in 32 MB pieces so macOS can compress it (about 1.5 GB less wired memory). Each part is set by its variable below. Made for MacBox 5558f45 (December 5, 2026); a newer MacBox may not take it.",
+          "when": "On a Mac with 16 or 18 GB, when the game runs out of GPU memory (\"Insufficient Memory\" in the log) or macOS slows down and freezes as the world loads. A 16 GB M1 Pro played about 23 minutes with a 2500 MB stream budget, other apps closed and macOS's wired memory limits raised (see the README); with apps open, set MACBOX_STREAM_BUDGET_MB to 2000-2200. An 18 GB Mac has about 2 GB more room (not tested). Not needed on 32 GB or more.",
+          "env": [
+            {
+              "name": "MACBOX_TARGETS_IN_TITLE",
+              "value": "1",
+              "desc": "Render targets are made over the game's own memory, as on the console, instead of memory of their own."
+            },
+            {
+              "name": "MACBOX_TARGETS_SCATTERED",
+              "value": "1",
+              "desc": "Render targets the game builds from scattered 64 KB pieces go over its memory too, laid out linearly."
+            },
+            {
+              "name": "MACBOX_JOIN_VIEWS",
+              "value": "1",
+              "desc": "Joins neighbouring 64 KB pieces of the game's memory so more render targets fit over it (about 220 MB). If the game keeps crashing at the same place, set it to 0."
+            },
+            {
+              "name": "MACBOX_TWINS_IN_TITLE",
+              "value": "1",
+              "desc": "The compute copies of depth buffers go over the game's memory too (about 77 MB)."
+            },
+            {
+              "name": "MACBOX_STREAM_BUDGET_MB",
+              "value": "2500",
+              "desc": "The game's budget for streamed textures and geometry, in MB (the console's is 3977). Less saves memory, but walls and detail can load late or not at all; the world does not load below about 1600."
+            },
+            {
+              "name": "MACBOX_RESOLUTION",
+              "value": "1280x720",
+              "desc": "The size the game renders its frame at."
+            },
+            {
+              "name": "MACBOX_TEXTURE_DROP_TOP_MIP",
+              "value": "3",
+              "desc": "Leaves the 3 finest levels of large sampled textures out of GPU memory (up to 4). Each level left out saves about 3/4 of such a texture; close-up textures look blurrier."
+            },
+            {
+              "name": "MACBOX_TEXTURE_DROP_MIN_SIZE",
+              "value": "256",
+              "desc": "The smallest texture side (in pixels) MACBOX_TEXTURE_DROP_TOP_MIP applies to; without it 1024."
+            },
+            {
+              "name": "MACBOX_TEXTURE_UNUSED_MB",
+              "value": "32",
+              "desc": "Keeps at most 32 MB of textures nothing uses for reuse, and lets them go after 30 frames."
+            },
+            {
+              "name": "MACBOX_TIGHT_HEAPS",
+              "value": "1",
+              "desc": "Private textures get memory of their exact size instead of shared heaps, and staging heaps are 64 MB: nothing held by half-empty heaps."
+            },
+            {
+              "name": "MACBOX_SPILL_SHADERS",
+              "value": "1",
+              "desc": "Keeps the game's shader containers on disk until they are needed, so the runner's own memory stays flat instead of growing."
+            },
+            {
+              "name": "MACBOX_READ_MARKS",
+              "value": "1",
+              "desc": "Shaders mark the textures they read, so textures left empty until first use are made. Without it the screen can turn white and cutscenes stop."
+            },
+            {
+              "name": "MACBOX_WRITE_MARKS",
+              "value": "1",
+              "desc": "Shaders mark the memory pages they write, so their results go back to the game."
+            }
+          ]
+        },
+        {
+          "file": "macbox-m1-converter-flags.patch",
+          "title": "M1 flat colours fix",
+          "desc": "Turns off two of Apple's Metal Shader Converter compatibility flags (8, LOD bias, and 0x100) on Apple 7 GPUs (M1, M1 Pro, Max and Ultra), as MacBox already does for 0x100 on Apple 8 and 9. With them an M1 Pro drew the picture as flat colours. The shader cache is kept apart for the new flags, so the first start compiles shaders again.",
+          "when": "On an M1 Mac when the picture is only flat coloured areas. Newer Macs are not changed by it. Set MACBOX_METAL_EXTRA_FLAGS=1 in Launch Options to get the flags back without taking the patch off.",
+          "env": []
+        }
+      ]
+    }
+  },
+  {
+    "id": "macbox-srt",
+    "name": "MacBox GDK (srt fork)",
+    "gitUrl": "https://github.com/srt54558/macbox-gdk",
+    "dependencies": [],
+    "buildCommands": [
+      "./setup.sh"
+    ],
+    "exe": "tools/macos/run.sh",
+    "launchArgs": "run --execute \"{gameExe}\"",
+    "notes": "srt54558's fork of MacBox (beta branch), as published: its own low-memory preset for 16 GB Macs, no launcher patches",
+    "mac": {
+      "builtFile": "target/x86_64-pc-windows-gnullvm/release/gdk-run.exe",
+      "checks": [
+        "arm64",
+        "macos15",
+        "rosetta",
+        "xcode",
+        "brew",
+        "gptk",
+        "disk15"
+      ],
+      "upscalers": [],
+      "winePrefix": "~/Library/Caches/macbox-gdk/wineprefix",
+      "console": "s"
+    },
+    "branch": "beta"
+  },
+  {
     "id": "custom",
     "name": "Custom Runner 1",
     "gitUrl": "",
@@ -193,115 +330,6 @@
       "console": "s",
       "consoleFirst": true,
       "shaderConverterEnv": "BAREMETAL_MSC_DYLIB"
-    }
-  },
-  {
-    "id": "macbox",
-    "name": "MacBox GDK",
-    "gitUrl": "https://github.com/0xjohnnydev/macbox-gdk",
-    "dependencies": [],
-    "buildCommands": [
-      "./setup.sh"
-    ],
-    "exe": "tools/macos/run.sh",
-    "launchArgs": "run --execute \"{gameExe}\"",
-    "notes": "Wine with a native Metal backend (experimental)",
-    "mac": {
-      "builtFile": "target/x86_64-pc-windows-gnullvm/release/gdk-run.exe",
-      "checks": [
-        "arm64",
-        "macos15",
-        "rosetta",
-        "xcode",
-        "brew",
-        "gptk",
-        "disk15"
-      ],
-      "upscalers": [],
-      "winePrefix": "~/Library/Caches/macbox-gdk/wineprefix",
-      "console": "s",
-      "experimentalPatches": [
-        {
-          "file": "macbox-16gb-memory.patch",
-          "title": "16 GB memory",
-          "desc": "Fits the game into a 16 GB Mac: render targets and depth copies over the game's own memory as on the console, a smaller stream pool, 1280x720 rendering, the finest levels of large textures left out, a cap on unused textures and exact-size texture heaps. GPU memory the game has not touched for a while is let go in 32 MB pieces so macOS can compress it (about 1.5 GB less wired memory). Each part is set by its variable below. Made for MacBox 5558f45 (December 5, 2026); a newer MacBox may not take it.",
-          "when": "On a Mac with 16 or 18 GB, when the game runs out of GPU memory (\"Insufficient Memory\" in the log) or macOS slows down and freezes as the world loads. A 16 GB M1 Pro played about 23 minutes with a 2500 MB stream budget, other apps closed and macOS's wired memory limits raised (see the README); with apps open, set MACBOX_STREAM_BUDGET_MB to 2000-2200. An 18 GB Mac has about 2 GB more room (not tested). Not needed on 32 GB or more.",
-          "env": [
-            {
-              "name": "MACBOX_TARGETS_IN_TITLE",
-              "value": "1",
-              "desc": "Render targets are made over the game's own memory, as on the console, instead of memory of their own."
-            },
-            {
-              "name": "MACBOX_TARGETS_SCATTERED",
-              "value": "1",
-              "desc": "Render targets the game builds from scattered 64 KB pieces go over its memory too, laid out linearly."
-            },
-            {
-              "name": "MACBOX_JOIN_VIEWS",
-              "value": "1",
-              "desc": "Joins neighbouring 64 KB pieces of the game's memory so more render targets fit over it (about 220 MB). If the game keeps crashing at the same place, set it to 0."
-            },
-            {
-              "name": "MACBOX_TWINS_IN_TITLE",
-              "value": "1",
-              "desc": "The compute copies of depth buffers go over the game's memory too (about 77 MB)."
-            },
-            {
-              "name": "MACBOX_STREAM_BUDGET_MB",
-              "value": "2500",
-              "desc": "The game's budget for streamed textures and geometry, in MB (the console's is 3977). Less saves memory, but walls and detail can load late or not at all; the world does not load below about 1600."
-            },
-            {
-              "name": "MACBOX_RESOLUTION",
-              "value": "1280x720",
-              "desc": "The size the game renders its frame at."
-            },
-            {
-              "name": "MACBOX_TEXTURE_DROP_TOP_MIP",
-              "value": "3",
-              "desc": "Leaves the 3 finest levels of large sampled textures out of GPU memory (up to 4). Each level left out saves about 3/4 of such a texture; close-up textures look blurrier."
-            },
-            {
-              "name": "MACBOX_TEXTURE_DROP_MIN_SIZE",
-              "value": "256",
-              "desc": "The smallest texture side (in pixels) MACBOX_TEXTURE_DROP_TOP_MIP applies to; without it 1024."
-            },
-            {
-              "name": "MACBOX_TEXTURE_UNUSED_MB",
-              "value": "32",
-              "desc": "Keeps at most 32 MB of textures nothing uses for reuse, and lets them go after 30 frames."
-            },
-            {
-              "name": "MACBOX_TIGHT_HEAPS",
-              "value": "1",
-              "desc": "Private textures get memory of their exact size instead of shared heaps, and staging heaps are 64 MB: nothing held by half-empty heaps."
-            },
-            {
-              "name": "MACBOX_SPILL_SHADERS",
-              "value": "1",
-              "desc": "Keeps the game's shader containers on disk until they are needed, so the runner's own memory stays flat instead of growing."
-            },
-            {
-              "name": "MACBOX_READ_MARKS",
-              "value": "1",
-              "desc": "Shaders mark the textures they read, so textures left empty until first use are made. Without it the screen can turn white and cutscenes stop."
-            },
-            {
-              "name": "MACBOX_WRITE_MARKS",
-              "value": "1",
-              "desc": "Shaders mark the memory pages they write, so their results go back to the game."
-            }
-          ]
-        },
-        {
-          "file": "macbox-m1-converter-flags.patch",
-          "title": "M1 flat colours fix",
-          "desc": "Turns off two of Apple's Metal Shader Converter compatibility flags (8, LOD bias, and 0x100) on Apple 7 GPUs (M1, M1 Pro, Max and Ultra), as MacBox already does for 0x100 on Apple 8 and 9. With them an M1 Pro drew the picture as flat colours. The shader cache is kept apart for the new flags, so the first start compiles shaders again.",
-          "when": "On an M1 Mac when the picture is only flat coloured areas. Newer Macs are not changed by it. Set MACBOX_METAL_EXTRA_FLAGS=1 in Launch Options to get the flags back without taking the patch off.",
-          "env": []
-        }
-      ]
     }
   }
 ]

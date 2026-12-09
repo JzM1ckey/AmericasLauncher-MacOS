@@ -6,7 +6,6 @@ public static partial class MacLocalizer
 {
     private const string FrData = """
 # ---- sidebar and window
-- New Update available ||| - Nouvelle mise à jour disponible
 Github Page ||| Page GitHub
 Home ||| Accueil
 Launch ||| Lancer
@@ -103,8 +102,7 @@ No save folder yet. Install a VIctory based runner and run the game once; the fo
 No save folder yet. Play with this runner and save once (run the game once); the folder is created automatically. ||| Pas encore de dossier de sauvegardes. Jouez avec ce runner et sauvegardez une fois ; le dossier est créé automatiquement.
 # ---- port status
 Data:  ||| Données : 
-, else the  ||| , sinon le 
- by @Sentaxic, else  |||  par @Sentaxic, sinon 
+, else  |||, sinon 
 Loading... ||| Chargement...
 Overall progress · closest effort to playable ||| Progression globale · le projet le plus proche d'être jouable
 Top 3 avg: --% ||| Moy. top 3 : --%
@@ -232,5 +230,36 @@ Splits Install / Update into Update Source (downloads the runner with git, build
 No ||| Non
 OK ||| OK
 Yes ||| Oui
+# ---- v2.1: sidebar, Folders page, Settings right column
+Update Available ||| Mise à jour disponible
+Folders ||| Dossiers
+New ||| Nouveau
+Buy me a coffee ||| Offrez-moi un café
+Quit ||| Quitter
+The folder each runner is downloaded and built in. Add local folder uses a copy you already have (git checkout); Move folder moves the runner somewhere else, such as another disk. Paths cannot have spaces: Wine's build breaks on them. ||| Le dossier où chaque runner est téléchargé et compilé. Ajouter un dossier local utilise une copie que vous avez déjà (git checkout) ; Déplacer le dossier déplace le runner ailleurs, par exemple sur un autre disque. Les chemins ne peuvent pas contenir d'espaces : la compilation de Wine échoue avec eux.
+Folder: {0} ||| Dossier : {0}
+Folder not found ||| Dossier introuvable
+Local folder (linked from the runners folder) ||| Dossier local (lié depuis le dossier des runners)
+Not installed ||| Non installé
+Downloaded, not built ||| Téléchargé, non compilé
+Build: {0} ||| Build : {0}
+Add local folder ||| Ajouter un dossier local
+Move folder ||| Déplacer le dossier
+Open folder ||| Ouvrir le dossier
+A folder is being moved. ||| Un dossier est en cours de déplacement.
+Wait until the install or update ends. ||| Attendez la fin de l'installation ou de la mise à jour.
+Stop the game first. ||| Arrêtez d'abord le jeu.
+Choose the folder with {0} ||| Choisissez le dossier de {0}
+Choose where to move {0} ||| Choisissez où déplacer {0}
+The path has a space. Wine's build breaks on paths with spaces: pick or rename a folder without them. ||| Le chemin contient un espace. La compilation de Wine échoue avec des espaces : choisissez ou renommez un dossier sans espace.
+This folder is not a git checkout, so Update cannot check it. Use it anyway? ||| Ce dossier n'est pas un git checkout, la mise à jour ne pourra donc pas le vérifier. L'utiliser quand même ?
+The runner's current folder is kept, renamed to {0}. Continue? ||| Le dossier actuel du runner est conservé, renommé en {0}. Continuer ?
+Could not use the folder: {0} ||| Impossible d'utiliser le dossier : {0}
+{0} already exists. Remove it or pick another folder. ||| {0} existe déjà. Supprimez-le ou choisissez un autre dossier.
+Could not move the folder: {0} ||| Impossible de déplacer le dossier : {0}
+Launcher Language ||| Langue du lanceur
+Show Pre-launch Tips: ON ||| Conseils avant lancement : ACTIVÉ
+Show Pre-launch Tips: OFF ||| Conseils avant lancement : DÉSACTIVÉ
+Shows the tips before a game starts. Turn this off to skip that dialog; it can be turned back on here at any time. ||| Affiche les conseils avant le lancement du jeu. Désactivez-le pour passer cette fenêtre ; vous pouvez le réactiver ici à tout moment.
 """;
 }

@@ -11,12 +11,18 @@ public sealed class AppConfig
     public string ReVIctoryTag { get; set; } = "";
     public string CnfTag { get; set; } = "";
     public string CnfCommunityTag { get; set; } = "";
+    public LarpCityHdr? CommunityHdr { get; set; }
     public string CnfAmdTag { get; set; } = "";
-    /// <summary>The community fix (gamingwithhomie/larp) applied to CNF's larp.exe; empty when none. Cleared when the normal runner is installed.</summary>
+    /// <summary>The community fix (larpcity/larp) applied to CNF's larp.exe; empty when none. Cleared when the normal runner is installed.</summary>
     public string CnfFixTag { get; set; } = "";
     /// <summary>The CNF-Larp folder the user chose or moved it to; empty = %LOCALAPPDATA%\CNF-Larp.</summary>
     public string CnfFolder { get; set; } = "";
+    /// <summary>The Larpcity (Community CNF-Larp) folder the user chose or moved it to; empty = %LOCALAPPDATA%\CNF-Larp-Community.</summary>
+    public string CnfCommunityFolder { get; set; } = "";
+    /// <summary>The Larp-AMD folder the user chose or moved it to; empty = %LOCALAPPDATA%\CNF-Larp-AMD.</summary>
+    public string CnfAmdFolder { get; set; } = "";
     public string ReVIctoryFolder { get; set; } = "";
+    public string FoxHoundFolder { get; set; } = "";
 
     /// <summary>Darner page: the release tag of the darner.exe that was downloaded.</summary>
     public string NvidiaTag { get; set; } = "";
@@ -40,6 +46,16 @@ public sealed class AppConfig
     public bool UseRecommended { get; set; } = true;
     public bool AutoUpdate { get; set; } = false;
 
+    /// <summary>Show "Playing Americas Launcher" as Discord Rich Presence while the launcher is running.</summary>
+    public bool DiscordRpcEnabled { get; set; } = true;
+    /// <summary>Show the active build name ("Build: ...") in Discord Rich Presence while a game is running.</summary>
+    public bool DiscordRpcShowBuild { get; set; } = true;
+    /// <summary>Shows the "Before you launch" tips before the game starts. Turned off from the dialog or in Settings.</summary>
+    public bool ShowPreLaunchTips { get; set; } = true;
+
+    /// <summary>Xbox (XInput) controller moves focus and clicks in the launcher. Paused while a game runs.</summary>
+    public bool EnableControllerNavigation { get; set; } = true;
+
     /// <summary>Launcher language code, including "fa" for Persian.</summary>
     public string Language { get; set; } = "en";
 
@@ -53,6 +69,8 @@ public sealed class AppConfig
     public string CustomRunnersDir { get; set; } = "";
     public string CustomCacheDir { get; set; } = "";
     public string CustomRunnerGitUrl { get; set; } = "";
+    public string OneClickCnfConsole { get; set; } = "";
+    public string CnfCommunityPlatform { get; set; } = "Windows-Nvidia";
     public string CustomRunner2GitUrl { get; set; } = "";
     public string CustomRunner3GitUrl { get; set; } = "";
 
@@ -71,8 +89,7 @@ public sealed class AppConfig
     /// <summary>Auto Save: runner label ("Darner" or "VIctory") -> the name of the save installed there.</summary>
     public Dictionary<string, string> AutoSaveInstalled { get; set; } = new();
 
-    /// <summary>ViceX-Darner: runner key (Darner or VIctory) to the release tag installed for it.</summary>
-    public Dictionary<string, string> ViceXInstalled { get; set; } = new();
     /// <summary>World Smith Trainer VI: runner key ("Darner" or "VIctory") -> installed release tag.</summary>
     public Dictionary<string, string> WorldSmithInstalled { get; set; } = new();
+    public Dictionary<string, string> MfgUnlockerInstalled { get; set; } = new();
 }

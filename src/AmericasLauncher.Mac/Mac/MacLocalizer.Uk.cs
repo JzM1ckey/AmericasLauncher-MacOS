@@ -6,7 +6,6 @@ public static partial class MacLocalizer
 {
     private const string UkData = """
 # ---- sidebar and window
-- New Update available ||| - Доступне оновлення
 Github Page ||| Сторінка на GitHub
 Home ||| Головна
 Launch ||| Запуск
@@ -103,8 +102,7 @@ No save folder yet. Install a VIctory based runner and run the game once; the fo
 No save folder yet. Play with this runner and save once (run the game once); the folder is created automatically. ||| Папки збережень ще немає. Пограйте з цим раннером і збережіться один раз: папка створиться автоматично.
 # ---- port status
 Data:  ||| Дані:
-, else the  ||| , інакше
- by @Sentaxic, else  |||  від @Sentaxic, інакше
+, else  |||, інакше 
 Loading... ||| Завантаження...
 Overall progress · closest effort to playable ||| Загальний прогрес · найближчий до грабельного стану
 Top 3 avg: --% ||| Середнє топ-3: --%
@@ -232,5 +230,36 @@ Splits Install / Update into Update Source (downloads the runner with git, build
 No ||| Ні
 OK ||| OK
 Yes ||| Так
+# ---- v2.1: sidebar, Folders page, Settings right column
+Update Available ||| Доступне оновлення
+Folders ||| Папки
+New ||| Нове
+Buy me a coffee ||| Купи мені каву
+Quit ||| Вийти
+The folder each runner is downloaded and built in. Add local folder uses a copy you already have (git checkout); Move folder moves the runner somewhere else, such as another disk. Paths cannot have spaces: Wine's build breaks on them. ||| Папка, у яку кожен раннер завантажується і збирається. «Додати локальну папку» бере копію, яка вже є у вас (git checkout); «Перемістити папку» переносить раннер деінде, наприклад на інший диск. У шляхах не може бути пробілів: на них ламається збірка Wine.
+Folder: {0} ||| Папка: {0}
+Folder not found ||| Папку не знайдено
+Local folder (linked from the runners folder) ||| Локальна папка (посилання з папки раннерів)
+Not installed ||| Не встановлено
+Downloaded, not built ||| Завантажено, не зібрано
+Build: {0} ||| Збірка: {0}
+Add local folder ||| Додати локальну папку
+Move folder ||| Перемістити папку
+Open folder ||| Відкрити папку
+A folder is being moved. ||| Папка ще переміщується.
+Wait until the install or update ends. ||| Зачекайте, поки закінчиться встановлення чи оновлення.
+Stop the game first. ||| Спершу зупиніть гру.
+Choose the folder with {0} ||| Виберіть папку з {0}
+Choose where to move {0} ||| Виберіть, куди перемістити {0}
+The path has a space. Wine's build breaks on paths with spaces: pick or rename a folder without them. ||| У шляху є пробіл. Збірка Wine ламається на шляхах із пробілами: виберіть або перейменуйте папку без них.
+This folder is not a git checkout, so Update cannot check it. Use it anyway? ||| Ця папка не є git checkout, тож оновлення не зможе її перевірити. Усе одно використати?
+The runner's current folder is kept, renamed to {0}. Continue? ||| Поточну папку раннера буде збережено з новою назвою {0}. Продовжити?
+Could not use the folder: {0} ||| Не вдалося використати папку: {0}
+{0} already exists. Remove it or pick another folder. ||| {0} уже існує. Видаліть її або виберіть іншу папку.
+Could not move the folder: {0} ||| Не вдалося перемістити папку: {0}
+Launcher Language ||| Мова лаунчера
+Show Pre-launch Tips: ON ||| Поради перед запуском: УВІМК
+Show Pre-launch Tips: OFF ||| Поради перед запуском: ВИМК
+Shows the tips before a game starts. Turn this off to skip that dialog; it can be turned back on here at any time. ||| Показує поради перед стартом гри. Вимкніть, щоб пропускати це вікно; увімкнути знову можна тут будь-коли.
 """;
 }

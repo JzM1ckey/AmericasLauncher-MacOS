@@ -42,7 +42,9 @@ public partial class MainWindow
     private Task<bool>? _gitAvailability;
 
     private Task<bool> AskBeforeLaunchAsync() =>
-        MessageDialog.ShowAsync(this, "Before you launch", BeforeLaunchText(Selected, MacMemory.PhysicalBytes), yesNo: true);
+        !_config.ShowPreLaunchTips
+            ? Task.FromResult(true)   // turned off in Settings
+            : MessageDialog.ShowAsync(this, "Before you launch", BeforeLaunchText(Selected, MacMemory.PhysicalBytes), yesNo: true);
 
     /// <summary>The text of the dialog before a launch; on a 16 GB Mac it warns about runners that run out of memory.</summary>
     internal static string BeforeLaunchText(RunnerProfile? profile, long memoryBytes) =>

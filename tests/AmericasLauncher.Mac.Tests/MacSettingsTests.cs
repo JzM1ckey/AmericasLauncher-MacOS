@@ -111,7 +111,7 @@ public class MacSettingsTests
     public void Runner_Without_Upscalers_Is_Off()
     {
         var catalog = MacRunnerCatalog.Load();
-        var p = catalog.Profiles[0];
+        var p = catalog.Profiles.Single(x => x.Id == "custom");
         var s = new MacSettings();
         Assert.Equal("off", s.UpscalerFor(p, MacRunnerExtras.None));
         s.Upscaler[p.Id] = "fsr";

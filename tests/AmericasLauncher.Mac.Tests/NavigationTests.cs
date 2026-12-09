@@ -6,7 +6,7 @@ namespace AmericasLauncher.Tests;
 
 public class NavigationTests
 {
-    private static readonly string[] Views = ["HomeView", "LaunchView", "SaveView", "PortStatusView", "RunnersView", "SettingsView"];
+    private static readonly string[] Views = ["HomeView", "LaunchView", "SaveView", "FoldersView", "PortStatusView", "RunnersView", "SettingsView"];
 
     private static MainWindow Open()
     {
@@ -19,6 +19,7 @@ public class NavigationTests
     [InlineData("HomeNavButton", "HomeView")]
     [InlineData("LaunchNavButton", "LaunchView")]
     [InlineData("SaveNavButton", "SaveView")]
+    [InlineData("FoldersNavButton", "FoldersView")]
     [InlineData("PortStatusNavButton", "PortStatusView")]
     [InlineData("RunnersNavButton", "RunnersView")]
     [InlineData("SettingsNavButton", "SettingsView")]

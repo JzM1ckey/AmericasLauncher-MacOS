@@ -74,10 +74,15 @@ public partial class MainWindow
         return list;
     }
 
-    private async void LeilaInstallLast_Click(object sender, RoutedEventArgs e) => await LeilaInstallAsync(null, null);
+    private async void LeilaInstallLast_Click(object sender, RoutedEventArgs e)
+    {
+        if (!RequireGamePaths()) return;
+        await LeilaInstallAsync(null, null);
+    }
 
     private async void LeilaInstallOld_Click(object sender, RoutedEventArgs e)
     {
+        if (!RequireGamePaths()) return;
         if (_leilaBusy || _launchCts != null) return;
         _leilaBusy = true;
         UpdateLeilaButtons();
@@ -202,6 +207,7 @@ public partial class MainWindow
         var cts = new CancellationTokenSource();
         _launchCts = cts;
         _launchProfile = profile;
+        DiscordRpcService.SetBuild(DiscordBuildName(profile));
         SetLaunchUi(true);
         try
         {

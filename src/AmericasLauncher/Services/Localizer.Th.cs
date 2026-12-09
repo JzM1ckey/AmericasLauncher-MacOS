@@ -229,6 +229,10 @@ Configure your game directory, executable path, storage, and launcher updates. |
 Check for Updates ||| ตรวจสอบอัปเดต
 Auto Update: OFF ||| อัปเดตอัตโนมัติ: ปิด
 Auto Update: ON ||| อัปเดตอัตโนมัติ: เปิด
+Discord RPC: OFF ||| Discord RPC: ปิด
+Discord RPC: ON ||| Discord RPC: เปิด
+Show Build: OFF ||| แสดง Build: ปิด
+Show Build: ON ||| แสดง Build: เปิด
 Current version ||| เวอร์ชันปัจจุบัน
 Current version: v{0} ||| เวอร์ชันปัจจุบัน: v{0}
 Update Now ||| อัปเดตทันที
@@ -331,6 +335,10 @@ Failed to delete {0}: {1} ||| ลบ {0} ไม่สำเร็จ: {1}
 No GitHub URL is set for this runner yet. ||| ยังไม่ได้กำหนด URL GitHub สำหรับ Runner นี้
 Could not open browser: {0} ||| เปิดเบราว์เซอร์ไม่ได้: {0}
 Before you launch ||| ก่อนเปิดเกม
+Show Pre-launch Tips: ON ||| แสดงคำแนะนำก่อนเริ่มเกม: เปิด
+Show Pre-launch Tips: OFF ||| แสดงคำแนะนำก่อนเริ่มเกม: ปิด
+Shows the tips before a game starts. Turn this off to skip that dialog; it can be turned back on here at any time. ||| แสดงคำแนะนำก่อนเริ่มเกม ปิดเพื่อข้ามกล่องข้อความนี้ แล้วกลับมาเปิดใหม่ได้ที่นี่ทุกเมื่อ
+Don't show this again ||| ไม่ต้องแสดงอีก
 Before the game starts: ||| ก่อนเริ่มเกม:
 • The Pipeline option no longer exists. The game already collects its cache while you play. By the second or third time you play, the pipelines are built. ||| • ไม่มีตัวเลือก Pipeline แล้ว เกมจะสะสมแคชระหว่างเล่น เมื่อเล่นครั้งที่สองหรือสาม Pipeline จะถูกสร้างขึ้นแล้ว
 • The Xbox Series S / X option does not work with some runners. If you get a black screen or a crash, try the other Xbox Series version. ||| • ตัวเลือก Xbox Series S / X ใช้ไม่ได้กับ Runner บางตัว หากจอดำหรือเกมค้าง ให้ลองสลับรุ่น Xbox Series
@@ -616,7 +624,65 @@ Choose a CNF release to download: ||| เลือกเวอร์ชัน CN
 Download the normal runner first: 1. Get the runner. ||| ดาวน์โหลด Runner ปกติก่อน: 1. ดาวน์โหลด Runner
 Not applied yet. Click Install V. ||| ยังไม่ได้ลงแพตช์ คลิกติดตั้ง V
 Puts back the normal larp.exe (larp-original.exe). Works only while the fix is applied. ||| คืนค่า larp.exe ปกติ (larp-original.exe) ใช้ได้เฉพาะเมื่อลงแพตช์อยู่
+  by ReTerryDavis ||| โดย ReTerryDavis
+  by readmet3xt-lab ||| โดย readmet3xt-lab
+  by recklessfish ||| โดย recklessfish
+  by TrustNo1-Coder ||| โดย TrustNo1-Coder
+First launch only: CNF compiles shaders — this can take tens of minutes (about 30–40 min reported on a 16 GB card); loads are slow, don't close it. If the screen stays grey/idle after compiling, press Enter in the game window once. ||| เฉพาะการเปิดครั้งแรก: CNF คอมไพล์เชเดอร์ อาจใช้เวลาหลายสิบนาที (รายงานราว 30–40 นาทีบนการ์ด 16 GB) การโหลดจะช้า อย่าปิดโปรแกรม หากหน้าจอค้างเป็นสีเทาหรือไม่ขยับหลังคอมไพล์ ให้กด Enter ในหน้าต่างเกมหนึ่งครั้ง
+Only Install "Update" if you have a full build! ||| ติดตั้ง "Update" เฉพาะเมื่อคุณมีบิลด์เต็มเท่านั้น!
+Export/Import Save ||| ส่งออก/นำเข้าเซฟ
+Export Save ||| ส่งออกเซฟ
+Import Save ||| นำเข้าเซฟ
+Choose the runner whose save you want to export. ||| เลือกรันเนอร์ที่ต้องการส่งออกเซฟ
+No installed runner has a saves folder yet. ||| ยังไม่มีรันเนอร์ที่ติดตั้งแล้วซึ่งมีโฟลเดอร์เซฟ
+Exported {0}. ||| ส่งออก {0} แล้ว
+Do not select a sub-folder or a parent folder of the saves folder. You must select the saves folder itself. ||| อย่าเลือกโฟลเดอร์ย่อยหรือโฟลเดอร์แม่ของโฟลเดอร์เซฟ คุณต้องเลือกโฟลเดอร์เซฟโดยตรง
+Name this save ||| ตั้งชื่อเซฟนี้
+Give the save a name: ||| ตั้งชื่อให้เซฟ:
+A save with this name already exists. ||| มีเซฟชื่อนี้อยู่แล้ว
+Imported {0}. ||| นำเข้า {0} แล้ว
+Export failed: {0} ||| ส่งออกไม่สำเร็จ: {0}
+Import failed: {0} ||| นำเข้าไม่สำเร็จ: {0}
+The folder must be named "saves". Choose the saves folder itself. ||| โฟลเดอร์ต้องชื่อ "saves" เลือกโฟลเดอร์เซฟเอง
+The name contains characters that are not allowed in a file name. ||| ชื่อมีอักขระที่ใช้ในชื่อไฟล์ไม่ได้
+Choose folder ||| เลือกโฟลเดอร์
+MFG Unlocker for Nvidia ||| MFG Unlocker สำหรับ Nvidia
+Unlocks Multi Frame Generation for Nvidia cards. It does NOT work on AMD cards! ||| ปลดล็อก Multi Frame Generation สำหรับการ์ด Nvidia ใช้ไม่ได้กับการ์ด AMD!
+Install MFG Unlocker into: ||| ติดตั้ง MFG Unlocker ลงใน:
+Could not read the MFG Unlocker release page: {0} ||| อ่านหน้ารุ่นของ MFG Unlocker ไม่ได้: {0}
+The newest release has no MFGUnlocker zip. ||| รุ่นล่าสุดไม่มีไฟล์ zip ของ MFGUnlocker
+Could not read the MFG Unlocker releases: {0} ||| อ่านรุ่นของ MFG Unlocker ไม่ได้: {0}
+No MFG Unlocker release with a zip was found. ||| ไม่พบรุ่นของ MFG Unlocker ที่มีไฟล์ zip
+Choose an MFG Unlocker version to download: ||| เลือกเวอร์ชัน MFG Unlocker ที่ต้องการดาวน์โหลด:
+Install an older MFG Unlocker ||| ติดตั้ง MFG Unlocker รุ่นเก่า
+Delete winmm.dll from: {0}? Other mods are not touched. ||| ลบ winmm.dll จาก {0} ใช่ไหม? มอดอื่นจะไม่ถูกแตะต้อง
+Could not install MFG Unlocker: {0} ||| ติดตั้ง MFG Unlocker ไม่ได้: {0}
+The zip has no MFGUnlocker.dll. ||| ไฟล์ zip ไม่มี MFGUnlocker.dll
+(newest) ||| (ล่าสุด)
+Select Build(All) ||| เลือกบิลด์ (ทั้งหมด)
+Stable Last ||| เวอร์ชันเสถียรล่าสุด
+Controller Navigation: ON ||| นำทางด้วยจอย: เปิด
+Controller Navigation: OFF ||| นำทางด้วยจอย: ปิด
+Move through the launcher with an Xbox (XInput) controller: D-pad or left stick to move, A to select, B to go back, LB/RB to switch pages. Paused while a game is running. PlayStation pads work through Steam Input or DS4Windows. ||| ใช้จอย Xbox (XInput) เลื่อนดูในลอนเชอร์: ปุ่มทิศทางหรือสติกซ้ายเพื่อเลื่อน A เลือก B ย้อนกลับ LB/RB สลับหน้า หยุดชั่วคราวขณะเกมทำงาน จอย PlayStation ใช้ได้ผ่าน Steam Input หรือ DS4Windows
+Delete the selected local save. GitHub saves cannot be deleted. ||| ลบเซฟในเครื่องที่เลือก เซฟจาก GitHub ลบไม่ได้
+Only local saves can be deleted. Saves from GitHub are not affected. ||| ลบได้เฉพาะเซฟในเครื่องเท่านั้น เซฟจาก GitHub ไม่ได้รับผลกระทบ
+Delete this local save? This cannot be undone. ||| ลบเซฟในเครื่องนี้ใช่ไหม? ไม่สามารถย้อนกลับได้
+Could not delete the save: {0} ||| ลบเซฟไม่สำเร็จ: {0}
+Deleted {0}. ||| ลบ {0} แล้ว
+Quit ||| ออก
+Folders ||| โฟลเดอร์
+soon ||| เร็วๆ นี้
+Update Available ||| มีการอัปเดตใหม่
+Launcher Language ||| ภาษาของลอนเชอร์
+Show Runners Name: ON ||| แสดงชื่อ runner: เปิด
+Show the runner's name on Discord while a game is running. Turn this off to only show GTA VI. ||| แสดงชื่อ runner บน Discord ขณะเกมทำงาน ปิดเพื่อแสดงเฉพาะ GTA VI
 Pipeline / shared cache for CNF ||| แคช Pipeline / แคชที่ใช้ร่วมกันของ CNF
+Pipeline / shared cache for Original CNF ||| แคช Pipeline / แคชที่ใช้ร่วมกันของ Original CNF
+Pipeline / shared cache for Larpcity ||| แคช Pipeline / แคชที่ใช้ร่วมกันของ Larpcity
+Pipeline / shared cache for Larp-AMD ||| แคช Pipeline / แคชที่ใช้ร่วมกันของ Larp-AMD
+Show your Americas Launcher status on Discord while the launcher is open. ||| แสดงสถานะ Americas Launcher บน Discord ขณะที่เปิดตัวเรียกใช้งานอยู่
+Show the active build name on Discord while a game is running. Turn this off to only show GTA VI. ||| แสดงชื่อ Build ที่ใช้งานอยู่บน Discord ขณะที่เกมทำงานอยู่ ปิดเพื่อแสดงเฉพาะ GTA VI
+The original CNF file is flagged as a virus due to a false positive. It is actually safe, but you need to remove the block in Windows Defender manually ||| ไฟล์ Original CNF ถูกสงสัยว่ามีไวรัสจากการตรวจจับผิดพลาด (false positive) จริง ๆ แล้วปลอดภัย กรุณาปลดการบล็อกใน Defender ด้วยตนเอง
 Mods for CNF may not work yet. This has not been tested. ||| ม็อดสำหรับ CNF อาจยังใช้ไม่ได้ เนื่องจากยังไม่ได้ทดสอบ
 %LOCALAPPDATA%\CNF-Larp\mods. The launcher creates it if it is missing. The folder cannot be changed here. ||| %LOCALAPPDATA%\CNF-Larp\mods หากไม่มี Launcher จะสร้างให้ ไม่สามารถเปลี่ยนโฟลเดอร์ได้ที่นี่
 Found automatically: %LOCALAPPDATA%\CNF-Larp\data\<TITLE_ID>\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here. ||| ค้นหาอัตโนมัติ: %LOCALAPPDATA%\CNF-Larp\data\<TITLE_ID>\saves เนื่องจาก Title ID ของแต่ละเครื่องต่างกัน Launcher จะค้นหาให้ ไม่สามารถเปลี่ยนโฟลเดอร์ได้ที่นี่
@@ -723,6 +789,19 @@ Could not connect to git.gtahub.st. The site may be blocked on your network or t
 Check manually added CNF ||| ตรวจสอบ CNF ที่เพิ่มเอง
 Pick a CNF-Larp folder you put in place yourself. Updates, the shared cache and the saves then use that folder. ||| เลือกโฟลเดอร์ CNF-Larp ที่คุณนำมาวางเอง จากนั้นระบบอัปเดต แคชที่ใช้ร่วมกัน และเซฟเกมจะใช้โฟลเดอร์นั้น
 Move CNF folder ||| ย้ายโฟลเดอร์ CNF
+Larpcity (Community) ||| Larpcity (Community)
+Downloads the newest worldsmith.dll. ||| ดาวน์โหลด worldsmith.dll เวอร์ชันล่าสุด
+Original CNF Mods Folder ||| โฟลเดอร์ม็อด Original CNF
+Mods for Original CNF do not work yet. This has not been tested. ||| ม็อดของ Original CNF ยังใช้งานไม่ได้ ยังไม่ได้ทดสอบ
+Larpcity (Community) Mods Folder ||| โฟลเดอร์ม็อด Larpcity (Community)
+The mods folder inside the Community CNF-Larp folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| โฟลเดอร์ม็อดที่อยู่ในโฟลเดอร์ Community CNF-Larp ตัวเปิดจะสร้างให้หากไม่มี ไม่สามารถเปลี่ยนโฟลเดอร์นี้ได้จากที่นี่
+Larp-AMD Mods Folder ||| โฟลเดอร์ม็อด Larp-AMD
+The mods folder inside the Larp-AMD folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| โฟลเดอร์ม็อดที่อยู่ในโฟลเดอร์ Larp-AMD ตัวเปิดจะสร้างให้หากไม่มี ไม่สามารถเปลี่ยนโฟลเดอร์นี้ได้จากที่นี่
+Installs worldsmith.dll into the runners you choose: Darner, VIctory Based Runners, Community CNF-Larp and Larp-AMD. Original CNF is not included. ||| ติดตั้ง worldsmith.dll ลงในรันเนอร์ที่คุณเลือก: Darner, VIctory Based Runners, Community CNF-Larp และ Larp-AMD ไม่รวม Original CNF
+Choose a World Smith Trainer VI version to download: ||| เลือกเวอร์ชัน World Smith Trainer VI ที่จะดาวน์โหลด:
+Install an older World Smith Trainer VI ||| ติดตั้งเวอร์ชันเก่าของ World Smith Trainer VI
+Could not read the World Smith Trainer VI releases: {0} ||| อ่านรายการเวอร์ชัน World Smith Trainer VI ไม่สำเร็จ: {0}
+No World Smith Trainer VI release with a worldsmith.dll was found. ||| ไม่พบเวอร์ชัน World Smith Trainer VI ที่มี worldsmith.dll
 Broken for now. It will be fixed later. ||| ยังใช้งานไม่ได้ในขณะนี้ จะได้รับการแก้ไขภายหลัง
 Please continue from the log below. ||| โปรดดำเนินการต่อในบันทึกการทำงานด้านล่าง
 Install downloads larp.zip, extracts it and then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd. ||| การติดตั้งจะดาวน์โหลด larp.zip แตกไฟล์ แล้วเรียกใช้ configure.cmd ในบันทึกการทำงานด้านล่าง ส่วนการเล่นจะเรียกใช้ series-s.cmd หรือ series-x.cmd
@@ -854,7 +933,7 @@ Highest texture quality of vehicles. Takes effect at once. ||| คุณภา�
 Highest texture quality of weapons. Takes effect at once. ||| คุณภาพพื้นผิวสูงสุดของอาวุธ มีผลทันที
 Imposter quality ||| คุณภาพ Imposter
 Input: {0} ||| อินพุต: {0}
-Install downloads the nvidia-FULL or amd-FULL release from github.com/gamingwithhomie/larp, then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd. ||| Install ดาวน์โหลดเวอร์ชัน nvidia-FULL หรือ amd-FULL จาก github.com/gamingwithhomie/larp แล้วรัน configure.cmd ในล็อกด้านล่าง Play รัน series-s.cmd หรือ series-x.cmd
+Install downloads the nvidia-FULL or amd-FULL release from github.com/larpcity/larp, then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd. ||| Install ดาวน์โหลดเวอร์ชัน nvidia-FULL หรือ amd-FULL จาก github.com/larpcity/larp แล้วรัน configure.cmd ในล็อกด้านล่าง Play รัน series-s.cmd หรือ series-x.cmd
 Install downloads the zip release from github.com/iceboerg00/larp-amd, then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd. ||| Install ดาวน์โหลดเวอร์ชัน zip จาก github.com/iceboerg00/larp-amd แล้วรัน configure.cmd ในล็อกด้านล่าง Play รัน series-s.cmd หรือ series-x.cmd
 Installed for: {0} ||| ติดตั้งสำหรับ: {0}
 Installed: {0} (up to date). ||| ติดตั้งแล้ว: {0} (เป็นเวอร์ชันล่าสุด)
@@ -1072,11 +1151,11 @@ ultra ||| สูงสุด (ultra)
 •  CNF ||| •  CNF
 ■  Stop Game ||| ■  หยุดเกม
 Original CNF save folder ||| โฟลเดอร์เซฟของ CNF ดั้งเดิม
-Community CNF-Larp save folder ||| โฟลเดอร์เซฟของ CNF-Larp ของชุมชน
+Larpcity (Community) save folder ||| โฟลเดอร์เซฟของ CNF-Larp ของชุมชน
 Larp-AMD save folder ||| โฟลเดอร์เซฟของ Larp-AMD
 Found automatically in the CNF-Larp-Community folder: data\<TITLE_ID>\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here. ||| พบโดยอัตโนมัติในโฟลเดอร์ CNF-Larp-Community: data\<TITLE_ID>\saves รหัสเกมต่างกันในแต่ละคอมพิวเตอร์ ตัวเรียกใช้จึงค้นหาให้ คุณเปลี่ยนโฟลเดอร์นี้ที่นี่ไม่ได้
 Found automatically in the CNF-Larp-AMD folder: data\<TITLE_ID>\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here. ||| พบโดยอัตโนมัติในโฟลเดอร์ CNF-Larp-AMD: data\<TITLE_ID>\saves รหัสเกมต่างกันในแต่ละคอมพิวเตอร์ ตัวเรียกใช้จึงค้นหาให้ คุณเปลี่ยนโฟลเดอร์นี้ที่นี่ไม่ได้
-•  Community CNF-Larp ||| •  Community CNF-Larp
+•  Larpcity (Community) ||| •  Larpcity (Community)
 •  Original CNF ||| •  Original CNF
 •  Larp-AMD ||| •  Larp-AMD
 """;

@@ -63,7 +63,9 @@ public partial class MainWindow
         _loadingSettings = true;
         UseRecommendedToggle.IsChecked = _config.UseRecommended;
         ReviewBeforeBuildToggle.IsChecked = _config.ReviewBeforeBuild;
+        ShowPreLaunchTipsToggle.IsChecked = _config.ShowPreLaunchTips;
         _loadingSettings = false;
+        ShowPreLaunchTipsToggle.Content = _config.ShowPreLaunchTips ? "Show Pre-launch Tips: ON" : "Show Pre-launch Tips: OFF";
         UseRecommendedToggle.Content = _config.UseRecommended ? "Recommended settings: ON" : "Recommended settings: OFF";
         ApplyReviewBeforeBuild();
         UpdateCustomDirBoxes();
@@ -307,6 +309,17 @@ public partial class MainWindow
     }
 
     // ---- Runner builds ----------------------------------------------------------------------------------------
+
+    /// <summary>Off: Launch starts the game without the "Before you launch" dialog.</summary>
+    private void ShowPreLaunchTips_Changed(object? sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        var on = ShowPreLaunchTipsToggle.IsChecked == true;
+        ShowPreLaunchTipsToggle.Content = on ? "Show Pre-launch Tips: ON" : "Show Pre-launch Tips: OFF";
+        if (_config.ShowPreLaunchTips == on) return;
+        _config.ShowPreLaunchTips = on;
+        _configService.Save(_config);
+    }
 
     private void ReviewBeforeBuild_Changed(object? sender, RoutedEventArgs e)
     {

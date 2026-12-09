@@ -6,7 +6,6 @@ public static partial class MacLocalizer
 {
     private const string EsData = """
 # ---- sidebar and window
-- New Update available ||| - Nueva actualización disponible
 Github Page ||| Página de GitHub
 Home ||| Inicio
 Launch ||| Lanzar
@@ -103,8 +102,7 @@ No save folder yet. Install a VIctory based runner and run the game once; the fo
 No save folder yet. Play with this runner and save once (run the game once); the folder is created automatically. ||| Aún no hay carpeta de partidas. Juega con este runner y guarda una vez; la carpeta se crea automáticamente.
 # ---- port status
 Data:  ||| Datos: 
-, else the  ||| , si no el 
- by @Sentaxic, else  |||  de @Sentaxic, si no 
+, else  |||, si no 
 Loading... ||| Cargando...
 Overall progress · closest effort to playable ||| Progreso general · el proyecto más cerca de ser jugable
 Top 3 avg: --% ||| Media top 3: --%
@@ -232,5 +230,36 @@ Splits Install / Update into Update Source (downloads the runner with git, build
 No ||| No
 OK ||| OK
 Yes ||| Sí
+# ---- v2.1: sidebar, Folders page, Settings right column
+Update Available ||| Actualización disponible
+Folders ||| Carpetas
+New ||| Nuevo
+Buy me a coffee ||| Invítame a un café
+Quit ||| Salir
+The folder each runner is downloaded and built in. Add local folder uses a copy you already have (git checkout); Move folder moves the runner somewhere else, such as another disk. Paths cannot have spaces: Wine's build breaks on them. ||| La carpeta en la que se descarga y compila cada runner. Añadir carpeta local usa una copia que ya tienes (git checkout); Mover carpeta lleva el runner a otro sitio, como otro disco. Las rutas no pueden tener espacios: la compilación de Wine falla con ellos.
+Folder: {0} ||| Carpeta: {0}
+Folder not found ||| Carpeta no encontrada
+Local folder (linked from the runners folder) ||| Carpeta local (enlazada desde la carpeta de runners)
+Not installed ||| No instalado
+Downloaded, not built ||| Descargado, sin compilar
+Build: {0} ||| Build: {0}
+Add local folder ||| Añadir carpeta local
+Move folder ||| Mover carpeta
+Open folder ||| Abrir carpeta
+A folder is being moved. ||| Se está moviendo una carpeta.
+Wait until the install or update ends. ||| Espera a que termine la instalación o actualización.
+Stop the game first. ||| Detén primero el juego.
+Choose the folder with {0} ||| Elige la carpeta con {0}
+Choose where to move {0} ||| Elige dónde mover {0}
+The path has a space. Wine's build breaks on paths with spaces: pick or rename a folder without them. ||| La ruta tiene un espacio. La compilación de Wine falla con espacios: elige o renombra una carpeta sin ellos.
+This folder is not a git checkout, so Update cannot check it. Use it anyway? ||| Esta carpeta no es un git checkout, así que la actualización no podrá comprobarla. ¿Usarla de todos modos?
+The runner's current folder is kept, renamed to {0}. Continue? ||| La carpeta actual del runner se conserva, renombrada a {0}. ¿Continuar?
+Could not use the folder: {0} ||| No se pudo usar la carpeta: {0}
+{0} already exists. Remove it or pick another folder. ||| {0} ya existe. Elimínala o elige otra carpeta.
+Could not move the folder: {0} ||| No se pudo mover la carpeta: {0}
+Launcher Language ||| Idioma del launcher
+Show Pre-launch Tips: ON ||| Consejos antes de iniciar: ACTIVADO
+Show Pre-launch Tips: OFF ||| Consejos antes de iniciar: DESACTIVADO
+Shows the tips before a game starts. Turn this off to skip that dialog; it can be turned back on here at any time. ||| Muestra los consejos antes de iniciar el juego. Desactívalo para saltar ese diálogo; puedes volver a activarlo aquí en cualquier momento.
 """;
 }

@@ -8,8 +8,9 @@ A Mac version of [Americas Launcher](https://github.com/isaac-btw/AmericasLaunch
 that sets up, updates and starts Xbox Series X|S (GDK) compatibility layers ("runners"). This fork rebuilds its
 interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple Silicon Macs (M1 and newer).
 
-> **Work in progress.** The launcher installs and starts MacBox GDK and the native BareMetalVI,
-> which reach the world, but no runner is playable (10 fps or more) on a Mac yet; see [Mac runners](#mac-runners).
+> **Work in progress.** The launcher's main runner is **MacBox GDK**: with its 16 GB memory patch a 16 GB M1 Pro
+> plays in the world at about 10 fps. The native BareMetalVI reaches the world too, at under 1 fps. See
+> [Mac runners](#mac-runners).
 
 > **Runners can disappear at any moment.** Many runner repositories have already been taken down from GitHub
 > (DMCA requests), VIctory-macOS among them on 3 December 2026 (since 2.0.12 it is out of the list). A runner listed here may stop downloading or
@@ -48,7 +49,7 @@ What works on the Mac:
   budget than one with 24 GB or more. While the game runs, the Mac is kept awake, and the status shows its frame
   rate, the shaders still compiling and the Mac's free memory and swap, turning amber and then red before the
   game would slow to a crawl. Stop also shuts down the runner's Wine.
-- **Benchmark** (VIctory runners): the runner's own benchmark mode in one click. The game passes its menus by
+- **Benchmark** (VIctory-based Custom Runners): the runner's own benchmark mode in one click. The game passes its menus by
   itself, the character stands still, 120 world frames are measured after 60 warm-up frames, and the launcher
   shows the median frame time, p95, 1% low, draws and peak memory. Each result is saved with the settings it was
   made with in `~/Library/Application Support/AmericasLauncher/bench`, ready to compare or send to the runner's
@@ -56,13 +57,14 @@ What works on the Mac:
 - **Game controllers:** Xbox pads work as they are. DualSense and DualShock 4 pads are set up to reach the game as
   Xbox pads (Wine's `DisableHidraw`), which the launcher does in the runner's Wine prefix before a launch.
 - **Upscaler** per runner in Runner Settings: the game's own, AMD FSR (pick the folder with
-  `amd_fidelityfx_upscaler_dx12.dll` in Settings), or Off. MetalFX is not offered yet: no Mac runner supports it.
+  `amd_fidelityfx_upscaler_dx12.dll` in Settings), or Off. MacBox GDK does its own upscaling with Apple's MetalFX:
+  set `MACBOX_FIDELITYFX_METALFX` to `spatial` or `temporal` in its Launch Options (temporal resolves the
+  dithered hair and glass that spatial leaves dotted).
 - **Language:** English, Ukrainian, Russian, French or Spanish, picked under the version in the sidebar (logs and release
   notes stay in English).
 - **Port Status:** every public Apple Silicon effort as [MetalWatch-VI](https://metalwatch-vi.github.io/) ranks
   it, from its JSON API (score, milestone, best fps, track, verification), with its changelog. When MetalWatch
-  cannot be reached, the [GTA VI Mac Tracker](https://gta6-mac-tracker.vercel.app/) by [@Sentaxic](https://x.com/Sentaxic)
-  is used, scored the tracker's way; when neither can, [`data/mac-status.json`](data/mac-status.json) (kept by hand) is used.
+  cannot be reached, [`data/mac-status.json`](data/mac-status.json) (kept by hand) is used.
   "What changed" shows that file's notes and each runner's latest commit from GitHub. Portwatch VI tracks only
   Windows runners, so it is not used on the Mac.
 - **Save:** the save folder of a VIctory based runner, found in its Wine prefix
@@ -88,8 +90,9 @@ and draw straight to Metal. All of them are **experimental and not playable yet*
 
 | Runner | Based on | In the launcher | Repository |
 |---|---|---|---|
+| **MacBox GDK** (main) | Its own clean-room layer: CrossOver Wine with a native Metal backend | ✅ Install, update, launch; the main runner: first in the list, picked already in Quick Play and on the Launch page (experimental, new in 2.0.10). The launcher runs it as published. For testing, Settings > Experimental Patches can put a 16 GB memory patch and an M1 flat-colour fix on its code; each says what it does, when to turn it on and what its variables do. With the memory patch a 16 GB M1 Pro plays in the world for about 20 minutes ([below](#macbox-on-a-16-or-18-gb-mac)) | [0xjohnnydev/macbox-gdk](https://github.com/0xjohnnydev/macbox-gdk) |
+| MacBox GDK (srt fork) | [srt54558](https://github.com/srt54558/macbox-gdk)'s fork of MacBox, its `beta` branch | ✅ Install, update, launch, as published (no launcher patches). The fork already fits a 16 GB Mac with its own low-memory preset and has Metal fixes MacBox does not have yet; its beta branch fixed the dark interiors on a 16 GB M1 Pro. It shares MacBox's Wine build folder, so switching between the two can rebuild Wine's parts | [srt54558/macbox-gdk](https://github.com/srt54558/macbox-gdk) |
 | BareMetalVI | VIctory, without Wine (native Metal) | ✅ Install, update, launch (experimental) | [BareMetalVI/BareMetalVI](https://github.com/BareMetalVI/BareMetalVI) |
-| MacBox GDK | Its own clean-room layer: CrossOver Wine with a native Metal backend | ✅ Install, update, launch; Quick Play's main runner (experimental, new in 2.0.10). The launcher runs it as published. For testing, Settings > Experimental Patches can put a 16 GB memory patch and an M1 flat-colour fix on its code; each says what it does, when to turn it on and what its variables do. With the memory patch a 16 GB M1 Pro plays in the world for about 20 minutes ([below](#macbox-on-a-16-or-18-gb-mac)) | [0xjohnnydev/macbox-gdk](https://github.com/0xjohnnydev/macbox-gdk) |
 
 Removed because their repositories were taken down or blocked (December 2026): VIctory-macOS
 (pragyaangaur/VIctory-macOS), VIctory Halfwave and Native VIctory for macOS. A Quick Play setup that used one asks
@@ -186,15 +189,14 @@ More in [src/AmericasLauncher.Mac/README.md](src/AmericasLauncher.Mac/README.md)
 | `src/AmericasLauncher.Mac` | The macOS app (Avalonia): windows, pages, styles |
 | `src/AmericasLauncher` | The original Windows app (WPF). Its `Services/` and `Models/` are shared with the Mac app; the folder is kept unchanged so updates from the original project merge cleanly |
 | `src/AmericasLauncher.Mac/Mac` | Mac runner support: runner list, Mac checks, installer, launcher, Port Status data |
-| `data/mac-status.json` | Port Status' own notes ("What changed") and its runner list when the tracker cannot be reached |
+| `data/mac-status.json` | Port Status' own notes ("What changed") and its runner list when MetalWatch-VI cannot be reached |
 | `tests/AmericasLauncher.Mac.Tests` | Tests for the Mac app (headless, no network; a fake runner stands in for the real one) |
-| `release-notes` | Release notes of the original launcher, shown on the Home page |
+| `release-notes` | The Mac version's release notes, shown on the Home page |
 
 ## Credits
 
 Americas Launcher was created by [isaac-btw](https://github.com/isaac-btw/AmericasLauncher). This fork only adds
-the macOS version. Port Status uses [MetalWatch-VI](https://metalwatch-vi.github.io/) and the
-[GTA VI Mac Tracker](https://gta6-mac-tracker.vercel.app/) by [@Sentaxic](https://x.com/Sentaxic); VIctory Halfwave is by halfwave50; BareMetalVI is by the [BareMetalVI](https://github.com/BareMetalVI) project; and MacBox GDK is by [0xjohnnydev](https://github.com/0xjohnnydev/macbox-gdk).
+the macOS version. Port Status uses [MetalWatch-VI](https://metalwatch-vi.github.io/); VIctory Halfwave is by halfwave50; BareMetalVI is by the [BareMetalVI](https://github.com/BareMetalVI) project; MacBox GDK is by [0xjohnnydev](https://github.com/0xjohnnydev/macbox-gdk), and the Metal changes the 16 GB patch carries come from the [srt54558/macbox-gdk](https://github.com/srt54558/macbox-gdk) fork.
 
 ## Support development
 
@@ -210,5 +212,5 @@ The launcher is free and will stay free. If it helps you, you can support the Ma
 
 Americas Launcher is an independent open-source project and has **no affiliation, association, authorization,
 endorsement, or connection whatsoever with Grand Theft Auto (GTA), Rockstar Games, or Take-Two Interactive**. It is
-also not affiliated with the developers of XCL, VIctory, Portwatch VI, MetalWatch-VI, the GTA VI Mac Tracker or the Mac runners listed above — those
+also not affiliated with the developers of XCL, VIctory, Portwatch VI, MetalWatch-VI or the Mac runners listed above — those
 projects are developed separately under their own licenses. Use of pirated or leaked content is not supported.

@@ -42,6 +42,25 @@ public partial class MainWindow : Window
         UpdateOneClickState();
         LoadReleaseNotes();   // the launcher opens on Home
         InitLanguage();
+        UpdateTitleSection(HomeNavButton);
+        // The sidebar fills the window and keeps its last group at the bottom; when the window is too short it scrolls.
+        SidebarScroll.PropertyChanged += (_, e) => { if (e.Property == ScrollViewer.ViewportProperty) SidebarGrid.MinHeight = SidebarScroll.Viewport.Height; };
+    }
+
+    /// <summary>Opens the Mac version's PayPal donation page (Buy me a coffee).</summary>
+    internal const string CoffeeUrl = "https://www.paypal.com/donate/?hosted_button_id=4EY3D7LH6EV3A";
+
+    private void Coffee_Click(object? sender, RoutedEventArgs e) => OpenInFinder(CoffeeUrl);   // /usr/bin/open opens URLs too
+
+    private void Quit_Click(object? sender, RoutedEventArgs e) => Close();
+
+    /// <summary>The page's name after the title, in grey (" · Settings"), as the Windows launcher shows it.</summary>
+    private void UpdateTitleSection(RadioButton page)
+    {
+        var name = page.Content is StackPanel sp
+            ? sp.Children.OfType<TextBlock>().FirstOrDefault(t => !t.Classes.Contains("nav-icon"))?.Text ?? ""
+            : "";
+        TitleSectionText.Text = name == "" ? "" : "  ·  " + name;
     }
 
     /// <summary>The language selector under the version (English, Ukrainian, Russian, French, Spanish), set from the saved choice.</summary>
@@ -65,6 +84,8 @@ public partial class MainWindow : Window
         _config.Language = code;
         _configService.Save(_config);
         MacLocalizer.SetLanguage(code);
+        if (SidebarGrid != null) UpdateTitleSection(new[] { HomeNavButton, LaunchNavButton, SaveNavButton, FoldersNavButton,
+            PortStatusNavButton, RunnersNavButton, SettingsNavButton }.First(b => b.IsChecked == true));
     }
 
     /// <summary>Opens a page by its view name (e.g. "SettingsView").</summary>
@@ -78,6 +99,7 @@ public partial class MainWindow : Window
             "PortStatusView" => PortStatusNavButton,
             "RunnersView" => RunnersNavButton,
             "SettingsView" => SettingsNavButton,
+            "FoldersView" => FoldersNavButton,
             _ => throw new ArgumentException($"Unknown page '{viewName}'.", nameof(viewName))
         };
         button.IsChecked = true;
@@ -88,7 +110,8 @@ public partial class MainWindow : Window
         // Unchecking the previous page raises this too; act only on the newly checked one. The
         // previous button is still checked at this moment, so the page follows the sender.
         if (sender is not RadioButton { IsChecked: true } checkedButton) return;
-        if (LaunchView == null || HomeView == null || PortStatusView == null || RunnersView == null || SettingsView == null || SaveView == null) return;
+        if (LaunchView == null || HomeView == null || PortStatusView == null || RunnersView == null || SettingsView == null || SaveView == null
+            || FoldersView == null) return;
         FlushLaunchOptionsSave();   // an edit made just before leaving Settings is saved
 
         HomeView.IsVisible = checkedButton == HomeNavButton;
@@ -97,9 +120,12 @@ public partial class MainWindow : Window
         PortStatusView.IsVisible = checkedButton == PortStatusNavButton;
         RunnersView.IsVisible = checkedButton == RunnersNavButton;
         SettingsView.IsVisible = checkedButton == SettingsNavButton;
+        FoldersView.IsVisible = checkedButton == FoldersNavButton;
+        UpdateTitleSection(checkedButton);
 
         if (checkedButton == HomeNavButton) LoadReleaseNotes();
         if (checkedButton == SaveNavButton) RefreshSavePage();
+        if (checkedButton == FoldersNavButton) RefreshFoldersPage();
         if (checkedButton == PortStatusNavButton && !_portLoadedOnce)
         {
             _portLoadedOnce = true;
