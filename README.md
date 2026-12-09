@@ -117,6 +117,9 @@ console (3977 MB as a Series S), and macOS lets the GPU keep only part of the Ma
   shader containers wait on disk;
 - GPU memory the game has not touched for 1200 frames is let go in 32 MB pieces, so macOS can compress it
   instead of keeping it in place. On a 16 GB M1 Pro this alone took about 1.5 GB off the memory macOS keeps in place.
+- since 2.0.17 it also carries the Metal changes of the srt54558/macbox-gdk fork, keeps shaders' texture and
+  memory marks on (`MACBOX_READ_MARKS`, `MACBOX_WRITE_MARKS`; without them the screen at the boat turned white and
+  the cutscenes stopped) and no longer writes the loading status into the window title.
 
 Measured on a 16 GB M1 Pro (Series S, 720p): before, a 2500 MB stream pool ran out of GPU memory after about
 3.5 minutes; with the patch the game played about 23 minutes, through the bank to the boat mission, at about

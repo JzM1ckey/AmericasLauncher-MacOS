@@ -281,6 +281,16 @@
               "name": "MACBOX_SPILL_SHADERS",
               "value": "1",
               "desc": "Keeps the game's shader containers on disk until they are needed, so the runner's own memory stays flat instead of growing."
+            },
+            {
+              "name": "MACBOX_READ_MARKS",
+              "value": "1",
+              "desc": "Shaders mark the textures they read, so textures left empty until first use are made. Without it the screen can turn white and cutscenes stop."
+            },
+            {
+              "name": "MACBOX_WRITE_MARKS",
+              "value": "1",
+              "desc": "Shaders mark the memory pages they write, so their results go back to the game."
             }
           ]
         },
