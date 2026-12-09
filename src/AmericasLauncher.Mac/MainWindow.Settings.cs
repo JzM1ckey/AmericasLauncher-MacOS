@@ -174,6 +174,7 @@ public partial class MainWindow
         ExperimentalPatchesStatusText.Text = "";
         if (Selected is not { } profile) return;
         var patches = _catalog.Extras(profile).Patches;
+        _patchToggles.Clear();
         if (patches.Count == 0)
         {
             ExperimentalPatchesPanel.Children.Add(new TextBlock
@@ -192,6 +193,7 @@ public partial class MainWindow
                 Height = 34, Padding = new Thickness(14, 0)
             };
             toggle.Classes.Add("switch-toggle");
+            _patchToggles[patch.File] = toggle;
             toggle.IsCheckedChanged += async (_, _) => await TogglePatchAsync(profile, patch, toggle);
 
             var box = new StackPanel { Spacing = 6 };
@@ -233,6 +235,9 @@ public partial class MainWindow
 
     private static string PatchLabel(ExperimentalPatch patch, bool on) => on ? "Patch: ON" : "Patch: OFF";
 
+    /// <summary>The switches of the patches on the Settings page now, by patch file.</summary>
+    private readonly Dictionary<string, ToggleButton> _patchToggles = new();
+
     /// <summary>Saves the switch and puts the patch on the runner's source or takes it off; a patch that does not
     /// fit this version of the runner turns the switch back off.</summary>
     private async Task TogglePatchAsync(RunnerProfile profile, ExperimentalPatch patch, ToggleButton toggle)
@@ -244,7 +249,24 @@ public partial class MainWindow
         void Say(string line) { lock (messages) messages.Add(line); Log(line); }
         try
         {
-            var ok = await MacExperimentalPatches.SetAsync(profile, patch, on, Say);
+            // Patches with the same code: turning one on turns the others off (the code stays on the source),
+            // and turning one off leaves the code there while another of them is on.
+            var twins = MacExperimentalPatches.SameCode(patch, _catalog.Extras(profile).Patches);
+            if (on)
+            {
+                foreach (var twin in twins.Where(t => _macSettings.IsPatchOn(profile, t.File)))
+                {
+                    _macSettings.SetPatch(profile, twin.File, false);
+                    Say($"[ok] {twin.Title} is off: it is the same code as {patch.Title}, with other variables.");
+                    if (_patchToggles.TryGetValue(twin.File, out var other))
+                    {
+                        other.IsChecked = false;
+                        other.Content = PatchLabel(twin, false);
+                    }
+                }
+            }
+            var keepCode = !on && twins.Any(t => _macSettings.IsPatchOn(profile, t.File));
+            var ok = keepCode || await MacExperimentalPatches.SetAsync(profile, patch, on, Say);
             if (!ok && on)
             {
                 toggle.IsChecked = false;

@@ -52,12 +52,13 @@ public class ExperimentalPatchesTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void MacBox_Runs_As_Published_With_Two_Experimental_Patches_To_Choose()
+    public void MacBox_Runs_As_Published_With_Three_Experimental_Patches_To_Choose()
     {
         var macbox = _catalog.Profiles.Single(p => p.Id == "macbox");
         Assert.Empty(macbox.Patches);   // nothing is put on the source unless the user turns it on
         var patches = _catalog.Extras(macbox).Patches;
-        Assert.Equal(["macbox-16gb-memory.patch", "macbox-m1-converter-flags.patch"], patches.Select(x => x.File));
+        Assert.Equal(["macbox-16gb-memory.patch", "macbox-18gb-memory.patch", "macbox-m1-converter-flags.patch"],
+            patches.Select(x => x.File));
         foreach (var patch in patches)
         {
             Assert.True(File.Exists(MacExperimentalPatches.PathOf(patch)), patch.File);
@@ -67,6 +68,21 @@ public class ExperimentalPatchesTests : IDisposable
         }
         Assert.Contains(patches[0].Env, e => e.Name == "MACBOX_TARGETS_IN_TITLE" && e.Value == "1");
         Assert.Empty(_catalog.Extras(_catalog.Profiles.Single(p => p.Id == "baremetalvi")).Patches);
+    }
+
+    [AvaloniaFact]
+    public void The_18_GB_Patch_Is_The_16_GB_Code_Without_Writing_Over_The_Games_Memory()
+    {
+        var patches = _catalog.Extras(_catalog.Profiles.Single(p => p.Id == "macbox")).Patches;
+        var p16 = patches.Single(x => x.File == "macbox-16gb-memory.patch");
+        var p18 = patches.Single(x => x.File == "macbox-18gb-memory.patch");
+        Assert.Equal([p18], MacExperimentalPatches.SameCode(p16, patches));
+        Assert.Equal([p16], MacExperimentalPatches.SameCode(p18, patches));
+        Assert.Empty(MacExperimentalPatches.SameCode(patches.Single(x => x.File == "macbox-m1-converter-flags.patch"), patches));
+        foreach (var name in new[] { "MACBOX_TARGETS_IN_TITLE", "MACBOX_TARGETS_SCATTERED", "MACBOX_JOIN_VIEWS", "MACBOX_TWINS_IN_TITLE", "MACBOX_COLD_UNRESIDENT" })
+            Assert.Contains(p18.Env, e => e.Name == name && e.Value == "0");
+        Assert.Contains(p18.Env, e => e.Name == "MACBOX_READ_MARKS" && e.Value == "1");
+        Assert.Contains(p18.Env, e => e.Name == "MACBOX_STREAM_BUDGET_MB" && e.Value == "2500");
     }
 
     [AvaloniaFact]

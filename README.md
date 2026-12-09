@@ -134,9 +134,17 @@ sudo sysctl vm.global_user_wire_limit=14000000000 vm.user_wire_limit=14000000000
 ```
 
 Without the raised limits, or with apps open, set `MACBOX_STREAM_BUDGET_MB=2000` to `2200` in Launch Options.
-Below about 1600 the world does not load. A lower pool means walls and detail can load late. An 18 GB Mac (M3 Pro)
-has about 2 GB more room and should run 2500 without raising the limits (not tested yet). With 32 GB or more the
-patch is not needed. Known issue: once in a while the game still crashes after 10-20 minutes in the world, a
+Below about 1600 the world does not load, and below about 2200 objects and animations start to go missing. A lower
+pool means walls and detail can load late. With 32 GB or more the patch is not needed.
+
+On an **18 GB** Mac use the **18 GB memory (stable)** patch instead. It is the same code with the parts that write
+over the game's own memory turned off (`MACBOX_TARGETS_IN_TITLE`, `MACBOX_TARGETS_SCATTERED`, `MACBOX_JOIN_VIEWS`,
+`MACBOX_TWINS_IN_TITLE` and `MACBOX_COLD_UNRESIDENT` all `0`): render targets and depth copies get memory of their
+own. On an 18 GB M3 Pro the 16 GB setup froze in the dense prison scene with a GPU page fault; with these settings
+it went through it (about 24,000 frames, no GPU errors, 10-30 fps; thanks to @onionfart,
+[#2](https://github.com/JzM1ckey/AmericasLauncher-MacOS/issues/2)). It needs about 1-1.5 GB more memory, so on a
+16 GB Mac at a 2200 MB stream pool it runs out of GPU memory within minutes. Only one of the two memory patches can
+be on. Known issue: once in a while the game still crashes after 10-20 minutes in the world, a
 memory corruption still being tracked down; MacBox's crash report in its log now names what owns each address.
 
 Before installing MacBox GDK (or a VIctory-based Custom Runner), download Apple's **Game Porting Toolkit** yourself: sign in at

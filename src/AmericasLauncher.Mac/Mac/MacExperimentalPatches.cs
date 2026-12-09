@@ -13,6 +13,18 @@ public static class MacExperimentalPatches
 {
     public static string PathOf(ExperimentalPatch patch) => Path.Combine(RunnerService.PatchesDir, patch.File);
 
+    /// <summary>The other patches in <paramref name="all"/> whose file holds the same code as <paramref name="patch"/>'s
+    /// (one patch offered twice with other variables, as the 16 and 18 GB memory patches): only one of them is on at
+    /// a time, and the code stays on the source while one of them is.</summary>
+    public static IReadOnlyList<ExperimentalPatch> SameCode(ExperimentalPatch patch, IEnumerable<ExperimentalPatch> all)
+    {
+        var path = PathOf(patch);
+        if (!File.Exists(path)) return [];
+        var bytes = File.ReadAllBytes(path);
+        return all.Where(x => x.File != patch.File && File.Exists(PathOf(x)) && File.ReadAllBytes(PathOf(x)).AsSpan().SequenceEqual(bytes))
+            .ToList();
+    }
+
     /// <summary>True when the patch is on the runner's source now.</summary>
     public static async Task<bool> IsAppliedAsync(RunnerProfile p, ExperimentalPatch patch, CancellationToken ct = default) =>
         RunnerService.HasSource(p) && File.Exists(PathOf(patch)) &&
