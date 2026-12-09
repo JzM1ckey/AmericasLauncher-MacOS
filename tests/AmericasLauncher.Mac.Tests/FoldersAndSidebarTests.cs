@@ -96,6 +96,20 @@ public class FoldersAndSidebarTests
         Assert.False(w.FindControl<ToggleButton>("ShowPreLaunchTipsToggle")!.IsChecked);
         w.Close();
     }
+
+    [AvaloniaFact]
+    public void A_Narrow_Settings_Page_Puts_The_Right_Column_Under_The_Rest()
+    {
+        var w = Open();
+        var right = w.FindControl<StackPanel>("SettingsRightColumn")!;
+        w.ApplySettingsLayout(700);
+        Assert.Equal((1, 0), (Grid.GetRow(right), Grid.GetColumn(right)));
+        Assert.False(w.FindControl<Border>("SettingsDivider")!.IsVisible);
+        w.ApplySettingsLayout(1200);
+        Assert.Equal((0, 2), (Grid.GetRow(right), Grid.GetColumn(right)));
+        Assert.True(w.FindControl<Border>("SettingsDivider")!.IsVisible);
+        w.Close();
+    }
 }
 
 internal static class LogicalNames

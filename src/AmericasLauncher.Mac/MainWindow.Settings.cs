@@ -49,6 +49,7 @@ public partial class MainWindow
     {
         PickFolderPath = ShowFolderPickerAsync;
         PickFilePath = ShowFilePickerAsync;
+        SettingsView.SizeChanged += (_, e) => ApplySettingsLayout(e.NewSize.Width);
 
         RunnersDirectoryList.ItemsSource = _launchProfiles;
         foreach (var id in CustomIds)
@@ -309,6 +310,22 @@ public partial class MainWindow
     }
 
     // ---- Runner builds ----------------------------------------------------------------------------------------
+
+    /// <summary>Below this width of the Settings page its right column goes under the rest.</summary>
+    internal const double SettingsTwoColumnMinWidth = 900;
+
+    /// <summary>Two columns when the page is wide enough, else one: the right column under the left, full width.</summary>
+    internal void ApplySettingsLayout(double width)
+    {
+        var wide = width >= SettingsTwoColumnMinWidth;
+        Grid.SetRow(SettingsRightColumn, wide ? 0 : 1);
+        Grid.SetColumn(SettingsRightColumn, wide ? 2 : 0);
+        SettingsRightColumn.Width = wide ? 300 : double.NaN;
+        SettingsRightColumn.MaxWidth = wide ? double.PositiveInfinity : 820;
+        SettingsRightColumn.HorizontalAlignment = wide ? Avalonia.Layout.HorizontalAlignment.Left : Avalonia.Layout.HorizontalAlignment.Stretch;
+        SettingsRightColumn.Margin = wide ? new Avalonia.Thickness(0, 72, 12, 16) : new Avalonia.Thickness(0, 0, 0, 16);
+        SettingsDivider.IsVisible = wide;
+    }
 
     /// <summary>Off: Launch starts the game without the "Before you launch" dialog.</summary>
     private void ShowPreLaunchTips_Changed(object? sender, RoutedEventArgs e)

@@ -640,8 +640,10 @@
                 <!-- v2.1 (as the Windows launcher 2.6): the settings on the left, a line, then language and the
                      launcher's switches in a right-hand column. -->
                 <ScrollViewer x:Name="SettingsView" IsVisible="False" VerticalScrollBarVisibility="Auto">
-                  <Grid ColumnDefinitions="Auto,Auto,*">
-                    <StackPanel Grid.Column="0" MaxWidth="820" Width="820" HorizontalAlignment="Left" Margin="0,0,0,16">
+                  <!-- Wide window: two columns, the left one shrinking to fit. Narrow window (ApplySettingsLayout): the
+                       right column goes under the rest, full width, so nothing is cut off. -->
+                  <Grid x:Name="SettingsGrid" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
+                    <StackPanel x:Name="SettingsLeftColumn" Grid.Column="0" MaxWidth="820" HorizontalAlignment="Stretch" Margin="0,0,0,16">
                         <TextBlock Text="Settings" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
                         <TextBlock Text="Configure your game directory, executable path, storage, and launcher updates."
                                    FontSize="13" Foreground="#94A3B8" Margin="0,4,0,20"/>
@@ -936,8 +938,8 @@
                         </Border>
 
                     </StackPanel>
-                    <Border Grid.Column="1" Width="1" Background="#3B4659" Margin="16,0,16,16" VerticalAlignment="Stretch"/>
-                    <StackPanel x:Name="SettingsRightColumn" Grid.Column="2" Width="300" Margin="0,72,0,16"
+                    <Border x:Name="SettingsDivider" Grid.Column="1" Width="1" Background="#3B4659" Margin="16,0,16,16" VerticalAlignment="Stretch"/>
+                    <StackPanel x:Name="SettingsRightColumn" Grid.Column="2" Width="300" Margin="0,72,12,16"
                                 HorizontalAlignment="Left" VerticalAlignment="Top">
                         <!-- Launcher language: English, Ukrainian, Russian, French or Spanish (Mac/MacLocalizer.cs) -->
                         <Border Classes="settings-card" Padding="20" Margin="0,0,0,16">
