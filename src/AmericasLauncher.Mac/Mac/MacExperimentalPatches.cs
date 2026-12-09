@@ -50,6 +50,13 @@ public static class MacExperimentalPatches
             log(on ? $"[ok] {patch.Title}: already on the source." : $"[ok] {patch.Title}: not on the source.");
             return true;
         }
+        // A source that already holds the patch's code (a fork or local branch that took it in) does not take the
+        // patch, but reads its variables: then the patch counts as on, and only its variables are passed.
+        if (on && await Git(p, $"apply --check \"{PathOf(patch)}\"", _ => { }, ct) != 0 && await HasCodeAsync(p, patch, ct))
+        {
+            log($"[ok] {patch.Title}: this version of {p.Name} already has its code; only its variables are passed at launch.");
+            return true;
+        }
         var ok = await Git(p, $"apply {(on ? "" : "--reverse ")}--whitespace=nowarn \"{PathOf(patch)}\"", log, ct) == 0;
         if (!ok)
             log(on ? $"[!!] {patch.Title} does not fit this version of {p.Name}; nothing was changed."
@@ -66,6 +73,16 @@ public static class MacExperimentalPatches
     {
         foreach (var patch in on)
             await SetAsync(p, patch, true, log, ct);
+    }
+
+    /// <summary>True when the patch passes variables and the runner's source already reads every one of them.</summary>
+    public static async Task<bool> HasCodeAsync(RunnerProfile p, ExperimentalPatch patch, CancellationToken ct = default)
+    {
+        if (!RunnerService.HasSource(p) || patch.Env.Count == 0) return false;
+        foreach (var e in patch.Env)
+            if (await Git(p, $"grep -q -F \"{e.Name}\"", _ => { }, ct) != 0)
+                return false;
+        return true;
     }
 
     private static Task<int> Git(RunnerProfile p, string args, Action<string> log, CancellationToken ct) =>

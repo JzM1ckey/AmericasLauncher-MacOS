@@ -115,7 +115,8 @@ console (3977 MB as a Series S), and macOS lets the GPU keep only part of the Ma
 
 - the game's render targets and depth copies are made over the game's own memory, as on the console, instead
   of memory of their own;
-- the stream pool is 2500 MB (`MACBOX_STREAM_BUDGET_MB`) and the game renders at 1280x720 (`MACBOX_RESOLUTION`);
+- the stream pool is 2200 MB (`MACBOX_STREAM_BUDGET_MB`; 2500 until 2.1.4) and the game renders at 1280x720
+  (`MACBOX_RESOLUTION`);
 - the finest levels of large textures stay out of GPU memory, unused textures are capped, texture heaps are exact,
   shader containers wait on disk;
 - GPU memory the game has not touched for 1200 frames is let go in 32 MB pieces, so macOS can compress it
@@ -133,7 +134,9 @@ memory kept in place raised (they go back after a restart):
 sudo sysctl vm.global_user_wire_limit=14000000000 vm.user_wire_limit=14000000000 iogpu.wired_limit_mb=13000
 ```
 
-Without the raised limits, or with apps open, set `MACBOX_STREAM_BUDGET_MB=2000` to `2200` in Launch Options.
+Since 2.1.4 the patch sets 2200, the pool the game has been played at most with: 2500 runs out of GPU memory
+sooner on 16 GB. With every app closed and the raised limits you can try `MACBOX_STREAM_BUDGET_MB=2500` in Launch
+Options; without the raised limits, or with apps open, go down to `2000`.
 Below about 1600 the world does not load, and below about 2200 objects and animations start to go missing. A lower
 pool means walls and detail can load late. With 32 GB or more the patch is not needed.
 

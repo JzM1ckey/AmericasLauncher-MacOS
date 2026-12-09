@@ -131,4 +131,22 @@ public class ExperimentalPatchesTests : IDisposable
         Assert.Contains("does not fit this version", Log);
         Assert.False(await MacExperimentalPatches.IsAppliedAsync(p, patch));
     }
+
+    [AvaloniaFact]
+    public async Task A_Source_That_Already_Has_The_Code_Counts_The_Patch_As_On()
+    {
+        var p = _fake.Profile(_catalog);
+        Assert.True(await new MacRunnerInstaller(_catalog, FakeRunner.ReadyMac()).InstallOrUpdateAsync(p, new AppConfig(), AddLine), Log);
+        File.WriteAllText(Path.Combine(RunnerService.PatchesDir, _patchFile),
+            "--- a/setup.sh\n+++ b/setup.sh\n@@ -1,1 +1,1 @@\n-no such line\n+other line\n");
+        var patch = new ExperimentalPatch(_patchFile, "Taken-in patch", "", "",
+            [new RecommendedSetting { Name = "PATCH_ONLY_VAR", Value = "1", Description = "Read by the patch's code." }]);
+        Assert.False(await MacExperimentalPatches.SetAsync(p, patch, true, AddLine));   // no code, no fit
+
+        // The runner's own source took the code in: it reads the variable.
+        File.AppendAllText(Path.Combine(RunnerService.SourceDir(p), "setup.sh"), "echo $PATCH_ONLY_VAR\n");
+        Assert.True(await MacExperimentalPatches.SetAsync(p, patch, true, AddLine), Log);
+        Assert.Contains("already has its code", Log);
+        Assert.True(await MacExperimentalPatches.SetAsync(p, patch, false, AddLine), Log);   // off: nothing to take off
+    }
 }

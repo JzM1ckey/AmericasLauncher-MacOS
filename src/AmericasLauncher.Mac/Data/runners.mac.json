@@ -53,7 +53,7 @@
             },
             {
               "name": "MACBOX_STREAM_BUDGET_MB",
-              "value": "2500",
+              "value": "2200",
               "desc": "The game's budget for streamed textures and geometry, in MB (the console's is 3977). Less saves memory, but walls and detail can load late or not at all; the world does not load below about 1600."
             },
             {
