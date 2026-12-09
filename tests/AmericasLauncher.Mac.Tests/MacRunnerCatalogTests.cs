@@ -19,10 +19,10 @@ public class MacRunnerCatalogTests
     }
 
     [AvaloniaFact]
-    public void Catalog_Lists_MacBox_First_Then_Custom_Slots_And_BareMetalVI()
+    public void Catalog_Lists_The_Runners_First_And_The_Custom_Slots_Last()
     {
         var catalog = MacRunnerCatalog.Load();
-        Assert.Equal(["macbox", "macbox-srt", "custom", "custom2", "custom3", "baremetalvi"], catalog.Profiles.Select(p => p.Id));
+        Assert.Equal(["macbox", "macbox-srt", "baremetalvi", "custom", "custom2", "custom3"], catalog.Profiles.Select(p => p.Id));
         var victory = catalog.Profiles.Single(p => p.Id == "custom");   // a Custom Runner is set up as a VIctory build
         Assert.Equal("", victory.GitUrl);
         Assert.Equal(["./setup.sh"], victory.BuildCommands);

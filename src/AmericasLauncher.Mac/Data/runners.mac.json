@@ -137,99 +137,6 @@
     "branch": "beta"
   },
   {
-    "id": "custom",
-    "name": "Custom Runner 1",
-    "gitUrl": "",
-    "dependencies": [],
-    "buildCommands": [
-      "./setup.sh"
-    ],
-    "exe": "tools/macos/victory.sh",
-    "launchArgs": "run --execute \"{gameExe}\"",
-    "notes": "Custom GitHub Repository",
-    "recommended": {},
-    "mac": {
-      "builtFile": "target/x86_64-pc-windows-gnullvm/release/victory.exe",
-      "checks": [
-        "arm64",
-        "macos15",
-        "rosetta",
-        "xcode",
-        "brew",
-        "gptk",
-        "disk15"
-      ],
-      "upscalers": [
-        "game",
-        "fsr"
-      ],
-      "winePrefix": "target/wineprefix-play",
-      "console": "s"
-    }
-  },
-  {
-    "id": "custom2",
-    "name": "Custom Runner 2",
-    "gitUrl": "",
-    "dependencies": [],
-    "buildCommands": [
-      "./setup.sh"
-    ],
-    "exe": "tools/macos/victory.sh",
-    "launchArgs": "run --execute \"{gameExe}\"",
-    "notes": "Custom GitHub Repository",
-    "recommended": {},
-    "mac": {
-      "builtFile": "target/x86_64-pc-windows-gnullvm/release/victory.exe",
-      "checks": [
-        "arm64",
-        "macos15",
-        "rosetta",
-        "xcode",
-        "brew",
-        "gptk",
-        "disk15"
-      ],
-      "upscalers": [
-        "game",
-        "fsr"
-      ],
-      "winePrefix": "target/wineprefix-play",
-      "console": "s"
-    }
-  },
-  {
-    "id": "custom3",
-    "name": "Custom Runner 3",
-    "gitUrl": "",
-    "dependencies": [],
-    "buildCommands": [
-      "./setup.sh"
-    ],
-    "exe": "tools/macos/victory.sh",
-    "launchArgs": "run --execute \"{gameExe}\"",
-    "notes": "Custom GitHub Repository",
-    "recommended": {},
-    "mac": {
-      "builtFile": "target/x86_64-pc-windows-gnullvm/release/victory.exe",
-      "checks": [
-        "arm64",
-        "macos15",
-        "rosetta",
-        "xcode",
-        "brew",
-        "gptk",
-        "disk15"
-      ],
-      "upscalers": [
-        "game",
-        "fsr"
-      ],
-      "winePrefix": "target/wineprefix-play",
-      "console": "s"
-    }
-  },
-  {
     "id": "baremetalvi",
     "name": "BareMetalVI",
     "gitUrl": "https://github.com/BareMetalVI/BareMetalVI",
@@ -330,6 +237,99 @@
       "console": "s",
       "consoleFirst": true,
       "shaderConverterEnv": "BAREMETAL_MSC_DYLIB"
+    }
+  },
+  {
+    "id": "custom",
+    "name": "Custom Runner 1",
+    "gitUrl": "",
+    "dependencies": [],
+    "buildCommands": [
+      "./setup.sh"
+    ],
+    "exe": "tools/macos/victory.sh",
+    "launchArgs": "run --execute \"{gameExe}\"",
+    "notes": "Custom GitHub Repository",
+    "recommended": {},
+    "mac": {
+      "builtFile": "target/x86_64-pc-windows-gnullvm/release/victory.exe",
+      "checks": [
+        "arm64",
+        "macos15",
+        "rosetta",
+        "xcode",
+        "brew",
+        "gptk",
+        "disk15"
+      ],
+      "upscalers": [
+        "game",
+        "fsr"
+      ],
+      "winePrefix": "target/wineprefix-play",
+      "console": "s"
+    }
+  },
+  {
+    "id": "custom2",
+    "name": "Custom Runner 2",
+    "gitUrl": "",
+    "dependencies": [],
+    "buildCommands": [
+      "./setup.sh"
+    ],
+    "exe": "tools/macos/victory.sh",
+    "launchArgs": "run --execute \"{gameExe}\"",
+    "notes": "Custom GitHub Repository",
+    "recommended": {},
+    "mac": {
+      "builtFile": "target/x86_64-pc-windows-gnullvm/release/victory.exe",
+      "checks": [
+        "arm64",
+        "macos15",
+        "rosetta",
+        "xcode",
+        "brew",
+        "gptk",
+        "disk15"
+      ],
+      "upscalers": [
+        "game",
+        "fsr"
+      ],
+      "winePrefix": "target/wineprefix-play",
+      "console": "s"
+    }
+  },
+  {
+    "id": "custom3",
+    "name": "Custom Runner 3",
+    "gitUrl": "",
+    "dependencies": [],
+    "buildCommands": [
+      "./setup.sh"
+    ],
+    "exe": "tools/macos/victory.sh",
+    "launchArgs": "run --execute \"{gameExe}\"",
+    "notes": "Custom GitHub Repository",
+    "recommended": {},
+    "mac": {
+      "builtFile": "target/x86_64-pc-windows-gnullvm/release/victory.exe",
+      "checks": [
+        "arm64",
+        "macos15",
+        "rosetta",
+        "xcode",
+        "brew",
+        "gptk",
+        "disk15"
+      ],
+      "upscalers": [
+        "game",
+        "fsr"
+      ],
+      "winePrefix": "target/wineprefix-play",
+      "console": "s"
     }
   }
 ]
