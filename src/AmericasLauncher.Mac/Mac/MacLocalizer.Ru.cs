@@ -151,6 +151,8 @@ Three slots for your own runners. Enter the GitHub repository URL without .git a
 2. Custom Runner 2 ||| 2. Свой раннер 2
 3. Custom Runner 3 ||| 3. Свой раннер 3
 Cleared. This Custom Runner's buttons are disabled until a GitHub URL is set. ||| Очищено. Кнопки этого раннера отключены, пока не указан адрес GitHub.
+Saved: memory profile {0}. It applies at the next start. ||| Сохранено: профиль памяти {0}. Действует со следующего запуска.
+Saved: ray tracing {0}. It applies at the next start. ||| Сохранено: трассировка лучей {0}. Действует со следующего запуска.
 Saved: {0} ||| Сохранено: {0}
 Recommended Settings ||| Рекомендуемые настройки
 Each runner's own project recommends settings for how to run the game. They are applied every time you launch. Your own Launch Options below win over them. On Apple Silicon a runner's general recommendations are used. ||| Проект каждого раннера рекомендует настройки для запуска игры. Они применяются при каждом запуске. Ваши параметры запуска ниже имеют приоритет. На Apple Silicon используются общие рекомендации раннера.
@@ -160,7 +162,7 @@ Game Settings (F10 menu) ||| Настройки игры (меню F10)
 The options of the runner's settings menu over the game (F10, or fn+F10 on a Mac keyboard). They are saved to the same settings.ini the menu writes, so what you pick here is what the game starts with, and a change made in the menu shows here next time. "default" leaves the runner's own choice. Hover over an option for what it does. ||| Параметры меню настроек раннера поверх игры (F10, или fn+F10 на клавиатуре Mac). Они сохраняются в тот же settings.ini, который пишет меню: что выберете здесь, с тем игра и запустится, а изменение в меню появится здесь в следующий раз. «default» оставляет выбор самого раннера. Наведите на параметр, чтобы увидеть, что он делает.
 This runner has no settings menu. ||| У этого раннера нет меню настроек.
 Memory profile (GB) ||| Профиль памяти (ГБ)
-auto picks by this Mac's memory. 16 squeezes the most (smaller stream budget, top texture levels left out); 18 and 24 give the game more. ||| auto выбирает по памяти этого Mac. 16 сжимает сильнее всего (меньший бюджет потоковой загрузки, без верхних уровней текстур); 18 и 24 дают игре больше.
+auto picks by this Mac's memory. 16 squeezes the most (smaller stream budget, textures given up when memory runs low); 18 and 24 give the game more. ||| auto выбирает по памяти этого Mac. 16 сжимает сильнее всего (меньший бюджет потоковой загрузки, текстуры освобождаются, когда памяти мало); 18 и 24 дают игре больше.
 Resolution ||| Разрешение
 Frame-rate cap ||| Ограничение кадров
 Upscaler mode ||| Режим апскейла
@@ -378,5 +380,7 @@ Show in Finder ||| Показать в Finder
 Launch options ||| Параметры запуска
 F10 (fn+F10 on a Mac keyboard) shows the settings menu over the game: resolution, upscaler, frame generation and more, kept for the next launch. ||| F10 (fn+F10 на клавиатуре Mac) открывает меню настроек поверх игры: разрешение, масштабирование, генерация кадров и другое; выбор сохраняется на следующий запуск.
 First launch only: the runner translates the game's shaders, which can take several minutes, and the first minutes in the world are slower. ||| Только первый запуск: раннер переводит шейдеры игры, это может занять несколько минут, и первые минуты в мире игра идёт медленнее.
+Ray tracing ||| Трассировка лучей
+full traces every ray the game asks for. light is WinMac's way: the ray-tracing structures are not built and the light they give is estimated, which saves memory and is faster but loses ray-traced shadows and reflections. ||| full трассирует все лучи, которые просит игра. light — как в WinMac: структуры для трассировки не строятся, а свет от них оценивается; это экономит память и быстрее, но без трассированных теней и отражений.
 """;
 }

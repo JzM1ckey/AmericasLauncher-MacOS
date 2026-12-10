@@ -165,17 +165,18 @@ public partial class MainWindow
         RecommendedBodyText.Text = sb.ToString().TrimEnd();
     }
 
-    // ---- Memory profile (Mriya's play-mriya.sh reads MACBOX_MEMORY_PROFILE) --------------------------
+    // ---- Mriya's launch choices (play-mriya.sh reads them from the environment) ------------------------------
 
-    /// <summary>A row choosing how hard the runner squeezes memory: by the Mac's memory (auto), or 16, 18 or 24 GB
-    /// and more. Kept as MACBOX_MEMORY_PROFILE in the runner's Launch Options, where it shows too.</summary>
-    private void AddMemoryProfileRow(RunnerProfile profile)
+    /// <summary>A row choosing one of a runner's launch switches, kept as <paramref name="name"/> in its Launch
+    /// Options (where it shows too); the first of <paramref name="items"/> is the runner's own default and
+    /// leaves the switch unset.</summary>
+    private void AddLaunchChoiceRow(RunnerProfile profile, string name, string label, IReadOnlyList<string> items,
+        string hint, string savedAs)
     {
-        const string name = "MACBOX_MEMORY_PROFILE";
-        var items = new List<string> { "auto", "16", "18", "24" };
-        var current = _launchStore.Get(profile.Id)?.Env.GetValueOrDefault(name) ?? "auto";
-        if (!items.Contains(current)) items.Add(current);
-        var box = new ComboBox { ItemsSource = items, SelectedItem = current, Width = 220, HorizontalAlignment = HorizontalAlignment.Left };
+        var choices = items.ToList();
+        var current = _launchStore.Get(profile.Id)?.Env.GetValueOrDefault(name) ?? choices[0];
+        if (!choices.Contains(current)) choices.Add(current);
+        var box = new ComboBox { ItemsSource = choices, SelectedItem = current, Width = 220, HorizontalAlignment = HorizontalAlignment.Left };
         box.SelectionChanged += (_, _) =>
         {
             if (box.SelectedItem is not string value) return;
@@ -185,26 +186,37 @@ public partial class MainWindow
                 Env = new Dictionary<string, string>(saved?.Env ?? new(), StringComparer.OrdinalIgnoreCase),
                 ExtraArgs = saved?.ExtraArgs ?? ""
             };
-            if (value == "auto") options.Env.Remove(name); else options.Env[name] = value;
+            if (value == choices[0]) options.Env.Remove(name); else options.Env[name] = value;
             _launchStore.Set(profile.Id, options);
             GameSettingsStatusText.Text = _launchStore.Save() is { } error
                 ? $"Not saved: {error}"
-                : $"Saved: memory profile {value}. It applies at the next start.";
+                : $"Saved: {savedAs} {value}. It applies at the next start.";
             if (_launchOptionsRunner?.Id == profile.Id) ShowLaunchOptions(profile);
         };
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("220,*") };
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("220,*"), Margin = new Thickness(0, 4, 0, 0) };
         row.Children.Add(new TextBlock
         {
-            Text = "Memory profile (GB)", FontSize = 13, Foreground = Brush.Parse("#E2E8F0"), VerticalAlignment = VerticalAlignment.Center
+            Text = label, FontSize = 13, Foreground = Brush.Parse("#E2E8F0"), VerticalAlignment = VerticalAlignment.Center
         });
         Grid.SetColumn(box, 1);
         row.Children.Add(box);
         GameSettingsPanel.Children.Add(row);
         GameSettingsPanel.Children.Add(new TextBlock
         {
-            Text = "auto picks by this Mac's memory. 16 squeezes the most (smaller stream budget, top texture levels left out); 18 and 24 give the game more.",
-            FontSize = 12, Foreground = Brushes.SlateGray, TextWrapping = TextWrapping.Wrap
+            Text = hint, FontSize = 12, Foreground = Brushes.SlateGray, TextWrapping = TextWrapping.Wrap
         });
+    }
+
+    /// <summary>Mriya's rows: how hard it squeezes memory (MACBOX_MEMORY_PROFILE) and how much it ray traces
+    /// (MACBOX_RAY_TRACING).</summary>
+    private void AddMriyaRows(RunnerProfile profile)
+    {
+        AddLaunchChoiceRow(profile, "MACBOX_MEMORY_PROFILE", "Memory profile (GB)", ["auto", "16", "18", "24"],
+            "auto picks by this Mac's memory. 16 squeezes the most (smaller stream budget, textures given up when memory runs low); 18 and 24 give the game more.",
+            "memory profile");
+        AddLaunchChoiceRow(profile, "MACBOX_RAY_TRACING", "Ray tracing", ["full", "light"],
+            "full traces every ray the game asks for. light is WinMac's way: the ray-tracing structures are not built and the light they give is estimated, which saves memory and is faster but loses ray-traced shadows and reflections.",
+            "ray tracing");
     }
 
     // ---- Game settings (the runner's F10 menu) ----------------------------------------------------------------
@@ -226,9 +238,11 @@ public partial class MainWindow
         var path = MacGameSettings.FilePath(profile, _catalog.Extras(profile));
         if (known.Count == 0 || path is null) return;
         GameSettingsCard.IsVisible = true;
-        if (profile.Exe.EndsWith("play-mriya.sh", StringComparison.OrdinalIgnoreCase)) AddMemoryProfileRow(profile);
+        if (profile.Exe.EndsWith("play-mriya.sh", StringComparison.OrdinalIgnoreCase)) AddMriyaRows(profile);
 
-        IReadOnlyList<GameSettingEntry> entries = MacGameSettings.ReadDescribed(path);
+        // Only the options tried on a Mac: the title's own [untested] ones could stop it or spoil the picture.
+        IReadOnlyList<GameSettingEntry> entries = MacGameSettings.ReadDescribed(path)
+            .Where(e => !e.Section.Equals("untested", StringComparison.OrdinalIgnoreCase)).ToList();
         if (entries.Count == 0)
             entries = known.Select(o => new GameSettingEntry("picture", o.Key, o.Label, "", o.Choices, true)).ToList();
         var values = MacGameSettings.Read(path);

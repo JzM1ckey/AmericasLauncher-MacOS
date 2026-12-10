@@ -151,6 +151,8 @@ Three slots for your own runners. Enter the GitHub repository URL without .git a
 2. Custom Runner 2 ||| 2. Runner personnalisé 2
 3. Custom Runner 3 ||| 3. Runner personnalisé 3
 Cleared. This Custom Runner's buttons are disabled until a GitHub URL is set. ||| Effacé. Les boutons de ce runner personnalisé sont désactivés tant qu'aucune URL GitHub n'est définie.
+Saved: memory profile {0}. It applies at the next start. ||| Enregistré : profil mémoire {0}. Pris en compte au prochain lancement.
+Saved: ray tracing {0}. It applies at the next start. ||| Enregistré : ray tracing {0}. Pris en compte au prochain lancement.
 Saved: {0} ||| Enregistré : {0}
 Recommended Settings ||| Paramètres recommandés
 Each runner's own project recommends settings for how to run the game. They are applied every time you launch. Your own Launch Options below win over them. On Apple Silicon a runner's general recommendations are used. ||| Le projet de chaque runner recommande des paramètres pour lancer le jeu. Ils sont appliqués à chaque lancement. Vos propres options de lancement ci-dessous l'emportent sur eux. Sur Apple Silicon, les recommandations générales du runner sont utilisées.
@@ -160,7 +162,7 @@ Game Settings (F10 menu) ||| Réglages du jeu (menu F10)
 The options of the runner's settings menu over the game (F10, or fn+F10 on a Mac keyboard). They are saved to the same settings.ini the menu writes, so what you pick here is what the game starts with, and a change made in the menu shows here next time. "default" leaves the runner's own choice. Hover over an option for what it does. ||| Les options du menu de réglages du runner par-dessus le jeu (F10, ou fn+F10 sur un clavier Mac). Elles sont enregistrées dans le même settings.ini que le menu : ce que vous choisissez ici est ce avec quoi le jeu démarre, et un changement fait dans le menu apparaît ici la fois suivante. « default » laisse le choix du runner. Survolez une option pour voir ce qu'elle fait.
 This runner has no settings menu. ||| Ce runner n'a pas de menu de réglages.
 Memory profile (GB) ||| Profil mémoire (Go)
-auto picks by this Mac's memory. 16 squeezes the most (smaller stream budget, top texture levels left out); 18 and 24 give the game more. ||| auto choisit selon la mémoire de ce Mac. 16 serre le plus (budget de streaming plus petit, niveaux de texture les plus fins omis) ; 18 et 24 donnent plus au jeu.
+auto picks by this Mac's memory. 16 squeezes the most (smaller stream budget, textures given up when memory runs low); 18 and 24 give the game more. ||| auto choisit selon la mémoire de ce Mac. 16 serre le plus (budget de streaming plus petit, textures libérées quand la mémoire manque) ; 18 et 24 donnent plus au jeu.
 Resolution ||| Résolution
 Frame-rate cap ||| Limite d'images
 Upscaler mode ||| Mode de mise à l'échelle
@@ -378,5 +380,7 @@ Show in Finder ||| Afficher dans le Finder
 Launch options ||| Options de lancement
 F10 (fn+F10 on a Mac keyboard) shows the settings menu over the game: resolution, upscaler, frame generation and more, kept for the next launch. ||| F10 (fn+F10 sur un clavier Mac) affiche le menu des réglages par-dessus le jeu : résolution, mise à l'échelle, génération d'images et plus, conservés pour le prochain lancement.
 First launch only: the runner translates the game's shaders, which can take several minutes, and the first minutes in the world are slower. ||| Premier lancement seulement : le runner traduit les shaders du jeu, ce qui peut prendre plusieurs minutes, et les premières minutes dans le monde sont plus lentes.
+Ray tracing ||| Ray tracing
+full traces every ray the game asks for. light is WinMac's way: the ray-tracing structures are not built and the light they give is estimated, which saves memory and is faster but loses ray-traced shadows and reflections. ||| full trace tous les rayons que le jeu demande. light fait comme WinMac : les structures de ray tracing ne sont pas construites et leur lumière est estimée, ce qui économise de la mémoire et va plus vite, mais sans ombres ni reflets en ray tracing.
 """;
 }
