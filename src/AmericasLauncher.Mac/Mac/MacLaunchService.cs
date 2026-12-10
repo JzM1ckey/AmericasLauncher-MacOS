@@ -13,8 +13,7 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
     public const string PresetKey = "apple";
 
     /// <summary>
-    /// Starts the game. Settings are layered, later ones win: the runner's recommended preset, the variables of
-    /// the experimental patches that are on, the user's Launch
+    /// Starts the game. Settings are layered, later ones win: the runner's recommended preset, the user's Launch
     /// Options, the console choice (argument), the upscaler, then VICTORY_GAME_DIR (always the game folder).
     /// The game's output goes to logs/game.log (a file never blocks the game) and is passed to <paramref name="log"/>.
     /// Its standard input stays open: the Launch log's input box writes to it. The runner's statistics lines go to
@@ -23,8 +22,7 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
     public Process Launch(
         RunnerProfile p, string gameFolder, string gameExe, Action<string> log, Action? onExited,
         RunnerLaunchOptions? options, string consoleMode, string upscaler, string fidelityFxDir, bool useRecommended,
-        Action<string>? status = null, IReadOnlyDictionary<string, string>? extraEnv = null,
-        IReadOnlyList<ExperimentalPatch>? patchesOn = null)
+        Action<string>? status = null, IReadOnlyDictionary<string, string>? extraEnv = null)
     {
         if (!catalog.IsInstalled(p)) throw new InvalidOperationException($"{p.Name} is not installed yet.");
         if (!Directory.Exists(gameFolder)) throw new InvalidOperationException("Game folder not found: " + gameFolder);
@@ -40,12 +38,6 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
         {
             foreach (var e in preset.Env) merged.Env[e.Name] = e.Value;
             merged.ExtraArgs = preset.Args ?? "";
-        }
-        // 1b. Variables of the experimental patches that are on (Settings), under the user's own options.
-        foreach (var patch in patchesOn ?? [])
-        {
-            log($"Experimental patch on: {patch.Title}.");
-            foreach (var e in patch.Env) merged.Env[e.Name] = e.Value;
         }
         if (options != null)
         {

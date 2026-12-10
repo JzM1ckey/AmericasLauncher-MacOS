@@ -738,18 +738,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Experimental patches: launcher-side changes to a runner's code, off unless the user turns them on -->
-                        <Border Classes="settings-card" Margin="0,0,0,16">
-                            <StackPanel Margin="20,16,20,20">
-                                <TextBlock Text="Experimental Patches" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
-                                <TextBlock Text="Changes to the runner's own code for testing, off by default: runners run as published. A patch is put on the runner's source when you turn it on and taken off when you turn it off; press Build on the Launch page afterwards. While a patch is on, its variables are passed at launch; your own Launch Options below win over them."
-                                           FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,12"/>
-                                <StackPanel x:Name="ExperimentalPatchesPanel" Spacing="14"/>
-                                <TextBlock x:Name="ExperimentalPatchesStatusText" FontSize="12" Foreground="#94A3B8"
-                                           TextWrapping="Wrap" Margin="0,10,0,0"/>
-                            </StackPanel>
-                        </Border>
-
                         <!-- Game settings: the runner's F10 menu options, in the same settings.ini the menu writes -->
                         <Border Classes="settings-card" Margin="0,0,0,16">
                             <StackPanel Margin="20,16,20,20">

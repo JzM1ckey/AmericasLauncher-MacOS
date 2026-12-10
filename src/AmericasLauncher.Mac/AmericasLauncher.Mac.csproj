@@ -41,10 +41,6 @@
     <Content Include="Data\runners.mac.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <!-- Local runner patches, applied after every runner download/update (see RunnerProfile.Patches). -->
-    <Content Include="Data\patches\*.patch">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
     <AvaloniaResource Include="..\AmericasLauncher\assets\logo.png" Link="assets\logo.png" />
     <AvaloniaResource Include="..\AmericasLauncher\assets\background.jpg" Link="assets\background.jpg" />
     <!-- Every release note is shown in Home > Release Notes (same names as the WPF build). -->

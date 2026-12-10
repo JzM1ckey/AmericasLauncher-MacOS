@@ -76,8 +76,7 @@ public partial class MainWindow
 
         LaunchEnvRows.ItemsSource = _envRows;
         if (_launchStore.LoadProblem != null) Log("[!] " + _launchStore.LoadProblem);
-        RunnerBox.SelectionChanged += (_, _) => { UpdateRecommendedText(); UpdateExperimentalPatches(); UpdateGameSettings(); };
-        UpdateExperimentalPatches();
+        RunnerBox.SelectionChanged += (_, _) => { UpdateRecommendedText(); UpdateGameSettings(); };
         UpdateGameSettings();
         Closing += (_, _) => FlushLaunchOptionsSave();   // a launch-options edit made just before closing is saved
     }
@@ -164,77 +163,6 @@ public partial class MainWindow
         }
         RecommendedBodyText.Text = sb.ToString().TrimEnd();
     }
-
-    // ---- Experimental patches ---------------------------------------------------------------------------------
-
-    /// <summary>The selected runner's experimental patches: a switch each, what it does, when to turn it on, and
-    /// the variables it passes at launch while it is on.</summary>
-    private void UpdateExperimentalPatches()
-    {
-        ExperimentalPatchesPanel.Children.Clear();
-        ExperimentalPatchesStatusText.Text = "";
-        if (Selected is not { } profile) return;
-        var patches = _catalog.Extras(profile).Patches;
-        _patchToggles.Clear();
-        if (patches.Count == 0)
-        {
-            ExperimentalPatchesPanel.Children.Add(new TextBlock
-            {
-                Text = "This runner has no experimental patches.", FontSize = 12,
-                Foreground = Brushes.SlateGray, TextWrapping = TextWrapping.Wrap
-            });
-            return;
-        }
-        foreach (var patch in patches)
-        {
-            var on = _macSettings.IsPatchOn(profile, patch.File);
-            var toggle = new ToggleButton
-            {
-                Content = PatchLabel(patch, on), IsChecked = on, HorizontalAlignment = HorizontalAlignment.Left,
-                Height = 34, Padding = new Thickness(14, 0)
-            };
-            toggle.Classes.Add("switch-toggle");
-            _patchToggles[patch.File] = toggle;
-            toggle.IsCheckedChanged += async (_, _) => await TogglePatchAsync(profile, patch, toggle);
-
-            var box = new StackPanel { Spacing = 6 };
-            box.Children.Add(new TextBlock
-            {
-                Text = patch.Title, FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Brush.Parse("#F8FAFC")
-            });
-            box.Children.Add(toggle);
-            box.Children.Add(Note("What it does:", "#F8FAFC"));
-            box.Children.Add(Note(patch.Description, "#E2E8F0"));
-            if (patch.When != "")
-            {
-                box.Children.Add(Note("When to turn it on:", "#F8FAFC"));
-                box.Children.Add(Note(patch.When, "#E2E8F0"));
-            }
-            if (patch.Env.Count > 0)
-            {
-                box.Children.Add(Note("Variables passed while it is on:", "#F8FAFC"));
-                var vars = new StackPanel { Spacing = 2, Margin = new Thickness(12, 0, 0, 0) };
-                foreach (var e in patch.Env)
-                {
-                    vars.Children.Add(new TextBlock
-                    {
-                        Text = $"{e.Name} = {e.Value}", FontFamily = new FontFamily("Menlo"), FontSize = 11.5,
-                        Foreground = Brush.Parse("#93C5FD"), Margin = new Thickness(0, 4, 0, 0)
-                    });
-                    vars.Children.Add(Note(e.Description, "#CBD5E1"));
-                }
-                box.Children.Add(vars);
-            }
-            ExperimentalPatchesPanel.Children.Add(box);
-        }
-
-        static TextBlock Note(string text, string color) => new()
-        {
-            Text = text, FontSize = 12, Foreground = Brush.Parse(color), TextWrapping = TextWrapping.Wrap
-        };
-    }
-
-    private static string PatchLabel(ExperimentalPatch patch, bool on) => on ? "Patch: ON" : "Patch: OFF";
 
     // ---- Memory profile (Mriya's play-mriya.sh reads MACBOX_MEMORY_PROFILE) --------------------------
 
@@ -334,58 +262,6 @@ public partial class MainWindow
             GameSettingsPanel.Children.Add(row);
         }
         GameSettingsStatusText.Text = File.Exists(path) ? $"File: {path}" : $"The file will be made at: {path}";
-    }
-
-    /// <summary>The switches of the patches on the Settings page now, by patch file.</summary>
-    private readonly Dictionary<string, ToggleButton> _patchToggles = new();
-
-    /// <summary>Saves the switch and puts the patch on the runner's source or takes it off; a patch that does not
-    /// fit this version of the runner turns the switch back off.</summary>
-    private async Task TogglePatchAsync(RunnerProfile profile, ExperimentalPatch patch, ToggleButton toggle)
-    {
-        var on = toggle.IsChecked == true;
-        if (on == _macSettings.IsPatchOn(profile, patch.File)) return;
-        toggle.IsEnabled = false;
-        var messages = new List<string>();
-        void Say(string line) { lock (messages) messages.Add(line); Log(line); }
-        try
-        {
-            // Patches with the same code: turning one on turns the others off (the code stays on the source),
-            // and turning one off leaves the code there while another of them is on.
-            var twins = MacExperimentalPatches.SameCode(patch, _catalog.Extras(profile).Patches);
-            if (on)
-            {
-                foreach (var twin in twins.Where(t => _macSettings.IsPatchOn(profile, t.File)))
-                {
-                    _macSettings.SetPatch(profile, twin.File, false);
-                    Say($"[ok] {twin.Title} is off: it is the same code as {patch.Title}, with other variables.");
-                    if (_patchToggles.TryGetValue(twin.File, out var other))
-                    {
-                        other.IsChecked = false;
-                        other.Content = PatchLabel(twin, false);
-                    }
-                }
-            }
-            var keepCode = !on && twins.Any(t => _macSettings.IsPatchOn(profile, t.File));
-            var ok = keepCode || await MacExperimentalPatches.SetAsync(profile, patch, on, Say);
-            if (!ok && on)
-            {
-                toggle.IsChecked = false;
-                on = false;
-            }
-            _macSettings.SetPatch(profile, patch.File, on);
-            _macSettings.Save();
-            toggle.Content = PatchLabel(patch, on);
-        }
-        catch (Exception ex)
-        {
-            Say("ERROR: " + ex.Message);
-        }
-        finally
-        {
-            toggle.IsEnabled = true;
-            lock (messages) ExperimentalPatchesStatusText.Text = messages.LastOrDefault() ?? "";
-        }
     }
 
     // ---- Custom runners ---------------------------------------------------------------------------------------

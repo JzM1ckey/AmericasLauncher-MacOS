@@ -14,7 +14,6 @@ public class MacRunnerCatalogTests
         var srt = catalog.Profiles.Single(p => p.Id == "macbox-srt");
         Assert.Equal("https://github.com/srt54558/macbox-gdk", srt.GitUrl);
         Assert.Equal("beta", srt.Branch);
-        Assert.Empty(catalog.Extras(srt).Patches);   // as published: no launcher patches
         Assert.Equal(catalog.Extras(catalog.Profiles.Single(p => p.Id == "macbox")).BuiltFile, catalog.Extras(srt).BuiltFile);
     }
 
