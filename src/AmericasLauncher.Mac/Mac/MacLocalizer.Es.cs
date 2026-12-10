@@ -371,5 +371,12 @@ Map multisampling ||| Multimuestreo del mapa
 Variable-rate shading ||| Sombreado de tasa variable
 Time-of-day quality ||| Calidad del ciclo día-noche
 Texture level bias ||| Sesgo de niveles de textura
+1. Get the runner ||| 1. Obtener el runner
+2. Play ||| 2. Jugar
+3. Game settings ||| 3. Ajustes del juego
+Show in Finder ||| Mostrar en Finder
+Launch options ||| Opciones de inicio
+F10 (fn+F10 on a Mac keyboard) shows the settings menu over the game: resolution, upscaler, frame generation and more, kept for the next launch. ||| F10 (fn+F10 en un teclado Mac) muestra el menú de ajustes sobre el juego: resolución, escalado, generación de fotogramas y más, guardados para el próximo inicio.
+First launch only: the runner translates the game's shaders, which can take several minutes, and the first minutes in the world are slower. ||| Solo el primer inicio: el runner traduce los shaders del juego, lo que puede tardar varios minutos, y los primeros minutos en el mundo van más lentos.
 """;
 }

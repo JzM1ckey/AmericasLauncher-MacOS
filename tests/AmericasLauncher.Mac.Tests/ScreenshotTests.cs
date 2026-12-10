@@ -51,8 +51,20 @@ public class ScreenshotTests
             var target = AmericasLauncher.Mac.MacGameSettings.FilePath(mriya, catalog.Extras(mriya))!;
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.Copy(ini, target, overwrite: true);
-            w.ShowPage("SettingsView");
-            w.FindControl<ListBox>("RunnerBox")!.SelectedItem = w.VisibleRunners.First(p => p.Id == "mriya");
+            // Mriya's runner page: the runner counts as installed once its built file is there.
+            var built = Path.Combine(AmericasLauncher.Services.RunnerService.SourceDir(mriya), catalog.Extras(mriya).BuiltFile);
+            Directory.CreateDirectory(Path.GetDirectoryName(built)!);
+            File.WriteAllText(built, "");
+            w.RebuildRunnerNav();
+            w.ShowPage("RunnerView:mriya");
+            for (var i = 0; i < 5; i++) Dispatcher.UIThread.RunJobs();
+            using (var page = File.Create(Path.Combine(dir, "RunnerView.png")))
+            {
+#pragma warning disable CS0618
+                w.CaptureRenderedFrame()!.Save(page);
+#pragma warning restore CS0618
+            }
+            w.FindControl<Expander>("GameSettingsExpander")!.IsExpanded = true;
             var panel = w.FindControl<StackPanel>("GameSettingsPanel")!;
             var tabs = panel.GetLogicalDescendants().OfType<RadioButton>().Where(r => r.Classes.Contains("segment")).ToList();
             for (var t = 0; t < tabs.Count; t++)

@@ -91,6 +91,14 @@ public partial class MainWindow : Window
     /// <summary>Opens a page by its view name (e.g. "SettingsView").</summary>
     public void ShowPage(string viewName)
     {
+        if (viewName.StartsWith("RunnerView:", StringComparison.Ordinal))
+        {
+            var id = viewName["RunnerView:".Length..];
+            if (RunnerNavPanel.Children.OfType<RadioButton>().FirstOrDefault(r => Equals(r.Tag, id)) is not { } line)
+                throw new ArgumentException($"No runner page for '{id}' (not installed?).", nameof(viewName));
+            line.IsChecked = true;
+            return;
+        }
         var button = viewName switch
         {
             "HomeView" => HomeNavButton,
@@ -111,7 +119,7 @@ public partial class MainWindow : Window
         // previous button is still checked at this moment, so the page follows the sender.
         if (sender is not RadioButton { IsChecked: true } checkedButton) return;
         if (LaunchView == null || HomeView == null || PortStatusView == null || RunnersView == null || SettingsView == null || SaveView == null
-            || FoldersView == null) return;
+            || FoldersView == null || RunnerView == null) return;
         FlushLaunchOptionsSave();   // an edit made just before leaving Settings is saved
 
         HomeView.IsVisible = checkedButton == HomeNavButton;
@@ -121,6 +129,8 @@ public partial class MainWindow : Window
         RunnersView.IsVisible = checkedButton == RunnersNavButton;
         SettingsView.IsVisible = checkedButton == SettingsNavButton;
         FoldersView.IsVisible = checkedButton == FoldersNavButton;
+        RunnerView.IsVisible = checkedButton.Tag is string;
+        if (checkedButton.Tag is string runnerId) OpenRunnerPage(runnerId);
         UpdateTitleSection(checkedButton);
 
         if (checkedButton == HomeNavButton) LoadReleaseNotes();

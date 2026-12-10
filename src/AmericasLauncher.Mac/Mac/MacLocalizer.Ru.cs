@@ -371,5 +371,12 @@ Map multisampling ||| Сглаживание карты
 Variable-rate shading ||| Переменная частота затенения
 Time-of-day quality ||| Качество смены времени суток
 Texture level bias ||| Сдвиг уровней текстур
+1. Get the runner ||| 1. Получить раннер
+2. Play ||| 2. Играть
+3. Game settings ||| 3. Настройки игры
+Show in Finder ||| Показать в Finder
+Launch options ||| Параметры запуска
+F10 (fn+F10 on a Mac keyboard) shows the settings menu over the game: resolution, upscaler, frame generation and more, kept for the next launch. ||| F10 (fn+F10 на клавиатуре Mac) открывает меню настроек поверх игры: разрешение, масштабирование, генерация кадров и другое; выбор сохраняется на следующий запуск.
+First launch only: the runner translates the game's shaders, which can take several minutes, and the first minutes in the world are slower. ||| Только первый запуск: раннер переводит шейдеры игры, это может занять несколько минут, и первые минуты в мире игра идёт медленнее.
 """;
 }

@@ -78,6 +78,7 @@ public partial class MainWindow
         if (_launchStore.LoadProblem != null) Log("[!] " + _launchStore.LoadProblem);
         RunnerBox.SelectionChanged += (_, _) => { UpdateRecommendedText(); UpdateGameSettings(); };
         UpdateGameSettings();
+        InitRunnerPages();
         Closing += (_, _) => FlushLaunchOptionsSave();   // a launch-options edit made just before closing is saved
     }
 
@@ -219,18 +220,12 @@ public partial class MainWindow
     {
         GameSettingsPanel.Children.Clear();
         GameSettingsStatusText.Text = "";
+        GameSettingsCard.IsVisible = false;   // a runner page shows it only for a runner with the F10 menu
         if (Selected is not { } profile) return;
         var known = MacGameSettings.For(profile);
         var path = MacGameSettings.FilePath(profile, _catalog.Extras(profile));
-        if (known.Count == 0 || path is null)
-        {
-            GameSettingsPanel.Children.Add(new TextBlock
-            {
-                Text = MacLocalizer.T("This runner has no settings menu."), FontSize = 12,
-                Foreground = Brushes.SlateGray, TextWrapping = TextWrapping.Wrap
-            });
-            return;
-        }
+        if (known.Count == 0 || path is null) return;
+        GameSettingsCard.IsVisible = true;
         if (profile.Exe.EndsWith("play-mriya.sh", StringComparison.OrdinalIgnoreCase)) AddMemoryProfileRow(profile);
 
         IReadOnlyList<GameSettingEntry> entries = MacGameSettings.ReadDescribed(path);

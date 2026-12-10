@@ -87,6 +87,8 @@
                                 <TextBlock Text="Launch" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
+                        <!-- The installed runners, each opening its own page (as the Windows launcher's └── sub-pages of Launch) -->
+                        <StackPanel x:Name="RunnerNavPanel"/>
                         <Border Classes="nav-line"/>
                         <RadioButton x:Name="SaveNavButton" Classes="nav-radio" GroupName="Nav"
                                      IsCheckedChanged="Nav_Checked">
@@ -313,6 +315,104 @@
                         </Grid>
                     </Border>
                 </Grid>
+                <!-- VIEW: RUNNER (a sub-page of Launch, as the Windows launcher's runner pages: get the runner, play,
+                     its game settings, then the log). Its buttons are the Launch page's, mirrored by binding. -->
+                <Grid x:Name="RunnerView" IsVisible="False" RowDefinitions="*,Auto">
+                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="0,0,12,4">
+                            <TextBlock x:Name="RunnerPageTitle" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
+                            <TextBlock x:Name="RunnerPageDescription" FontSize="12.5" Foreground="#94A3B8"
+                                       TextWrapping="Wrap" Margin="0,4,0,12"/>
+
+                            <Border Classes="settings-card" Padding="20,14" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="1. Get the runner" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                    <TextBlock Text="{Binding #RunnerColorLegendText.Text}" FontSize="12" Foreground="#94A3B8"
+                                               TextWrapping="Wrap" Margin="0,4,0,2"/>
+                                    <TextBlock Text="{Binding #VersionText.Text}" FontSize="12" Foreground="#94A3B8"
+                                               TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                    <WrapPanel>
+                                        <Button Classes="patriot-blue-button" Margin="0,0,10,6"
+                                                Content="{Binding #UpdateSourceButton.Content}"
+                                                IsVisible="{Binding #UpdateSourceButton.IsVisible}"
+                                                IsEnabled="{Binding #UpdateSourceButton.IsEnabled}" Click="UpdateSource_Click"/>
+                                        <Button Classes="patriot-blue-button" Margin="0,0,10,6"
+                                                Content="{Binding #InstallButton.Content}"
+                                                IsEnabled="{Binding #InstallButton.IsEnabled}" Click="Install_Click"/>
+                                        <Button x:Name="RunnerPageGitHubButton" Classes="secondary-button" Content="GitHub"
+                                                Margin="0,0,10,6" Click="RunnerPageGitHub_Click"/>
+                                        <Button Classes="secondary-button" Content="Show in Finder" Margin="0,0,10,6"
+                                                Click="RunnerPageFolder_Click"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="settings-card" Padding="20,14" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="2. Play" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                    <WrapPanel Margin="0,8,0,0">
+                                        <Button Classes="patriot-blue-button patriot-red-button" Margin="0,0,10,6"
+                                                Content="{Binding #LaunchButton.Content}"
+                                                IsEnabled="{Binding #LaunchButton.IsEnabled}" Click="Launch_Click"/>
+                                        <Button Classes="patriot-blue-button" Margin="0,0,10,6"
+                                                Content="{Binding #ConsoleButton.Content}"
+                                                IsEnabled="{Binding #ConsoleButton.IsEnabled}" Click="Console_Click"/>
+                                        <Button Classes="patriot-blue-button" Margin="0,0,10,6"
+                                                Content="{Binding #UpscalerButton.Content}"
+                                                IsEnabled="{Binding #UpscalerButton.IsEnabled}" Click="Upscaler_Click"/>
+                                        <Button Classes="patriot-blue-button" Margin="0,0,10,6"
+                                                Content="{Binding #BenchButton.Content}"
+                                                IsVisible="{Binding #BenchButton.IsVisible}"
+                                                IsEnabled="{Binding #BenchButton.IsEnabled}" Click="Bench_Click"/>
+                                        <Button Classes="secondary-button" Content="Launch options" Margin="0,0,10,6"
+                                                Click="RunnerPageLaunchOptions_Click"/>
+                                    </WrapPanel>
+                                    <TextBlock x:Name="RunnerPageF10Hint" Foreground="#4ADE80" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,0"
+                                               Text="F10 (fn+F10 on a Mac keyboard) shows the settings menu over the game: resolution, upscaler, frame generation and more, kept for the next launch."/>
+                                    <TextBlock Foreground="#FACC15" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0"
+                                               Text="First launch only: the runner translates the game's shaders, which can take several minutes, and the first minutes in the world are slower."/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Game settings: the runner's F10 menu options, in the same settings.ini the menu writes -->
+                            <Border x:Name="GameSettingsCard" Classes="settings-card" Padding="20,10,20,14" Margin="0,0,0,10">
+                                <Expander x:Name="GameSettingsExpander" IsExpanded="False" Foreground="#F8FAFC" HorizontalAlignment="Stretch">
+                                    <Expander.Resources>
+                                        <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="Transparent"/>
+                                        <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="Transparent"/>
+                                        <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="Transparent"/>
+                                        <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="Transparent"/>
+                                        <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="Transparent"/>
+                                        <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="Transparent"/>
+                                        <SolidColorBrush x:Key="ExpanderContentBackground" Color="Transparent"/>
+                                        <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="Transparent"/>
+                                        <SolidColorBrush x:Key="ExpanderChevronForeground" Color="#F8FAFC"/>
+                                    </Expander.Resources>
+                                    <Expander.Header>
+                                        <TextBlock Text="3. Game settings" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                    </Expander.Header>
+                                    <StackPanel Margin="0,6,0,0">
+                                        <TextBlock Text="The options of the runner's settings menu over the game (F10, or fn+F10 on a Mac keyboard). They are saved to the same settings.ini the menu writes, so what you pick here is what the game starts with, and a change made in the menu shows here next time. &quot;default&quot; leaves the runner's own choice. Hover over an option for what it does."
+                                                   FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                        <StackPanel x:Name="GameSettingsPanel" Spacing="6"/>
+                                        <TextBlock x:Name="GameSettingsStatusText" FontSize="12" Foreground="#94A3B8"
+                                                   TextWrapping="Wrap" Margin="0,10,0,0"/>
+                                    </StackPanel>
+                                </Expander>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- The log: the Launch page's, mirrored -->
+                    <Border Grid.Row="1" Height="220" Background="#0F131C" BorderBrush="#273145" BorderThickness="1"
+                            CornerRadius="10" Padding="4" Margin="0,8,0,0">
+                        <TextBox x:Name="RunnerPageLog" Classes="log-box" IsReadOnly="True" TextWrapping="Wrap"
+                                 AcceptsReturn="True" Text="{Binding #LogBox.Text}"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 FontFamily="Menlo" FontSize="12.5" Padding="10"/>
+                    </Border>
+                </Grid>
+
                 <!-- VIEW: HOME -->
                 <ScrollViewer x:Name="HomeView" IsVisible="True" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
@@ -735,18 +835,6 @@
                                 <TextBox x:Name="RecommendedBodyText" Classes="code-box" IsReadOnly="True" TextWrapping="Wrap"
                                          FontFamily="Menlo" FontSize="11.5" Padding="10,8" MaxHeight="260"
                                          ScrollViewer.VerticalScrollBarVisibility="Auto"/>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Game settings: the runner's F10 menu options, in the same settings.ini the menu writes -->
-                        <Border Classes="settings-card" Margin="0,0,0,16">
-                            <StackPanel Margin="20,16,20,20">
-                                <TextBlock Text="Game Settings (F10 menu)" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
-                                <TextBlock Text="The options of the runner's settings menu over the game (F10, or fn+F10 on a Mac keyboard). They are saved to the same settings.ini the menu writes, so what you pick here is what the game starts with, and a change made in the menu shows here next time. &quot;default&quot; leaves the runner's own choice. Hover over an option for what it does."
-                                           FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,12"/>
-                                <StackPanel x:Name="GameSettingsPanel" Spacing="6"/>
-                                <TextBlock x:Name="GameSettingsStatusText" FontSize="12" Foreground="#94A3B8"
-                                           TextWrapping="Wrap" Margin="0,10,0,0"/>
                             </StackPanel>
                         </Border>
 
