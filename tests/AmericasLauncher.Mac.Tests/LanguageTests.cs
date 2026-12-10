@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using System.Reflection;
 using Avalonia.Controls;
+using Avalonia.LogicalTree;
 using Avalonia.Headless.XUnit;
 using AmericasLauncher.Mac;
 
@@ -93,6 +94,22 @@ public class LanguageTests
         Assert.Equal("Ajustes", NavText(w, "SettingsNavButton"));
         box.SelectedIndex = 0;
         Assert.Equal("Settings", NavText(w, "SettingsNavButton"));
+        w.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_Game_Settings_Tiles_Follow_A_Language_Change()
+    {
+        var w = Open();
+        w.FindControl<ListBox>("RunnerBox")!.SelectedItem = w.VisibleRunners.First(p => p.Id == "winmac");
+        var panel = w.FindControl<StackPanel>("GameSettingsPanel")!;
+        string[] Captions() => panel.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text ?? "").ToArray();
+        var box = w.FindControl<ComboBox>("LanguageBox")!;
+        box.SelectedIndex = 1;
+        Assert.Contains("РОЗДІЛЬНІСТЬ", Captions());
+        box.SelectedIndex = 0;
+        Assert.Contains("RESOLUTION", Captions());
+        Assert.DoesNotContain("РОЗДІЛЬНІСТЬ", Captions());
         w.Close();
     }
 }

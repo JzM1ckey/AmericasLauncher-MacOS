@@ -84,6 +84,8 @@ public partial class MainWindow : Window
         _config.Language = code;
         _configService.Save(_config);
         MacLocalizer.SetLanguage(code);
+        // The game settings' tiles are made translated (their captions are upper case), so make them again.
+        if (GameSettingsPanel != null) UpdateGameSettings();
         if (SidebarGrid != null) UpdateTitleSection(new[] { HomeNavButton, LaunchNavButton, SaveNavButton, FoldersNavButton,
             PortStatusNavButton, RunnersNavButton, SettingsNavButton }.First(b => b.IsChecked == true));
     }
