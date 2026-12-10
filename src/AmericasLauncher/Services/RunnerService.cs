@@ -56,14 +56,25 @@ public sealed class RunnerService
         return $"{size:0.##} {units[idx]}";
     }
 
+    /// <summary>Deletes <paramref name="path"/> and everything under it, read-only files too. Links are removed,
+    /// never followed: a Wine prefix links z: to the disk's root, and walking into it would touch the whole disk.</summary>
     public static void DeleteDirectorySafe(string path)
     {
         if (!Directory.Exists(path)) return;
-        foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+        if (new DirectoryInfo(path).LinkTarget != null)
         {
-            File.SetAttributes(file, FileAttributes.Normal);
+            Directory.Delete(path);   // the link itself
+            return;
         }
-        Directory.Delete(path, recursive: true);
+        var walk = new EnumerationOptions
+        {
+            RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true
+        };
+        foreach (var file in Directory.EnumerateFiles(path, "*", walk))
+        {
+            if ((File.GetAttributes(file) & FileAttributes.ReadOnly) != 0) File.SetAttributes(file, FileAttributes.Normal);
+        }
+        Directory.Delete(path, recursive: true);   // removes links without following them
     }
 
     public bool IsInstalled(RunnerProfile p) => File.Exists(ExePath(p));
