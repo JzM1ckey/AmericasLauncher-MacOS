@@ -49,16 +49,40 @@ public sealed class MacRunnerCatalog
 
     public static string FilePath => Path.Combine(AppContext.BaseDirectory, "Data", "runners.mac.json");
 
+    /// <summary>The user's own runners, in the same form as runners.mac.json, added after the bundled ones:
+    /// a runner of one's own (a local fork, a branch of one's own) that an update of the launcher does not
+    /// replace or remove. An id already in the bundled list is skipped.</summary>
+    public static string UserFilePath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AmericasLauncher", "runners.local.json");
+
     public static MacRunnerCatalog Load()
     {
-        var json = File.ReadAllText(FilePath);
-        var profiles = JsonSerializer.Deserialize<List<RunnerProfile>>(json) ?? new();
+        var profiles = new List<RunnerProfile>();
+        var extras = new Dictionary<string, MacRunnerExtras>(StringComparer.OrdinalIgnoreCase);
+        Read(File.ReadAllText(FilePath), profiles, extras);
+        if (File.Exists(UserFilePath))
+        {
+            try { Read(File.ReadAllText(UserFilePath), profiles, extras); }
+            catch (Exception ex) when (ex is JsonException or IOException)
+            {
+                Console.Error.WriteLine($"runners.local.json was not read: {ex.Message}");
+            }
+        }
+        return new MacRunnerCatalog(profiles, extras);
+    }
+
+    private static void Read(string json, List<RunnerProfile> profiles, Dictionary<string, MacRunnerExtras> extras)
+    {
+        var known = profiles.Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var added = (JsonSerializer.Deserialize<List<RunnerProfile>>(json) ?? new()).Where(p => !known.Contains(p.Id)).ToList();
+        profiles.AddRange(added);
+        var ids = added.Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         // The shared RunnerProfile ignores the "mac" block, so it is read in a second pass.
-        var extras = new Dictionary<string, MacRunnerExtras>(StringComparer.OrdinalIgnoreCase);
         using var doc = JsonDocument.Parse(json);
         foreach (var item in doc.RootElement.EnumerateArray())
         {
+            if (item.TryGetProperty("id", out var idProp) && !ids.Contains(idProp.GetString() ?? "")) continue;
             if (!item.TryGetProperty("id", out var id) || !item.TryGetProperty("mac", out var mac)) continue;
             extras[id.GetString() ?? ""] = new MacRunnerExtras(
                 Str(mac, "builtFile"), List(mac, "checks"), List(mac, "upscalers"), HomePath(Str(mac, "winePrefix")),
@@ -67,7 +91,6 @@ public sealed class MacRunnerCatalog
                 Str(mac, "shaderConverterEnv"),
                 Patches(mac));
         }
-        return new MacRunnerCatalog(profiles, extras);
     }
 
     public MacRunnerExtras Extras(RunnerProfile p) =>

@@ -161,6 +161,19 @@ Changes to the runner's own code for testing, off by default: runners run as pub
 This runner has no experimental patches. ||| Цей раннер не має експериментальних патчів.
 Patch: ON ||| Патч: УВІМК
 Patch: OFF ||| Патч: ВИМК
+Game Settings (F10 menu) ||| Налаштування гри (меню F10)
+The options of the runner's settings menu over the game (F10, or fn+F10 on a Mac keyboard). They are saved to the same settings.ini the menu writes, so what you pick here is what the game starts with, and a change made in the menu shows here next time. "default" leaves the runner's own choice. ||| Параметри меню налаштувань раннера поверх гри (F10, або fn+F10 на клавіатурі Mac). Вони зберігаються в той самий settings.ini, який пише меню: що виберете тут, з тим гра й запуститься, а зміна в меню з'явиться тут наступного разу. «default» лишає вибір самого раннера.
+This runner has no settings menu. ||| Цей раннер не має меню налаштувань.
+Memory profile (GB) ||| Профіль пам'яті (ГБ)
+auto picks by this Mac's memory. 16 squeezes the most (smaller stream budget, top texture levels left out); 18 and 24 give the game more. ||| auto вибирає за пам'яттю цього Mac. 16 стискає найбільше (менший бюджет потокового завантаження, без найвищих рівнів текстур); 18 і 24 дають грі більше.
+Resolution ||| Роздільність
+Frame-rate cap ||| Обмеження кадрів
+Upscaler mode ||| Режим апскейлу
+Upscaler (MetalFX) ||| Апскейлер (MetalFX)
+Frame generation ||| Генерація кадрів
+FG motion clean-up ||| Очищення руху для FG
+Window scaling ||| Масштабування вікна
+Frame-rate counter ||| Лічильник кадрів
 What it does: ||| Що робить:
 When to turn it on: ||| Коли вмикати:
 Variables passed while it is on: ||| Змінні, що передаються, поки він увімкнений:

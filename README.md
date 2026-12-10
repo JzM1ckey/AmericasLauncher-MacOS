@@ -92,6 +92,8 @@ and draw straight to Metal. All of them are **experimental and not playable yet*
 |---|---|---|---|
 | **MacBox GDK** (main) | Its own clean-room layer: CrossOver Wine with a native Metal backend | ✅ Install, update, launch; the main runner: first in the list, picked already in Quick Play and on the Launch page (experimental, new in 2.0.10). The launcher runs it as published. For testing, Settings > Experimental Patches can put a 16 GB memory patch and an M1 flat-colour fix on its code; each says what it does, when to turn it on and what its variables do. With the memory patch a 16 GB M1 Pro plays in the world for about 20 minutes ([below](#macbox-on-a-16-or-18-gb-mac)) | [0xjohnnydev/macbox-gdk](https://github.com/0xjohnnydev/macbox-gdk) |
 | MacBox GDK (srt fork) | [srt54558](https://github.com/srt54558/macbox-gdk)'s fork of MacBox, its `beta` branch | ✅ Install, update, launch, as published (no launcher patches). The fork already fits a 16 GB Mac with its own low-memory preset and has Metal fixes MacBox does not have yet; its beta branch fixed the dark interiors on a 16 GB M1 Pro. It shares MacBox's Wine build folder, so switching between the two can rebuild Wine's parts | [srt54558/macbox-gdk](https://github.com/srt54558/macbox-gdk) |
+| Mriya | Our own MacBox GDK build for 16 to 24 GB Macs: srt's beta merged in, memory profiles (16/18/24 GB, picked in Settings > Game Settings) and the F10 settings menu from WinMac | ✅ Install, update, launch. Updates come only from its own repository. The 16 GB profile is tested on a 16 GB M1 Pro; 18 and 24 are not yet | [JzM1ckey/Mriya](https://github.com/JzM1ckey/Mriya) |
+| WinMac | sahib453's MacBox fork with a native Metal backend and an F10 settings menu | ✅ Install, update, launch, as published. The first setup takes about an hour and needs the Game Porting Toolkit .dmg in Downloads | [sahib453/WinMac](https://github.com/sahib453/WinMac) |
 | BareMetalVI | VIctory, without Wine (native Metal) | ✅ Install, update, launch (experimental) | [BareMetalVI/BareMetalVI](https://github.com/BareMetalVI/BareMetalVI) |
 
 Removed because their repositories were taken down or blocked (December 2026): VIctory-macOS
@@ -207,7 +209,7 @@ More in [src/AmericasLauncher.Mac/README.md](src/AmericasLauncher.Mac/README.md)
 ## Credits
 
 Americas Launcher was created by [isaac-btw](https://github.com/isaac-btw/AmericasLauncher). This fork only adds
-the macOS version. Port Status uses [MetalWatch-VI](https://metalwatch-vi.github.io/); VIctory Halfwave is by halfwave50; BareMetalVI is by the [BareMetalVI](https://github.com/BareMetalVI) project; MacBox GDK is by [0xjohnnydev](https://github.com/0xjohnnydev/macbox-gdk), and the Metal changes the 16 GB patch carries come from the [srt54558/macbox-gdk](https://github.com/srt54558/macbox-gdk) fork.
+the macOS version. Port Status uses [MetalWatch-VI](https://metalwatch-vi.github.io/); VIctory Halfwave is by halfwave50; BareMetalVI is by the [BareMetalVI](https://github.com/BareMetalVI) project; MacBox GDK is by [0xjohnnydev](https://github.com/0xjohnnydev/macbox-gdk), WinMac is by [sahib453](https://github.com/sahib453/WinMac) (Mriya's F10 menu is ported from it), and the Metal changes the 16 GB patch carries come from the [srt54558/macbox-gdk](https://github.com/srt54558/macbox-gdk) fork.
 
 ## Support development
 

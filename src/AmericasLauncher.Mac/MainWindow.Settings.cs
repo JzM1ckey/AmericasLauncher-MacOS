@@ -76,8 +76,9 @@ public partial class MainWindow
 
         LaunchEnvRows.ItemsSource = _envRows;
         if (_launchStore.LoadProblem != null) Log("[!] " + _launchStore.LoadProblem);
-        RunnerBox.SelectionChanged += (_, _) => { UpdateRecommendedText(); UpdateExperimentalPatches(); };
+        RunnerBox.SelectionChanged += (_, _) => { UpdateRecommendedText(); UpdateExperimentalPatches(); UpdateGameSettings(); };
         UpdateExperimentalPatches();
+        UpdateGameSettings();
         Closing += (_, _) => FlushLaunchOptionsSave();   // a launch-options edit made just before closing is saved
     }
 
@@ -234,6 +235,106 @@ public partial class MainWindow
     }
 
     private static string PatchLabel(ExperimentalPatch patch, bool on) => on ? "Patch: ON" : "Patch: OFF";
+
+    // ---- Memory profile (Mriya's play-mriya.sh reads MACBOX_MEMORY_PROFILE) --------------------------
+
+    /// <summary>A row choosing how hard the runner squeezes memory: by the Mac's memory (auto), or 16, 18 or 24 GB
+    /// and more. Kept as MACBOX_MEMORY_PROFILE in the runner's Launch Options, where it shows too.</summary>
+    private void AddMemoryProfileRow(RunnerProfile profile)
+    {
+        const string name = "MACBOX_MEMORY_PROFILE";
+        var items = new List<string> { "auto", "16", "18", "24" };
+        var current = _launchStore.Get(profile.Id)?.Env.GetValueOrDefault(name) ?? "auto";
+        if (!items.Contains(current)) items.Add(current);
+        var box = new ComboBox { ItemsSource = items, SelectedItem = current, Width = 220, HorizontalAlignment = HorizontalAlignment.Left };
+        box.SelectionChanged += (_, _) =>
+        {
+            if (box.SelectedItem is not string value) return;
+            var saved = _launchStore.Get(profile.Id);
+            var options = new RunnerLaunchOptions
+            {
+                Env = new Dictionary<string, string>(saved?.Env ?? new(), StringComparer.OrdinalIgnoreCase),
+                ExtraArgs = saved?.ExtraArgs ?? ""
+            };
+            if (value == "auto") options.Env.Remove(name); else options.Env[name] = value;
+            _launchStore.Set(profile.Id, options);
+            GameSettingsStatusText.Text = _launchStore.Save() is { } error
+                ? $"Not saved: {error}"
+                : $"Saved: memory profile {value}. It applies at the next start.";
+            if (_launchOptionsRunner?.Id == profile.Id) ShowLaunchOptions(profile);
+        };
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("220,*") };
+        row.Children.Add(new TextBlock
+        {
+            Text = "Memory profile (GB)", FontSize = 13, Foreground = Brush.Parse("#E2E8F0"), VerticalAlignment = VerticalAlignment.Center
+        });
+        Grid.SetColumn(box, 1);
+        row.Children.Add(box);
+        GameSettingsPanel.Children.Add(row);
+        GameSettingsPanel.Children.Add(new TextBlock
+        {
+            Text = "auto picks by this Mac's memory. 16 squeezes the most (smaller stream budget, top texture levels left out); 18 and 24 give the game more.",
+            FontSize = 12, Foreground = Brushes.SlateGray, TextWrapping = TextWrapping.Wrap
+        });
+    }
+
+    // ---- Game settings (the runner's F10 menu) ----------------------------------------------------------------
+
+    /// <summary>The selected runner's F10 menu options, read from and written to its settings.ini.</summary>
+    private void UpdateGameSettings()
+    {
+        GameSettingsPanel.Children.Clear();
+        GameSettingsStatusText.Text = "";
+        if (Selected is not { } profile) return;
+        var options = MacGameSettings.For(profile);
+        var path = MacGameSettings.FilePath(profile, _catalog.Extras(profile));
+        if (options.Count == 0 || path is null)
+        {
+            GameSettingsPanel.Children.Add(new TextBlock
+            {
+                Text = "This runner has no settings menu.", FontSize = 12,
+                Foreground = Brushes.SlateGray, TextWrapping = TextWrapping.Wrap
+            });
+            return;
+        }
+        if (profile.Exe.EndsWith("play-mriya.sh", StringComparison.OrdinalIgnoreCase)) AddMemoryProfileRow(profile);
+        var values = MacGameSettings.Read(path);
+        foreach (var option in options)
+        {
+            var items = new List<string> { "default" };
+            items.AddRange(option.Choices);
+            var current = values.TryGetValue(option.Key, out var v) ? v : "default";
+            if (!items.Contains(current, StringComparer.OrdinalIgnoreCase)) items.Add(current);
+            var box = new ComboBox
+            {
+                ItemsSource = items, Width = 220, HorizontalAlignment = HorizontalAlignment.Left,
+                SelectedItem = items.First(i => i.Equals(current, StringComparison.OrdinalIgnoreCase))
+            };
+            box.SelectionChanged += (_, _) =>
+            {
+                if (box.SelectedItem is not string value) return;
+                try
+                {
+                    MacGameSettings.Write(path, option.Key, value);
+                    GameSettingsStatusText.Text = $"Saved: {option.Key} = {value}";
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    GameSettingsStatusText.Text = $"Not saved: {ex.Message}";
+                }
+            };
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("220,*") };
+            var label = new TextBlock
+            {
+                Text = option.Label, FontSize = 13, Foreground = Brush.Parse("#E2E8F0"), VerticalAlignment = VerticalAlignment.Center
+            };
+            row.Children.Add(label);
+            Grid.SetColumn(box, 1);
+            row.Children.Add(box);
+            GameSettingsPanel.Children.Add(row);
+        }
+        GameSettingsStatusText.Text = File.Exists(path) ? $"File: {path}" : $"The file will be made at: {path}";
+    }
 
     /// <summary>The switches of the patches on the Settings page now, by patch file.</summary>
     private readonly Dictionary<string, ToggleButton> _patchToggles = new();

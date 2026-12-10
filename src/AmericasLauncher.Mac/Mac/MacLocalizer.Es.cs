@@ -161,6 +161,19 @@ Changes to the runner's own code for testing, off by default: runners run as pub
 This runner has no experimental patches. ||| Este runner no tiene parches experimentales.
 Patch: ON ||| Parche: ACTIVADO
 Patch: OFF ||| Parche: DESACTIVADO
+Game Settings (F10 menu) ||| Ajustes del juego (menú F10)
+The options of the runner's settings menu over the game (F10, or fn+F10 on a Mac keyboard). They are saved to the same settings.ini the menu writes, so what you pick here is what the game starts with, and a change made in the menu shows here next time. "default" leaves the runner's own choice. ||| Las opciones del menú de ajustes del runner sobre el juego (F10, o fn+F10 en un teclado Mac). Se guardan en el mismo settings.ini que escribe el menú: lo que elijas aquí es con lo que arranca el juego, y un cambio hecho en el menú aparece aquí la próxima vez. «default» deja la elección del propio runner.
+This runner has no settings menu. ||| Este runner no tiene menú de ajustes.
+Memory profile (GB) ||| Perfil de memoria (GB)
+auto picks by this Mac's memory. 16 squeezes the most (smaller stream budget, top texture levels left out); 18 and 24 give the game more. ||| auto elige según la memoria de este Mac. 16 aprieta más (menor presupuesto de streaming, sin los niveles de textura más altos); 18 y 24 dan más al juego.
+Resolution ||| Resolución
+Frame-rate cap ||| Límite de fotogramas
+Upscaler mode ||| Modo de escalado
+Upscaler (MetalFX) ||| Escalador (MetalFX)
+Frame generation ||| Generación de fotogramas
+FG motion clean-up ||| Limpieza de movimiento (FG)
+Window scaling ||| Escalado de ventana
+Frame-rate counter ||| Contador de fotogramas
 What it does: ||| Qué hace:
 When to turn it on: ||| Cuándo activarlo:
 Variables passed while it is on: ||| Variables que se pasan mientras está activado:
