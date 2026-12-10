@@ -208,60 +208,126 @@ public partial class MainWindow
 
     // ---- Game settings (the runner's F10 menu) ----------------------------------------------------------------
 
-    /// <summary>The selected runner's F10 menu options, read from and written to its settings.ini.</summary>
+    /// <summary>The tab of the Game Settings card last picked; kept while the runner changes.</summary>
+    private string _gameSettingsTab = "Picture";
+
+    /// <summary>The selected runner's F10 menu options, read from and written to its settings.ini: in tabs and
+    /// sections like the Windows launcher's runner settings, a tile each (its name, its values, when it takes
+    /// effect). The options and their descriptions come from the file's own comments; before the runner has
+    /// written the file, the few main ones it is known to have.</summary>
     private void UpdateGameSettings()
     {
         GameSettingsPanel.Children.Clear();
         GameSettingsStatusText.Text = "";
         if (Selected is not { } profile) return;
-        var options = MacGameSettings.For(profile);
+        var known = MacGameSettings.For(profile);
         var path = MacGameSettings.FilePath(profile, _catalog.Extras(profile));
-        if (options.Count == 0 || path is null)
+        if (known.Count == 0 || path is null)
         {
             GameSettingsPanel.Children.Add(new TextBlock
             {
-                Text = "This runner has no settings menu.", FontSize = 12,
+                Text = MacLocalizer.T("This runner has no settings menu."), FontSize = 12,
                 Foreground = Brushes.SlateGray, TextWrapping = TextWrapping.Wrap
             });
             return;
         }
         if (profile.Exe.EndsWith("play-mriya.sh", StringComparison.OrdinalIgnoreCase)) AddMemoryProfileRow(profile);
+
+        IReadOnlyList<GameSettingEntry> entries = MacGameSettings.ReadDescribed(path);
+        if (entries.Count == 0)
+            entries = known.Select(o => new GameSettingEntry("picture", o.Key, o.Label, "", o.Choices, true)).ToList();
         var values = MacGameSettings.Read(path);
-        foreach (var option in options)
+        var byTab = entries.GroupBy(e => MacGameSettings.Place(e).Tab).ToDictionary(g => g.Key, g => g.ToList());
+        var tabs = MacGameSettings.Tabs.Where(byTab.ContainsKey).Concat(byTab.Keys.Except(MacGameSettings.Tabs)).ToList();
+        if (!tabs.Contains(_gameSettingsTab)) _gameSettingsTab = tabs[0];
+
+        var bar = new WrapPanel();
+        var host = new ContentControl { Margin = new Thickness(0, 4, 0, 0) };
+        foreach (var tab in tabs)
         {
-            var items = new List<string> { "default" };
-            items.AddRange(option.Choices);
-            var current = values.TryGetValue(option.Key, out var v) ? v : "default";
-            if (!items.Contains(current, StringComparer.OrdinalIgnoreCase)) items.Add(current);
-            var box = new ComboBox
+            var segment = new RadioButton
             {
-                ItemsSource = items, Width = 220, HorizontalAlignment = HorizontalAlignment.Left,
-                SelectedItem = items.First(i => i.Equals(current, StringComparison.OrdinalIgnoreCase))
+                Content = MacLocalizer.T(tab), GroupName = "game-settings-tab", IsChecked = tab == _gameSettingsTab
             };
-            box.SelectionChanged += (_, _) =>
+            segment.Classes.Add("segment");
+            segment.IsCheckedChanged += (_, _) =>
             {
-                if (box.SelectedItem is not string value) return;
-                try
-                {
-                    MacGameSettings.Write(path, option.Key, value);
-                    GameSettingsStatusText.Text = $"Saved: {option.Key} = {value}";
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    GameSettingsStatusText.Text = $"Not saved: {ex.Message}";
-                }
+                if (segment.IsChecked != true) return;
+                _gameSettingsTab = tab;
+                host.Content = GameSettingsTab(byTab[tab], values, path);
             };
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("220,*") };
-            var label = new TextBlock
-            {
-                Text = option.Label, FontSize = 13, Foreground = Brush.Parse("#E2E8F0"), VerticalAlignment = VerticalAlignment.Center
-            };
-            row.Children.Add(label);
-            Grid.SetColumn(box, 1);
-            row.Children.Add(box);
-            GameSettingsPanel.Children.Add(row);
+            bar.Children.Add(segment);
         }
-        GameSettingsStatusText.Text = File.Exists(path) ? $"File: {path}" : $"The file will be made at: {path}";
+        var barBorder = new Border { Child = bar, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) };
+        barBorder.Classes.Add("segment-bar");
+        GameSettingsPanel.Children.Add(barBorder);
+        host.Content = GameSettingsTab(byTab[_gameSettingsTab], values, path);
+        GameSettingsPanel.Children.Add(host);
+        GameSettingsStatusText.Text = File.Exists(path)
+            ? MacLocalizer.T("File: " + path)
+            : MacLocalizer.T("Start the game once with this runner: it writes the file with every option. It will be at: " + path);
+    }
+
+    /// <summary>One tab of the Game Settings card: its sections, each a header over a row of tiles.</summary>
+    private Control GameSettingsTab(List<GameSettingEntry> entries, Dictionary<string, string> values, string path)
+    {
+        var content = new StackPanel();
+        foreach (var section in entries.GroupBy(e => MacGameSettings.Place(e).Section))
+        {
+            content.Children.Add(new TextBlock
+            {
+                Text = MacLocalizer.T(section.Key), FontSize = 13, FontWeight = FontWeight.SemiBold,
+                Foreground = Brush.Parse("#F8FAFC"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8)
+            });
+            var tiles = new WrapPanel();
+            foreach (var entry in section) tiles.Children.Add(GameSettingTile(entry, values, path));
+            content.Children.Add(tiles);
+        }
+        return content;
+    }
+
+    /// <summary>A tile: the option's name, its values ("default" first) and when a change takes effect; its
+    /// description is the tooltip. A pick is written to settings.ini at once.</summary>
+    private Control GameSettingTile(GameSettingEntry entry, Dictionary<string, string> values, string path)
+    {
+        var tile = new StackPanel { Width = 236, Margin = new Thickness(0, 0, 14, 14) };
+        if (entry.Hint.Length > 0) ToolTip.SetTip(tile, MacLocalizer.T(entry.Hint));
+        tile.Children.Add(new TextBlock
+        {
+            Text = MacLocalizer.T(entry.Label).ToUpperInvariant(), FontSize = 11, FontWeight = FontWeight.SemiBold,
+            Foreground = Brush.Parse("#94A3B8"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4)
+        });
+        var items = new List<string> { "default" };
+        items.AddRange(entry.Choices);
+        var current = values.TryGetValue(entry.Key, out var v) ? v : "default";
+        if (!items.Contains(current, StringComparer.OrdinalIgnoreCase)) items.Add(current);
+        var box = new ComboBox
+        {
+            ItemsSource = items, Width = 224, HorizontalAlignment = HorizontalAlignment.Left,
+            SelectedItem = items.First(i => i.Equals(current, StringComparison.OrdinalIgnoreCase))
+        };
+        box.Classes.Add("modern-combo-box");
+        box.SelectionChanged += (_, _) =>
+        {
+            if (box.SelectedItem is not string value) return;
+            try
+            {
+                MacGameSettings.Write(path, entry.Key, value);
+                values[entry.Key] = value;
+                GameSettingsStatusText.Text = MacLocalizer.T($"Saved: {entry.Label} = {value}");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                GameSettingsStatusText.Text = MacLocalizer.T("Not saved: " + ex.Message);
+            }
+        };
+        tile.Children.Add(box);
+        tile.Children.Add(new TextBlock
+        {
+            Text = MacLocalizer.T(entry.Now ? "Takes effect at once" : "Takes effect at the next start"), FontSize = 11,
+            Foreground = Brush.Parse(entry.Now ? "#4ADE80" : "#FACC15"), Margin = new Thickness(0, 3, 0, 0)
+        });
+        return tile;
     }
 
     // ---- Custom runners ---------------------------------------------------------------------------------------

@@ -157,7 +157,7 @@ Each runner's own project recommends settings for how to run the game. They are 
 Recommended settings: ON ||| Ajustes recomendados: ON
 Recommended settings: OFF ||| Ajustes recomendados: OFF
 Game Settings (F10 menu) ||| Ajustes del juego (menú F10)
-The options of the runner's settings menu over the game (F10, or fn+F10 on a Mac keyboard). They are saved to the same settings.ini the menu writes, so what you pick here is what the game starts with, and a change made in the menu shows here next time. "default" leaves the runner's own choice. ||| Las opciones del menú de ajustes del runner sobre el juego (F10, o fn+F10 en un teclado Mac). Se guardan en el mismo settings.ini que escribe el menú: lo que elijas aquí es con lo que arranca el juego, y un cambio hecho en el menú aparece aquí la próxima vez. «default» deja la elección del propio runner.
+The options of the runner's settings menu over the game (F10, or fn+F10 on a Mac keyboard). They are saved to the same settings.ini the menu writes, so what you pick here is what the game starts with, and a change made in the menu shows here next time. "default" leaves the runner's own choice. Hover over an option for what it does. ||| Las opciones del menú de ajustes del runner sobre el juego (F10, o fn+F10 en un teclado Mac). Se guardan en el mismo settings.ini que escribe el menú: lo que elijas aquí es con lo que arranca el juego, y un cambio hecho en el menú aparece aquí la próxima vez. «default» deja la elección del propio runner. Pasa el cursor sobre una opción para ver qué hace.
 This runner has no settings menu. ||| Este runner no tiene menú de ajustes.
 Memory profile (GB) ||| Perfil de memoria (GB)
 auto picks by this Mac's memory. 16 squeezes the most (smaller stream budget, top texture levels left out); 18 and 24 give the game more. ||| auto elige según la memoria de este Mac. 16 aprieta más (menor presupuesto de streaming, sin los niveles de textura más altos); 18 y 24 dan más al juego.
@@ -268,5 +268,108 @@ Render targets are not laid over scattered pieces of the game's memory: in tests
 Pieces of the game's memory are not joined for render targets: in tests the game then read garbage and crashed. ||| Los trozos de memoria del juego no se unen para los render targets: en las pruebas el juego leía basura y se cerraba.
 The compute copies of depth buffers get memory of their own. ||| Las copias de cálculo de los búferes de profundidad tienen su propia memoria.
 GPU memory the game has not touched for a while stays in place, as in the tested run. ||| La memoria GPU que el juego no ha tocado en un rato se queda en su sitio, como en la prueba que funcionó.
+Picture ||| Imagen
+Ray tracing and shadows ||| Trazado de rayos y sombras
+Lighting and effects ||| Iluminación y efectos
+Textures and detail ||| Texturas y detalle
+Water and volumetrics ||| Agua y efectos volumétricos
+Controls ||| Controles
+Output ||| Salida
+Upscaling ||| Escalado
+Frames ||| Fotogramas
+Keyboard, mouse and trackpad ||| Teclado, ratón y trackpad
+Untested: the title reads these, their effect on a Mac is not known yet ||| Sin probar: el juego los lee, su efecto en Mac aún no se conoce
+Takes effect at once ||| Efecto inmediato
+Takes effect at the next start ||| Efecto en el próximo inicio
+File: {0} ||| Archivo: {0}
+Not saved: {0} ||| No guardado: {0}
+Start the game once with this runner: it writes the file with every option. It will be at: {0} ||| Inicia el juego una vez con este runner: escribe el archivo con todas las opciones. Estará en: {0}
+Render scale (title's) ||| Escala de renderizado (del juego)
+Temporal anti-aliasing ||| Antialiasing temporal
+Motion blur ||| Desenfoque de movimiento
+Motion blur limit ||| Límite del desenfoque de movimiento
+Motion blur scale ||| Intensidad del desenfoque de movimiento
+Gamma ||| Gamma
+Sync interval ||| Intervalo de sincronización
+Desired frame rate ||| Fotogramas deseados
+Sun shadow quality ||| Calidad de sombras del sol
+Global illumination quality ||| Calidad de la iluminación global
+Graphics quality preset ||| Ajuste de calidad gráfica
+Lighting quality ||| Calidad de iluminación
+Local shadow quality ||| Calidad de sombras locales
+Mirror quality ||| Calidad de espejos
+Particle quality ||| Calidad de partículas
+Reflection quality ||| Calidad de reflejos
+Subsurface scattering ||| Dispersión subsuperficial
+Tessellation ||| Teselado
+Texture quality ||| Calidad de texturas
+Volumetrics quality ||| Calidad de efectos volumétricos
+Water quality ||| Calidad del agua
+Light through thin surfaces ||| Luz a través de superficies finas
+Ray-tracing structure quality ||| Calidad de la estructura de trazado
+Damage models ||| Modelos de daños
+Decal quality ||| Calidad de calcomanías
+Decoration texture shift ||| Desplazamiento de texturas de decoración
+Deep surface quality ||| Calidad de superficies profundas
+Sun screen-space shadows ||| Sombras del sol en pantalla
+Fur display quality ||| Calidad del pelaje
+Grass detail distance ||| Distancia de detalle de la hierba
+Hair memory budget ||| Memoria del pelo
+Hair simulation quality ||| Calidad de simulación del pelo
+Object detail distance ||| Distancia de detalle de objetos
+Texture distance, all ||| Distancia de texturas, todas
+Texture distance, high mat ||| Distancia de texturas, materiales altos
+Texture distance, medium mat ||| Distancia de texturas, materiales medios
+Texture distance, low mat ||| Distancia de texturas, materiales bajos
+Texture distance, buildings ||| Distancia de texturas, edificios
+Texture distance, objects ||| Distancia de texturas, objetos
+Texture distance, HD models ||| Distancia de texturas, modelos HD
+Texture distance, lone HD ||| Distancia de texturas, HD sueltos
+Texture distance, distant ||| Distancia de texturas, lejanas
+Texture distance, far 1 ||| Distancia de texturas, lejos 1
+Texture distance, far 2 ||| Distancia de texturas, lejos 2
+Texture distance, far 3 ||| Distancia de texturas, lejos 3
+Texture distance, far 4 ||| Distancia de texturas, lejos 4
+Small object cull size ||| Tamaño de descarte de objetos pequeños
+Texture upgrades a frame ||| Mejoras de texturas por fotograma
+Texture streaming quality ||| Calidad del streaming de texturas
+Lens flare resolution shift ||| Desplazamiento de resolución de destellos
+People texture limit ||| Límite de texturas de personas
+People props texture limit ||| Límite de texturas de accesorios
+Parallax occlusion quality ||| Calidad de oclusión por paralaje
+Ray-traced sun shadows ||| Sombras del sol con trazado de rayos
+Ray-traced local shadows ||| Sombras locales con trazado de rayos
+Ray-traced distant lights ||| Luces lejanas con trazado de rayos
+Ray-traced moving shadows ||| Sombras en movimiento con trazado de rayos
+See-through shadow quality ||| Calidad de sombras transparentes
+Tinted see-through shadows ||| Sombras transparentes tintadas
+Grass shadows ||| Sombras de la hierba
+Long shadows ||| Sombras largas
+Particle shadows ||| Sombras de partículas
+Soft shadows ||| Sombras suaves
+Sharpening strength (adv.) ||| Intensidad de nitidez (avanzado)
+Screen-space samples ||| Muestras en pantalla
+Transfer queues ||| Colas de transferencia
+Tree quality ||| Calidad de árboles
+Tree tessellation ||| Teselado de árboles
+Imposter quality ||| Calidad de impostores
+Vehicle detail bias ||| Sesgo de detalle de vehículos
+Vehicle texture limit ||| Límite de texturas de vehículos
+High-detail vehicles ||| Vehículos de alto detalle
+Volumetric lighting quality ||| Calidad de iluminación volumétrica
+Volumetric full resolution ||| Efectos volumétricos a resolución completa
+Water lighting quality ||| Calidad de iluminación del agua
+Water reflection width ||| Ancho del reflejo del agua
+Water reflection height ||| Alto del reflejo del agua
+Water screen-space reflection ||| Reflejos del agua en pantalla
+Water simulation quality ||| Calidad de simulación del agua
+Water wave simulation ||| Simulación de olas
+Water tessellation ||| Teselado del agua
+Weapon texture limit ||| Límite de texturas de armas
+Height-map shadow quality ||| Calidad de sombras del mapa de alturas
+Map multisampling ||| Multimuestreo del mapa
+Variable-rate shading ||| Sombreado de tasa variable
+Time-of-day quality ||| Calidad del ciclo día-noche
+Texture level bias ||| Sesgo de niveles de textura
 """;
 }

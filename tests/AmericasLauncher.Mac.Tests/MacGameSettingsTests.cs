@@ -1,0 +1,65 @@
+using AmericasLauncher.Mac;
+using Xunit;
+
+namespace AmericasLauncher.Tests;
+
+public class MacGameSettingsTests
+{
+    [Fact]
+    public void Described_Options_Come_From_The_Files_Comments_In_Tabs()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"settings-{Guid.NewGuid():N}.ini");
+        File.WriteAllText(file, """
+            ; The layer's settings for this title.
+
+            ; Settings whose effect was read in the title's code.
+            [picture]
+
+            ; Resolution. Output size the title renders at.
+            ; Values: default, 1920x1080, 1280x720. Takes effect at the next start (once, at start). MACBOX_RESOLUTION wins over it.
+            resolution = default
+
+            ; Gamma. The picture's gamma.
+            ; Values: default, 0 to 3. Takes effect at once.
+            gamma = 2
+
+            ; Motion blur scale. Strength of the motion blur.
+            ; Values: default, 0.25, 0.5, 1. Takes effect at once.
+            motion_blur_scale = default
+
+            no_comment = 1
+
+            [untested]
+
+            ; Ray-traced sun shadows. Ray-traced shadows of the sun.
+            ; Values: default, low, medium, high, ultra. Takes effect at once.
+            rt_directional_shadows = default
+
+            ; Water quality. Quality of the water.
+            ; Values: default, low, high. Takes effect at once.
+            water_quality = default
+            """);
+        try
+        {
+            var all = MacGameSettings.ReadDescribed(file);
+            Assert.Equal(["resolution", "gamma", "motion_blur_scale", "rt_directional_shadows", "water_quality"], all.Select(e => e.Key));
+            var resolution = all[0];
+            Assert.Equal("Resolution", resolution.Label);
+            Assert.Equal(["1920x1080", "1280x720"], resolution.Choices);
+            Assert.False(resolution.Now);
+            Assert.Contains("Output size the title renders at.", resolution.Hint);
+            Assert.Equal(["0", "1", "2", "3"], all[1].Choices);
+            Assert.True(all[1].Now);
+            Assert.Equal(["0.25", "0.5", "1"], all[2].Choices);
+
+            Assert.Equal(("Picture", "Output"), MacGameSettings.Place(resolution));
+            Assert.Equal(("Picture", "Frames"), MacGameSettings.Place(all[2]));
+            Assert.Equal(("Ray tracing and shadows", MacGameSettings.Untested), MacGameSettings.Place(all[3]));
+            Assert.Equal(("Water and volumetrics", MacGameSettings.Untested), MacGameSettings.Place(all[4]));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+}

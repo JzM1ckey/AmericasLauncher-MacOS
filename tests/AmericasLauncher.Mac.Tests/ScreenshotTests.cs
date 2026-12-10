@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Avalonia.LogicalTree;
 
 namespace AmericasLauncher.Tests;
 
@@ -40,6 +41,31 @@ public class ScreenshotTests
 #pragma warning disable CS0618   // Save(Stream): the new overload only adds encoder options, PNG defaults are fine
             w.CaptureRenderedFrame()!.Save(png);
 #pragma warning restore CS0618
+        }
+        // The Game Settings card of Mriya, with the settings.ini a Mac run wrote (SCREENSHOT_SETTINGS_INI), each tab.
+        var ini = Environment.GetEnvironmentVariable("SCREENSHOT_SETTINGS_INI");
+        if (!string.IsNullOrEmpty(ini) && File.Exists(ini))
+        {
+            var catalog = AmericasLauncher.Mac.MacRunnerCatalog.Load();
+            var mriya = catalog.Profiles.First(p => p.Id == "mriya");
+            var target = AmericasLauncher.Mac.MacGameSettings.FilePath(mriya, catalog.Extras(mriya))!;
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(ini, target, overwrite: true);
+            w.ShowPage("SettingsView");
+            w.FindControl<ListBox>("RunnerBox")!.SelectedItem = w.VisibleRunners.First(p => p.Id == "mriya");
+            var panel = w.FindControl<StackPanel>("GameSettingsPanel")!;
+            var tabs = panel.GetLogicalDescendants().OfType<RadioButton>().Where(r => r.Classes.Contains("segment")).ToList();
+            for (var t = 0; t < tabs.Count; t++)
+            {
+                tabs[t].IsChecked = true;
+                for (var i = 0; i < 5; i++) Dispatcher.UIThread.RunJobs();
+                panel.BringIntoView();
+                for (var i = 0; i < 5; i++) Dispatcher.UIThread.RunJobs();
+                using var png = File.Create(Path.Combine(dir, $"GameSettings-{t}.png"));
+#pragma warning disable CS0618
+                w.CaptureRenderedFrame()!.Save(png);
+#pragma warning restore CS0618
+            }
         }
         w.Close();
     }

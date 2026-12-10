@@ -132,7 +132,10 @@ public class MacCachesTests
 
         Assert.Equal(caches.Order(), MacCaches.Existing().Select(e => e.Path).Order());
         var failed = new List<string>();
-        Assert.Equal(25, MacCaches.ClearAll(failed));
+        // Other tests may write into the same runner caches meanwhile: the bytes there now, at least our 25.
+        var bytes = caches.Sum(c => new DirectoryInfo(c).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length));
+        Assert.True(bytes >= 25);
+        Assert.Equal(bytes, MacCaches.ClearAll(failed));
 
         Assert.Empty(failed);
         Assert.All(caches, c => Assert.False(Directory.Exists(c)));

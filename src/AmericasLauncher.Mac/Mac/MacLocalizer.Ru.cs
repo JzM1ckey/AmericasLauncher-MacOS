@@ -157,7 +157,7 @@ Each runner's own project recommends settings for how to run the game. They are 
 Recommended settings: ON ||| Рекомендуемые настройки: ВКЛ
 Recommended settings: OFF ||| Рекомендуемые настройки: ВЫКЛ
 Game Settings (F10 menu) ||| Настройки игры (меню F10)
-The options of the runner's settings menu over the game (F10, or fn+F10 on a Mac keyboard). They are saved to the same settings.ini the menu writes, so what you pick here is what the game starts with, and a change made in the menu shows here next time. "default" leaves the runner's own choice. ||| Параметры меню настроек раннера поверх игры (F10, или fn+F10 на клавиатуре Mac). Они сохраняются в тот же settings.ini, который пишет меню: что выберете здесь, с тем игра и запустится, а изменение в меню появится здесь в следующий раз. «default» оставляет выбор самого раннера.
+The options of the runner's settings menu over the game (F10, or fn+F10 on a Mac keyboard). They are saved to the same settings.ini the menu writes, so what you pick here is what the game starts with, and a change made in the menu shows here next time. "default" leaves the runner's own choice. Hover over an option for what it does. ||| Параметры меню настроек раннера поверх игры (F10, или fn+F10 на клавиатуре Mac). Они сохраняются в тот же settings.ini, который пишет меню: что выберете здесь, с тем игра и запустится, а изменение в меню появится здесь в следующий раз. «default» оставляет выбор самого раннера. Наведите на параметр, чтобы увидеть, что он делает.
 This runner has no settings menu. ||| У этого раннера нет меню настроек.
 Memory profile (GB) ||| Профиль памяти (ГБ)
 auto picks by this Mac's memory. 16 squeezes the most (smaller stream budget, top texture levels left out); 18 and 24 give the game more. ||| auto выбирает по памяти этого Mac. 16 сжимает сильнее всего (меньший бюджет потоковой загрузки, без верхних уровней текстур); 18 и 24 дают игре больше.
@@ -268,5 +268,108 @@ Render targets are not laid over scattered pieces of the game's memory: in tests
 Pieces of the game's memory are not joined for render targets: in tests the game then read garbage and crashed. ||| Куски памяти игры не объединяются для render target'ов: в тестах игра тогда читала мусор и вылетала.
 The compute copies of depth buffers get memory of their own. ||| Вычислительные копии буферов глубины получают отдельную память.
 GPU memory the game has not touched for a while stays in place, as in the tested run. ||| GPU-память, которой игра давно не касалась, остаётся на месте, как в проверенном запуске.
+Picture ||| Изображение
+Ray tracing and shadows ||| Трассировка и тени
+Lighting and effects ||| Освещение и эффекты
+Textures and detail ||| Текстуры и детализация
+Water and volumetrics ||| Вода и объёмные эффекты
+Controls ||| Управление
+Output ||| Вывод
+Upscaling ||| Масштабирование
+Frames ||| Кадры
+Keyboard, mouse and trackpad ||| Клавиатура, мышь и трекпад
+Untested: the title reads these, their effect on a Mac is not known yet ||| Не проверены: игра их читает, но как они действуют на Mac, пока неизвестно
+Takes effect at once ||| Действует сразу
+Takes effect at the next start ||| Действует со следующего запуска
+File: {0} ||| Файл: {0}
+Not saved: {0} ||| Не сохранено: {0}
+Start the game once with this runner: it writes the file with every option. It will be at: {0} ||| Запустите игру с этим раннером один раз: он запишет файл со всеми параметрами. Файл будет здесь: {0}
+Render scale (title's) ||| Масштаб рендеринга (игры)
+Temporal anti-aliasing ||| Временное сглаживание
+Motion blur ||| Размытие в движении
+Motion blur limit ||| Предел размытия в движении
+Motion blur scale ||| Сила размытия в движении
+Gamma ||| Гамма
+Sync interval ||| Интервал синхронизации
+Desired frame rate ||| Желаемая частота кадров
+Sun shadow quality ||| Качество теней от солнца
+Global illumination quality ||| Качество глобального освещения
+Graphics quality preset ||| Пресет качества графики
+Lighting quality ||| Качество освещения
+Local shadow quality ||| Качество теней от ламп
+Mirror quality ||| Качество зеркал
+Particle quality ||| Качество частиц
+Reflection quality ||| Качество отражений
+Subsurface scattering ||| Подповерхностное рассеивание
+Tessellation ||| Тесселяция
+Texture quality ||| Качество текстур
+Volumetrics quality ||| Качество объёмных эффектов
+Water quality ||| Качество воды
+Light through thin surfaces ||| Свет сквозь тонкие поверхности
+Ray-tracing structure quality ||| Качество структуры трассировки
+Damage models ||| Модели повреждений
+Decal quality ||| Качество декалей
+Decoration texture shift ||| Сдвиг текстур декора
+Deep surface quality ||| Качество глубоких поверхностей
+Sun screen-space shadows ||| Экранные тени от солнца
+Fur display quality ||| Качество меха
+Grass detail distance ||| Дальность деталей травы
+Hair memory budget ||| Память для волос
+Hair simulation quality ||| Качество симуляции волос
+Object detail distance ||| Дальность деталей объектов
+Texture distance, all ||| Дальность текстур, все
+Texture distance, high mat ||| Дальность текстур, высокие материалы
+Texture distance, medium mat ||| Дальность текстур, средние материалы
+Texture distance, low mat ||| Дальность текстур, низкие материалы
+Texture distance, buildings ||| Дальность текстур, здания
+Texture distance, objects ||| Дальность текстур, объекты
+Texture distance, HD models ||| Дальность текстур, HD-модели
+Texture distance, lone HD ||| Дальность текстур, отдельные HD
+Texture distance, distant ||| Дальность текстур, дальние
+Texture distance, far 1 ||| Дальность текстур, далеко 1
+Texture distance, far 2 ||| Дальность текстур, далеко 2
+Texture distance, far 3 ||| Дальность текстур, далеко 3
+Texture distance, far 4 ||| Дальность текстур, далеко 4
+Small object cull size ||| Размер отсечения мелких объектов
+Texture upgrades a frame ||| Обновлений текстур за кадр
+Texture streaming quality ||| Качество потоковых текстур
+Lens flare resolution shift ||| Сдвиг разрешения бликов
+People texture limit ||| Предел текстур людей
+People props texture limit ||| Предел текстур вещей людей
+Parallax occlusion quality ||| Качество параллакса
+Ray-traced sun shadows ||| Трассированные тени от солнца
+Ray-traced local shadows ||| Трассированные тени от ламп
+Ray-traced distant lights ||| Трассированные дальние огни
+Ray-traced moving shadows ||| Трассированные тени движущихся объектов
+See-through shadow quality ||| Качество теней прозрачных поверхностей
+Tinted see-through shadows ||| Цветные тени прозрачных поверхностей
+Grass shadows ||| Тени травы
+Long shadows ||| Длинные тени
+Particle shadows ||| Тени частиц
+Soft shadows ||| Мягкие тени
+Sharpening strength (adv.) ||| Сила резкости (доп.)
+Screen-space samples ||| Экранные выборки
+Transfer queues ||| Очереди передачи
+Tree quality ||| Качество деревьев
+Tree tessellation ||| Тесселяция деревьев
+Imposter quality ||| Качество дальних заменителей
+Vehicle detail bias ||| Сдвиг детализации машин
+Vehicle texture limit ||| Предел текстур машин
+High-detail vehicles ||| Машины с высокой детализацией
+Volumetric lighting quality ||| Качество объёмного освещения
+Volumetric full resolution ||| Объёмные эффекты в полном разрешении
+Water lighting quality ||| Качество освещения воды
+Water reflection width ||| Ширина отражения в воде
+Water reflection height ||| Высота отражения в воде
+Water screen-space reflection ||| Экранные отражения на воде
+Water simulation quality ||| Качество симуляции воды
+Water wave simulation ||| Симуляция волн
+Water tessellation ||| Тесселяция воды
+Weapon texture limit ||| Предел текстур оружия
+Height-map shadow quality ||| Качество теней карты высот
+Map multisampling ||| Сглаживание карты
+Variable-rate shading ||| Переменная частота затенения
+Time-of-day quality ||| Качество смены времени суток
+Texture level bias ||| Сдвиг уровней текстур
 """;
 }

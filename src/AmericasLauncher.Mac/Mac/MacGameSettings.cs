@@ -8,6 +8,12 @@ namespace AmericasLauncher.Mac;
 /// its label and the values the menu offers. "default" leaves the runner's own choice.</summary>
 public sealed record GameSetting(string Key, string Label, IReadOnlyList<string> Choices);
 
+/// <summary>One option as the runner's settings.ini describes it (the comment lines above its key): its file
+/// section ("picture", "controls", "untested"), label, description, values and whether a change takes effect at
+/// once. "default" is not among <see cref="Choices"/>: it is always offered first.</summary>
+public sealed record GameSettingEntry(
+    string Section, string Key, string Label, string Hint, IReadOnlyList<string> Choices, bool Now);
+
 /// <summary>
 /// The settings file of a runner's F10 menu (WinMac's, and MacBox's port of it): settings.ini beside the title's
 /// saves in the runner's Wine prefix (drive_c/users/&lt;user&gt;/AppData/Local/&lt;runner&gt;/data/&lt;title id&gt;). The
@@ -119,6 +125,87 @@ public static class MacGameSettings
         File.WriteAllLines(tmp, lines);
         File.Move(tmp, path, overwrite: true);
     }
+
+    /// <summary>Every option the file describes, in file order. A key without its two comment lines (a label line
+    /// and a "Values:" line) is left out; an empty list when there is no file.</summary>
+    public static IReadOnlyList<GameSettingEntry> ReadDescribed(string path)
+    {
+        var entries = new List<GameSettingEntry>();
+        if (!File.Exists(path)) return entries;
+        var section = "";
+        var notes = new List<string>();
+        foreach (var raw in File.ReadAllLines(path))
+        {
+            var t = raw.Trim();
+            if (t.Length == 0) { notes.Clear(); continue; }
+            if (t[0] == '[') { section = t.Trim('[', ']').Trim().ToLowerInvariant(); notes.Clear(); continue; }
+            if (t[0] is ';' or '#') { notes.Add(t.TrimStart(';', '#').Trim()); continue; }
+            if (Entry(raw) is { } e && Describe(section, e.Key, notes) is { } entry) entries.Add(entry);
+            notes.Clear();
+        }
+        return entries;
+    }
+
+    /// <summary>"Label. Description." then "Values: default, a, b. Takes effect at once ..." as an entry.</summary>
+    internal static GameSettingEntry? Describe(string section, string key, IReadOnlyList<string> notes)
+    {
+        var at = notes.ToList().FindIndex(n => n.StartsWith("Values:", StringComparison.Ordinal));
+        if (at < 1) return null;
+        var text = string.Join(" ", notes.Take(at));
+        var dot = text.IndexOf(". ", StringComparison.Ordinal);
+        var label = (dot < 0 ? text : text[..dot]).TrimEnd('.');
+        var description = dot < 0 ? "" : text[(dot + 2)..];
+        var valuesLine = string.Join(" ", notes.Skip(at))["Values:".Length..].Trim();
+        var end = valuesLine.IndexOf(". ", StringComparison.Ordinal);
+        var list = (end < 0 ? valuesLine : valuesLine[..end]).TrimEnd('.');
+        var effect = end < 0 ? "" : valuesLine[(end + 2)..];
+        var choices = new List<string>();
+        foreach (var item in list.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (item.Equals("default", StringComparison.OrdinalIgnoreCase)) continue;
+            var range = item.Split(" to ");
+            if (range.Length == 2 && int.TryParse(range[0], out var from) && int.TryParse(range[1], out var to)
+                && to >= from && to - from <= 100)
+                for (var n = from; n <= to; n++) choices.Add(n.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            else
+                choices.Add(item);
+        }
+        if (label.Length == 0 || choices.Count == 0) return null;
+        var hint = string.Join(" ", new[] { description, effect }.Where(x => x.Length > 0));
+        return new GameSettingEntry(section, key, label, hint, choices,
+            effect.StartsWith("Takes effect at once", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>The launcher's tab and section of an option, like the Windows launcher's runner settings:
+    /// what was read in the title's code by kind, the untested rest by what it touches.</summary>
+    public static (string Tab, string Section) Place(GameSettingEntry e)
+    {
+        var k = e.Key.ToLowerInvariant();
+        if (e.Section == "controls") return ("Controls", "Keyboard, mouse and trackpad");
+        if (e.Section != "untested")
+        {
+            if (k.Contains("frame_generation") || k.StartsWith("motion_blur", StringComparison.Ordinal)) return ("Picture", "Frames");
+            if (k.Contains("upscal") || k is "scaling_mode" or "taa" or "present_filter" or "sharpen_intensity") return ("Picture", "Upscaling");
+            return ("Picture", "Output");
+        }
+        if (k.StartsWith("rt_", StringComparison.Ordinal) || k.Contains("shadow") || k == "bvh_quality")
+            return ("Ray tracing and shadows", Untested);
+        if (k.StartsWith("tex", StringComparison.Ordinal) || k.Contains("texture") || k.Contains("lod") || k.Contains("mip")
+            || k.Contains("cull") || k.Contains("decoration") || k.Contains("tree") || k.Contains("imposter")
+            || k.Contains("vehicle") || k.Contains("hair") || k.Contains("fur") || k.Contains("tessellation")
+            || k is "pom_quality" or "damage_models_enabled")
+            return ("Textures and detail", Untested);
+        if (k.StartsWith("water", StringComparison.Ordinal) || k.StartsWith("volumetrics", StringComparison.Ordinal))
+            return ("Water and volumetrics", Untested);
+        return ("Lighting and effects", Untested);
+    }
+
+    /// <summary>The section title of the options the runner has not checked.</summary>
+    public const string Untested = "Untested: the title reads these, their effect on a Mac is not known yet";
+
+    /// <summary>The tabs in the order they are shown.</summary>
+    public static readonly string[] Tabs =
+        ["Picture", "Ray tracing and shadows", "Lighting and effects", "Textures and detail", "Water and volumetrics", "Controls"];
 
     private static (string Key, string Value)? Entry(string line)
     {
