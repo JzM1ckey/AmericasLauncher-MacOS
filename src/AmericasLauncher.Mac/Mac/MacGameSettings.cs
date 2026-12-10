@@ -51,7 +51,6 @@ public static class MacGameSettings
     /// <summary>The runner's data folder name under AppData/Local, or null when it has no F10 menu.</summary>
     private static string? DataName(RunnerProfile p) =>
         p.Id.StartsWith("winmac", StringComparison.OrdinalIgnoreCase) ? "winmac"
-        : p.Id.Equals("mriya", StringComparison.OrdinalIgnoreCase) ? "macbox"   // MacBox's own runners have no F10 menu
         : null;
 
     /// <summary>The options the launcher shows for this runner; empty for a runner without the menu.</summary>

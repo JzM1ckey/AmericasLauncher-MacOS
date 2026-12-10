@@ -8,8 +8,8 @@ A Mac version of [Americas Launcher](https://github.com/isaac-btw/AmericasLaunch
 that sets up, updates and starts Xbox Series X|S (GDK) compatibility layers ("runners"). This fork rebuilds its
 interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple Silicon Macs (M1 and newer).
 
-> **Work in progress.** The launcher's main runner is **MacBox GDK**; with **Mriya**, its memory-tuned build, a 16 GB M1 Pro
-> plays in the world at about 8-10 fps. The native BareMetalVI reaches the world too, at under 1 fps. See
+> **Work in progress.** The launcher's main runner is **MacBox GDK**; on a 16 GB Mac **WinMac** looks and fits best.
+> The native BareMetalVI reaches the world too, at under 1 fps. See
 > [Mac runners](#mac-runners).
 
 > **Runners can disappear at any moment.** Many runner repositories have already been taken down from GitHub
@@ -90,9 +90,8 @@ and draw straight to Metal. All of them are **experimental and not playable yet*
 
 | Runner | Based on | In the launcher | Repository |
 |---|---|---|---|
-| **MacBox GDK** (main) | Its own clean-room layer: CrossOver Wine with a native Metal backend | ✅ Install, update, launch; the main runner: first in the list, picked already in Quick Play and on the Launch page (experimental, new in 2.0.10). The launcher runs it as published. On a 16 or 18 GB Mac use Mriya instead (Experimental Patches were removed in 2.2.0) | [0xjohnnydev/macbox-gdk](https://github.com/0xjohnnydev/macbox-gdk) |
+| **MacBox GDK** (main) | Its own clean-room layer: CrossOver Wine with a native Metal backend | ✅ Install, update, launch; the main runner: first in the list, picked already in Quick Play and on the Launch page (experimental, new in 2.0.10). The launcher runs it as published. On a 16 or 18 GB Mac use WinMac instead (Experimental Patches were removed in 2.2.0) | [0xjohnnydev/macbox-gdk](https://github.com/0xjohnnydev/macbox-gdk) |
 | MacBox GDK (srt fork) | [srt54558](https://github.com/srt54558/macbox-gdk)'s fork of MacBox, its `beta` branch | ✅ Install, update, launch, as published (no launcher patches). The fork already fits a 16 GB Mac with its own low-memory preset and has Metal fixes MacBox does not have yet; its beta branch fixed the dark interiors on a 16 GB M1 Pro. It shares MacBox's Wine build folder, so switching between the two can rebuild Wine's parts | [srt54558/macbox-gdk](https://github.com/srt54558/macbox-gdk) |
-| Mriya | Our own MacBox GDK build for 16 to 24 GB Macs: srt's beta merged in, memory profiles (16/18/24 GB, picked in Settings > Game Settings) and the F10 settings menu from WinMac | ✅ Install, update, launch. Updates come only from its own repository. The 16 GB profile is tested on a 16 GB M1 Pro; 18 and 24 are not yet | [JzM1ckey/Mriya](https://github.com/JzM1ckey/Mriya) |
 | WinMac | sahib453's MacBox fork with a native Metal backend and an F10 settings menu | ✅ Install, update, launch, as published. The first setup takes about an hour and needs the Game Porting Toolkit .dmg in Downloads | [sahib453/WinMac](https://github.com/sahib453/WinMac) |
 | BareMetalVI | VIctory, without Wine (native Metal) | ✅ Install, update, launch (experimental) | [BareMetalVI/BareMetalVI](https://github.com/BareMetalVI/BareMetalVI) |
 
@@ -112,40 +111,8 @@ It also needs [rustup](https://rustup.rs).
 ### MacBox on a 16 or 18 GB Mac
 
 MacBox as published asks for more memory than a 16 GB Mac has: the game's stream pool alone is sized for a
-console (3977 MB as a Series S), and macOS lets the GPU keep only part of the Mac's memory in place. The
-**Mriya** runner (since 2.2.0; it replaces the experimental patches of 2.0.16 to 2.1.4) has this memory work
-built in, with a memory profile for 16, 18 and 24 GB Macs (Settings > Game Settings). Its 16 GB profile:
-
-- the game's render targets and depth copies are made over the game's own memory, as on the console, instead
-  of memory of their own;
-- the stream pool is 2600 MB (`MACBOX_STREAM_BUDGET_MB`); the resolution is picked in the F10 menu or Game Settings;
-- the finest levels of large textures stay out of GPU memory, unused textures are capped, texture heaps are exact,
-  shader containers wait on disk;
-- GPU memory the game has not touched for 600 frames is let go in 32 MB pieces, so macOS can compress it
-  instead of keeping it in place. On a 16 GB M1 Pro this alone took about 1.5 GB off the memory macOS keeps in place.
-- it carries srt54558/macbox-gdk's beta, keeps shaders' texture and
-  memory marks on (`MACBOX_READ_MARKS`, `MACBOX_WRITE_MARKS`; without them the screen at the boat turned white and
-  the cutscenes stopped) and no longer writes the loading status into the window title.
-
-Measured on a 16 GB M1 Pro (Series S, 720p): before, a 2500 MB stream pool ran out of GPU memory after about
-3.5 minutes; with the memory work the game played about 23 minutes, through the bank to the boat mission, at about
-10 fps, with about 1.7 GB let go and no GPU errors. That run had every other app closed and macOS's limits on
-memory kept in place raised (they go back after a restart):
-
-```bash
-sudo sysctl vm.global_user_wire_limit=14000000000 vm.user_wire_limit=14000000000 iogpu.wired_limit_mb=13000
-```
-
-The stream pool can be changed with `MACBOX_STREAM_BUDGET_MB` in Launch Options: below about 1600 the world does
-not load, and below about 2200 objects and animations start to go missing.
-
-On an **18 GB** Mac Mriya's 18 GB profile gives render targets and depth copies memory of their own
-(`MACBOX_TARGETS_IN_TITLE`, `MACBOX_TARGETS_SCATTERED`, `MACBOX_JOIN_VIEWS`, `MACBOX_TWINS_IN_TITLE` and
-`MACBOX_COLD_UNRESIDENT` all `0`) and a 2500 MB pool. On an 18 GB M3 Pro the 16 GB setup froze in the dense prison
-scene with a GPU page fault; with these settings it went through it (about 24,000 frames, no GPU errors, 10-30 fps;
-thanks to @onionfart, [#2](https://github.com/JzM1ckey/AmericasLauncher-MacOS/issues/2)). Known issue: once in a
-while the game still crashes after 10-20 minutes in the world; MacBox's crash report in its log names what owns
-each address.
+console (3977 MB as a Series S). On a 16 or 18 GB Mac use **WinMac**, which gives textures up when memory runs low
+and keeps the picture sharp. (The Mriya runner of 2.2.0 to 2.2.3 has been removed.)
 
 Before installing MacBox GDK (or a VIctory-based Custom Runner), download Apple's **Game Porting Toolkit** yourself: sign in at
 [developer.apple.com](https://developer.apple.com/download/all/?q=game%20porting%20toolkit) (a free Apple account
@@ -204,7 +171,7 @@ More in [src/AmericasLauncher.Mac/README.md](src/AmericasLauncher.Mac/README.md)
 ## Credits
 
 Americas Launcher was created by [isaac-btw](https://github.com/isaac-btw/AmericasLauncher). This fork only adds
-the macOS version. Port Status uses [MetalWatch-VI](https://metalwatch-vi.github.io/); VIctory Halfwave is by halfwave50; BareMetalVI is by the [BareMetalVI](https://github.com/BareMetalVI) project; MacBox GDK is by [0xjohnnydev](https://github.com/0xjohnnydev/macbox-gdk), WinMac is by [sahib453](https://github.com/sahib453/WinMac) (Mriya's F10 menu is ported from it), and the Metal changes the 16 GB patch carries come from the [srt54558/macbox-gdk](https://github.com/srt54558/macbox-gdk) fork.
+the macOS version. Port Status uses [MetalWatch-VI](https://metalwatch-vi.github.io/); VIctory Halfwave is by halfwave50; BareMetalVI is by the [BareMetalVI](https://github.com/BareMetalVI) project; MacBox GDK is by [0xjohnnydev](https://github.com/0xjohnnydev/macbox-gdk), WinMac is by [sahib453](https://github.com/sahib453/WinMac), and the Metal changes the 16 GB patch carries come from the [srt54558/macbox-gdk](https://github.com/srt54558/macbox-gdk) fork.
 
 ## Support development
 

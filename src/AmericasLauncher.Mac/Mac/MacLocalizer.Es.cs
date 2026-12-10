@@ -151,8 +151,6 @@ Three slots for your own runners. Enter the GitHub repository URL without .git a
 2. Custom Runner 2 ||| 2. Runner personalizado 2
 3. Custom Runner 3 ||| 3. Runner personalizado 3
 Cleared. This Custom Runner's buttons are disabled until a GitHub URL is set. ||| Borrado. Los botones de este runner personalizado están desactivados hasta que se indique una URL de GitHub.
-Saved: memory profile {0}. It applies at the next start. ||| Guardado: perfil de memoria {0}. Se aplica en el próximo inicio.
-Saved: ray tracing {0}. It applies at the next start. ||| Guardado: trazado de rayos {0}. Se aplica en el próximo inicio.
 Saved: {0} ||| Guardado: {0}
 Recommended Settings ||| Ajustes recomendados
 Each runner's own project recommends settings for how to run the game. They are applied every time you launch. Your own Launch Options below win over them. On Apple Silicon a runner's general recommendations are used. ||| El proyecto de cada runner recomienda ajustes para ejecutar el juego. Se aplican en cada lanzamiento. Tus propias opciones de lanzamiento de abajo tienen prioridad. En Apple Silicon se usan las recomendaciones generales del runner.
@@ -161,8 +159,6 @@ Recommended settings: OFF ||| Ajustes recomendados: OFF
 Game Settings (F10 menu) ||| Ajustes del juego (menú F10)
 The options of the runner's settings menu over the game (F10, or fn+F10 on a Mac keyboard). They are saved to the same settings.ini the menu writes, so what you pick here is what the game starts with, and a change made in the menu shows here next time. "default" leaves the runner's own choice. Hover over an option for what it does. ||| Las opciones del menú de ajustes del runner sobre el juego (F10, o fn+F10 en un teclado Mac). Se guardan en el mismo settings.ini que escribe el menú: lo que elijas aquí es con lo que arranca el juego, y un cambio hecho en el menú aparece aquí la próxima vez. «default» deja la elección del propio runner. Pasa el cursor sobre una opción para ver qué hace.
 This runner has no settings menu. ||| Este runner no tiene menú de ajustes.
-Memory profile (GB) ||| Perfil de memoria (GB)
-auto picks by this Mac's memory. 16 squeezes the most (render targets laid over the game's memory); 16 and 18 give textures up when memory runs low; 24 gives the game more. ||| auto elige según la memoria de este Mac. 16 aprieta más (destinos de renderizado en la memoria del juego); 16 y 18 liberan texturas cuando falta memoria; 24 da más al juego.
 Resolution ||| Resolución
 Frame-rate cap ||| Límite de fotogramas
 Upscaler mode ||| Modo de escalado
@@ -380,7 +376,5 @@ Show in Finder ||| Mostrar en Finder
 Launch options ||| Opciones de inicio
 F10 (fn+F10 on a Mac keyboard) shows the settings menu over the game: resolution, upscaler, frame generation and more, kept for the next launch. ||| F10 (fn+F10 en un teclado Mac) muestra el menú de ajustes sobre el juego: resolución, escalado, generación de fotogramas y más, guardados para el próximo inicio.
 First launch only: the runner translates the game's shaders, which can take several minutes, and the first minutes in the world are slower. ||| Solo el primer inicio: el runner traduce los shaders del juego, lo que puede tardar varios minutos, y los primeros minutos en el mundo van más lentos.
-Ray tracing ||| Trazado de rayos
-full traces every ray the game asks for. light is WinMac's way: the ray-tracing structures are not built and the light they give is estimated, which saves memory and is faster but loses ray-traced shadows and reflections. ||| full traza todos los rayos que pide el juego. light es como WinMac: no se construyen las estructuras de trazado y su luz se estima, lo que ahorra memoria y es más rápido, pero sin sombras ni reflejos trazados.
 """;
 }

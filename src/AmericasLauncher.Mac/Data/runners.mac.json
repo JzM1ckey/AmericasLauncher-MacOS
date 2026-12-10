@@ -55,33 +55,6 @@
     "branch": "beta"
   },
   {
-    "id": "mriya",
-    "name": "Mriya",
-    "gitUrl": "https://github.com/JzM1ckey/Mriya",
-    "dependencies": [],
-    "buildCommands": [
-      "./setup.sh"
-    ],
-    "exe": "tools/macos/play-mriya.sh",
-    "launchArgs": "run --execute \"{gameExe}\"",
-    "notes": "MacBox GDK for 16-24 GB Macs: srt's beta, memory profiles (16/18/24 GB) and the F10 settings menu",
-    "mac": {
-      "builtFile": "target/x86_64-pc-windows-gnullvm/release/gdk-run.exe",
-      "checks": [
-        "arm64",
-        "macos15",
-        "rosetta",
-        "xcode",
-        "brew",
-        "gptk",
-        "disk15"
-      ],
-      "upscalers": [],
-      "winePrefix": "~/Library/Caches/macbox-gdk/wineprefix",
-      "console": "s"
-    }
-  },
-  {
     "id": "winmac",
     "name": "WinMac",
     "gitUrl": "https://github.com/sahib453/WinMac",
