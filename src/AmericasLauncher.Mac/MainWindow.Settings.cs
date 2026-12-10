@@ -212,7 +212,7 @@ public partial class MainWindow
     private void AddMriyaRows(RunnerProfile profile)
     {
         AddLaunchChoiceRow(profile, "MACBOX_MEMORY_PROFILE", "Memory profile (GB)", ["auto", "16", "18", "24"],
-            "auto picks by this Mac's memory. 16 squeezes the most (smaller stream budget, textures given up when memory runs low); 18 and 24 give the game more.",
+            "auto picks by this Mac's memory. 16 squeezes the most (render targets laid over the game's memory); 16 and 18 give textures up when memory runs low; 24 gives the game more.",
             "memory profile");
         AddLaunchChoiceRow(profile, "MACBOX_RAY_TRACING", "Ray tracing", ["full", "light"],
             "full traces every ray the game asks for. light is WinMac's way: the ray-tracing structures are not built and the light they give is estimated, which saves memory and is faster but loses ray-traced shadows and reflections.",

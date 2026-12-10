@@ -162,7 +162,7 @@ Game Settings (F10 menu) ||| Налаштування гри (меню F10)
 The options of the runner's settings menu over the game (F10, or fn+F10 on a Mac keyboard). They are saved to the same settings.ini the menu writes, so what you pick here is what the game starts with, and a change made in the menu shows here next time. "default" leaves the runner's own choice. Hover over an option for what it does. ||| Параметри меню налаштувань раннера поверх гри (F10, або fn+F10 на клавіатурі Mac). Вони зберігаються в той самий settings.ini, який пише меню: що виберете тут, з тим гра й запуститься, а зміна в меню з'явиться тут наступного разу. «default» лишає вибір самого раннера. Наведіть на параметр, щоб побачити, що він робить.
 This runner has no settings menu. ||| Цей раннер не має меню налаштувань.
 Memory profile (GB) ||| Профіль пам'яті (ГБ)
-auto picks by this Mac's memory. 16 squeezes the most (smaller stream budget, textures given up when memory runs low); 18 and 24 give the game more. ||| auto вибирає за пам'яттю цього Mac. 16 стискає найбільше (менший бюджет потокового завантаження, текстури звільняються, коли пам'яті замало); 18 і 24 дають грі більше.
+auto picks by this Mac's memory. 16 squeezes the most (render targets laid over the game's memory); 16 and 18 give textures up when memory runs low; 24 gives the game more. ||| auto вибирає за пам'яттю цього Mac. 16 стискає найбільше (цілі рендерингу розміщуються в пам'яті гри); 16 і 18 звільняють текстури, коли пам'яті замало; 24 дає грі більше.
 Resolution ||| Роздільність
 Frame-rate cap ||| Обмеження кадрів
 Upscaler mode ||| Режим апскейлу

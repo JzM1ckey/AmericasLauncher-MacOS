@@ -162,7 +162,7 @@ Game Settings (F10 menu) ||| Ajustes del juego (menú F10)
 The options of the runner's settings menu over the game (F10, or fn+F10 on a Mac keyboard). They are saved to the same settings.ini the menu writes, so what you pick here is what the game starts with, and a change made in the menu shows here next time. "default" leaves the runner's own choice. Hover over an option for what it does. ||| Las opciones del menú de ajustes del runner sobre el juego (F10, o fn+F10 en un teclado Mac). Se guardan en el mismo settings.ini que escribe el menú: lo que elijas aquí es con lo que arranca el juego, y un cambio hecho en el menú aparece aquí la próxima vez. «default» deja la elección del propio runner. Pasa el cursor sobre una opción para ver qué hace.
 This runner has no settings menu. ||| Este runner no tiene menú de ajustes.
 Memory profile (GB) ||| Perfil de memoria (GB)
-auto picks by this Mac's memory. 16 squeezes the most (smaller stream budget, textures given up when memory runs low); 18 and 24 give the game more. ||| auto elige según la memoria de este Mac. 16 aprieta más (menor presupuesto de streaming, texturas liberadas cuando falta memoria); 18 y 24 dan más al juego.
+auto picks by this Mac's memory. 16 squeezes the most (render targets laid over the game's memory); 16 and 18 give textures up when memory runs low; 24 gives the game more. ||| auto elige según la memoria de este Mac. 16 aprieta más (destinos de renderizado en la memoria del juego); 16 y 18 liberan texturas cuando falta memoria; 24 da más al juego.
 Resolution ||| Resolución
 Frame-rate cap ||| Límite de fotogramas
 Upscaler mode ||| Modo de escalado
