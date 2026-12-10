@@ -5,3 +5,4 @@ obj/
 *.suo
 publish/
 *.log
+.DS_Store
