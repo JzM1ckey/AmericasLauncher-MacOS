@@ -26,10 +26,10 @@ interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple 
 | Stage | What | State |
 |---|---|---|
 | 1 | The full interface on macOS: Home, Launch, Port Status, Runners, Settings | ✅ Done |
-| 2 | Installing, updating, starting and stopping Mac runners (MacBox GDK, WinMac, Palmera, BareMetalVI) through their own scripts | ✅ Done |
+| 2 | Installing, updating, starting and stopping Mac runners (MacBox GDK and its srt fork, WinMac, Palmera, BareMetalVI) through their own scripts | ✅ Done |
 | 2 | Port Status for Mac runners, from [MetalWatch-VI](https://metalwatch-vi.github.io/) | ✅ Done |
 | 2 | The interface in English, Ukrainian, Russian, French or Spanish | ✅ Done |
-| 2 | Quick Play, the Save page, settings for 16 GB Macs | ✅ Done |
+| 2 | Quick Play, runner pages, the Save and Folders pages, Game Settings (F10 menu) | ✅ Done |
 | 2 | BareMetalVI, a native runner (no Wine), with settings for 16 GB Macs | ✅ Preview |
 | 3 | A `.app` you can download ([Releases](https://github.com/JzM1ckey/AmericasLauncher-MacOS/releases)) that updates itself | ✅ Preview |
 | 4 | More Mac runners (Palmera added in 2.2.6), notarized app | 🚧 In progress |
@@ -56,20 +56,28 @@ What works on the Mac:
   developers. A 16 GB M1 Pro measured 1.6 s a frame (0.62 fps) at about 1,800 draws.
 - **Game controllers:** Xbox pads work as they are. DualSense and DualShock 4 pads are set up to reach the game as
   Xbox pads (Wine's `DisableHidraw`), which the launcher does in the runner's Wine prefix before a launch.
+- **Runner pages:** every installed runner has its own line under Launch in the sidebar. Its page has
+  1. Get the runner (status, version, Install / Update, GitHub, Show in Finder), 2. Play (Launch, Xbox profile,
+  upscaler, launch options) and, for a runner with an F10 menu such as WinMac, 3. Game settings: the options of
+  that menu (resolution, frame-rate cap, upscaler, frame generation and more) in tabs, saved to the same
+  settings.ini.
 - **Upscaler** per runner in Runner Settings: the game's own, AMD FSR (pick the folder with
   `amd_fidelityfx_upscaler_dx12.dll` in Settings), or Off. Palmera upscales with Apple's MetalFX by default (`PALMERA_FIDELITYFX_METALFX`, `PALMERA_METALFX_FG=0` turns frame generation off). MacBox GDK does its own upscaling with Apple's MetalFX:
   set `MACBOX_FIDELITYFX_METALFX` to `spatial` or `temporal` in its Launch Options (temporal resolves the
   dithered hair and glass that spatial leaves dotted).
-- **Language:** English, Ukrainian, Russian, French or Spanish, picked under the version in the sidebar (logs and release
-  notes stay in English).
+- **Language:** English, Ukrainian, Russian, French or Spanish, picked in Settings (logs and release notes stay
+  in English).
 - **Port Status:** every public Apple Silicon effort as [MetalWatch-VI](https://metalwatch-vi.github.io/) ranks
   it, from its JSON API (score, milestone, best fps, track, verification), with its changelog. When MetalWatch
   cannot be reached, [`data/mac-status.json`](data/mac-status.json) (kept by hand) is used.
   "What changed" shows that file's notes and each runner's latest commit from GitHub. Portwatch VI tracks only
   Windows runners, so it is not used on the Mac.
-- **Save:** the save folder of a VIctory based runner, found in its Wine prefix
-  (`drive_c/users/<user>/AppData/Local/victory/data/<TITLE_ID>/saves`), with a button to open it in Finder. Each
-  runner keeps its own saves. **Mods** is not available yet: no Apple Silicon runner loads mods.
+- **Save:** pick a runner from the list and see its save folder in its Wine prefix (MacBox GDK, its srt fork,
+  WinMac and the VIctory-based runners each keep their own), with a button to open it in Finder. **Mods** is not
+  available yet: no Apple Silicon runner loads mods.
+- **Folders:** each runner's folder and build (branch and commit), with Add local folder (use a copy you already
+  have), Move folder (for example to another disk) and Open folder. Paths with spaces are refused, since Wine's
+  build breaks on them.
 - **Launcher updates:** Settings > **Check for Updates** finds a newer Mac release here, and **Update Now**
   downloads it, checks its version and puts it in place of the old app, then opens it again. With **Auto Update**
   on, that happens as soon as the launcher opens.
@@ -95,6 +103,8 @@ and draw straight to Metal. All of them are **experimental and not playable yet*
 | WinMac | sahib453's MacBox fork with a native Metal backend and an F10 settings menu | ✅ Install, update, launch, as published. The first setup takes about an hour and needs the Game Porting Toolkit .dmg in Downloads | [sahib453/WinMac](https://github.com/sahib453/WinMac) |
 | Palmera | [maxritter](https://github.com/maxritter/palmera)'s runtime: CrossOver Wine, Rosetta 2, native Metal with MetalFX upscaling and frame generation (on by default, switch off with `PALMERA_METALFX_FG=0`), RDNA2 shaders compiled for Metal; scales its memory budget to 16 to 64 GB | ✅ Install, update, launch, as published (new in 2.2.6, experimental and untested in the launcher). Needs the Game Porting Toolkit .dmg in Downloads like MacBox; the first setup takes about an hour | [maxritter/palmera](https://github.com/maxritter/palmera) |
 | BareMetalVI | VIctory, without Wine (native Metal) | ✅ Install, update, launch (experimental) | [BareMetalVI/BareMetalVI](https://github.com/BareMetalVI/BareMetalVI) |
+
+![Runners](docs/images/mac/runners.png)
 
 Removed because their repositories were taken down or blocked (December 2026): VIctory-macOS
 (pragyaangaur/VIctory-macOS), VIctory Halfwave and Native VIctory for macOS. A Quick Play setup that used one asks
@@ -172,7 +182,7 @@ More in [src/AmericasLauncher.Mac/README.md](src/AmericasLauncher.Mac/README.md)
 ## Credits
 
 Americas Launcher was created by [isaac-btw](https://github.com/isaac-btw/AmericasLauncher). This fork only adds
-the macOS version. Port Status uses [MetalWatch-VI](https://metalwatch-vi.github.io/); VIctory Halfwave is by halfwave50; BareMetalVI is by the [BareMetalVI](https://github.com/BareMetalVI) project; MacBox GDK is by [0xjohnnydev](https://github.com/0xjohnnydev/macbox-gdk), WinMac is by [sahib453](https://github.com/sahib453/WinMac), and the Metal changes the 16 GB patch carries come from the [srt54558/macbox-gdk](https://github.com/srt54558/macbox-gdk) fork.
+the macOS version. Port Status uses [MetalWatch-VI](https://metalwatch-vi.github.io/); VIctory Halfwave is by halfwave50; BareMetalVI is by the [BareMetalVI](https://github.com/BareMetalVI) project; MacBox GDK is by [0xjohnnydev](https://github.com/0xjohnnydev/macbox-gdk), WinMac is by [sahib453](https://github.com/sahib453/WinMac), Palmera is by [maxritter](https://github.com/maxritter/palmera), and the MacBox GDK srt fork is by [srt54558](https://github.com/srt54558/macbox-gdk).
 
 ## Support development
 
