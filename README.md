@@ -26,13 +26,13 @@ interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple 
 | Stage | What | State |
 |---|---|---|
 | 1 | The full interface on macOS: Home, Launch, Port Status, Runners, Settings | ✅ Done |
-| 2 | Installing, updating, starting and stopping Mac runners (MacBox GDK, BareMetalVI) through their own scripts | ✅ Done |
+| 2 | Installing, updating, starting and stopping Mac runners (MacBox GDK, WinMac, Palmera, BareMetalVI) through their own scripts | ✅ Done |
 | 2 | Port Status for Mac runners, from [MetalWatch-VI](https://metalwatch-vi.github.io/) | ✅ Done |
 | 2 | The interface in English, Ukrainian, Russian, French or Spanish | ✅ Done |
 | 2 | Quick Play, the Save page, settings for 16 GB Macs | ✅ Done |
 | 2 | BareMetalVI, a native runner (no Wine), with settings for 16 GB Macs | ✅ Preview |
 | 3 | A `.app` you can download ([Releases](https://github.com/JzM1ckey/AmericasLauncher-MacOS/releases)) that updates itself | ✅ Preview |
-| 4 | More Mac runners, notarized app | 🚧 Planned |
+| 4 | More Mac runners (Palmera added in 2.2.6), notarized app | 🚧 In progress |
 
 What works on the Mac:
 
@@ -57,7 +57,7 @@ What works on the Mac:
 - **Game controllers:** Xbox pads work as they are. DualSense and DualShock 4 pads are set up to reach the game as
   Xbox pads (Wine's `DisableHidraw`), which the launcher does in the runner's Wine prefix before a launch.
 - **Upscaler** per runner in Runner Settings: the game's own, AMD FSR (pick the folder with
-  `amd_fidelityfx_upscaler_dx12.dll` in Settings), or Off. MacBox GDK does its own upscaling with Apple's MetalFX:
+  `amd_fidelityfx_upscaler_dx12.dll` in Settings), or Off. Palmera upscales with Apple's MetalFX by default (`PALMERA_FIDELITYFX_METALFX`, `PALMERA_METALFX_FG=0` turns frame generation off). MacBox GDK does its own upscaling with Apple's MetalFX:
   set `MACBOX_FIDELITYFX_METALFX` to `spatial` or `temporal` in its Launch Options (temporal resolves the
   dithered hair and glass that spatial leaves dotted).
 - **Language:** English, Ukrainian, Russian, French or Spanish, picked under the version in the sidebar (logs and release
@@ -113,7 +113,7 @@ It also needs [rustup](https://rustup.rs).
 
 MacBox as published asks for more memory than a 16 GB Mac has: the game's stream pool alone is sized for a
 console (3977 MB as a Series S). On a 16 or 18 GB Mac use **WinMac**, which gives textures up when memory runs low
-and keeps the picture sharp. (The Mriya runner of 2.2.0 to 2.2.3 has been removed.)
+and keeps the picture sharp. Palmera also scales its memory budget to 16 GB Macs (it lists 16 GB as its minimum), so it is worth trying there for the higher frame rate its MetalFX frame generation aims at; it is new and untested in the launcher. (The Mriya runner of 2.2.0 to 2.2.3 has been removed.)
 
 Before installing MacBox GDK (or a VIctory-based Custom Runner), download Apple's **Game Porting Toolkit** yourself: sign in at
 [developer.apple.com](https://developer.apple.com/download/all/?q=game%20porting%20toolkit) (a free Apple account
