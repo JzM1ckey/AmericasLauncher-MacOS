@@ -82,6 +82,33 @@
     }
   },
   {
+    "id": "palmera",
+    "name": "Palmera",
+    "gitUrl": "https://github.com/maxritter/palmera",
+    "dependencies": [],
+    "buildCommands": [
+      "./setup.sh"
+    ],
+    "exe": "tools/macos/run.sh",
+    "launchArgs": "run --execute \"{gameExe}\"",
+    "notes": "Native Metal runtime with MetalFX upscaling and frame generation, run as published (experimental; needs the Game Porting Toolkit .dmg in Downloads, first setup about an hour)",
+    "mac": {
+      "builtFile": "target/x86_64-pc-windows-gnullvm/release/gdk-run.exe",
+      "checks": [
+        "arm64",
+        "macos15",
+        "rosetta",
+        "xcode",
+        "brew",
+        "gptk",
+        "disk15"
+      ],
+      "upscalers": [],
+      "winePrefix": "~/Library/Caches/palmera/wineprefix",
+      "console": "s"
+    }
+  },
+  {
     "id": "baremetalvi",
     "name": "BareMetalVI",
     "gitUrl": "https://github.com/BareMetalVI/BareMetalVI",
