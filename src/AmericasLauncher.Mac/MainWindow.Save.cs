@@ -7,36 +7,55 @@ using AmericasLauncher.Services;
 
 namespace AmericasLauncher;
 
-/// <summary>Save page (v1.9.11/v1.9.12 on the Mac): shows a VIctory runner's save folder and opens it in Finder.
+/// <summary>Save page (v1.9.11/v1.9.12 on the Mac): shows the chosen runner's save folder and opens it in Finder.
 /// Nothing is changed.</summary>
 public partial class MainWindow
 {
     private string? _savesFolder;
 
-    /// <summary>The runner whose saves are shown: the Quick Play runner, else the one selected on Launch, else the
-    /// first installed one, as long as it runs in a Wine prefix (VIctory based).</summary>
-    private RunnerProfile? SaveRunner()
-    {
-        bool Fits(RunnerProfile? p) => p != null && _catalog.IsInstalled(p) && _catalog.Extras(p).WinePrefix is { Length: > 0 };
-        if (Fits(OneClickProfile)) return OneClickProfile;
-        if (Fits(Selected)) return Selected;
-        return _launchProfiles.FirstOrDefault(Fits);
-    }
+    private bool _loadingSaveRunners;
+
+    /// <summary>The runners whose saves can be shown: installed ones that run in a Wine prefix (not VIctory-only).</summary>
+    private List<RunnerProfile> SaveRunners() =>
+        _launchProfiles.Where(p => _catalog.IsInstalled(p) && _catalog.Extras(p).WinePrefix is { Length: > 0 }).ToList();
+
+    /// <summary>The runner chosen in the list; by default the Quick Play runner, else the one selected on Launch, else the first.</summary>
+    private RunnerProfile? SaveRunner() => SaveRunnerBox.SelectedItem as RunnerProfile;
 
     private void RefreshSavePage()
     {
-        var p = SaveRunner();
+        var runners = SaveRunners();
+        var keep = SaveRunner();
+        var pick = runners.FirstOrDefault(r => r.Id == keep?.Id)
+            ?? runners.FirstOrDefault(r => r.Id == OneClickProfile?.Id)
+            ?? runners.FirstOrDefault(r => r.Id == Selected?.Id)
+            ?? runners.FirstOrDefault();
+        _loadingSaveRunners = true;
+        SaveRunnerBox.ItemsSource = runners;
+        SaveRunnerBox.SelectedItem = pick;
+        SaveRunnerBox.IsEnabled = runners.Count > 0;
+        _loadingSaveRunners = false;
+        ShowSaves(pick);
+    }
+
+    private void SaveRunner_SelectionChanged(object? sender, Avalonia.Controls.SelectionChangedEventArgs e)
+    {
+        if (!_loadingSaveRunners) ShowSaves(SaveRunner());
+    }
+
+    private void ShowSaves(RunnerProfile? p)
+    {
         _savesFolder = null;
         string home;
         if (p == null)
         {
             SaveRunnerText.Text = "Runner: none installed yet.";
-            home = Path.Combine("<runner>", "target", "wineprefix-play", "drive_c", "users", "crossover", "AppData", "Local", "victory");
+            home = Path.Combine("<runner>", "wineprefix", "drive_c", "users", "crossover", "AppData", "Local", "<runner>");
         }
         else
         {
             SaveRunnerText.Text = $"Runner: {p.Name}";
-            home = MacVictoryFolders.VictoryHome(Path.Combine(RunnerService.SourceDir(p), _catalog.Extras(p).WinePrefix));
+            home = MacVictoryFolders.VictoryHome(Path.Combine(RunnerService.SourceDir(p), _catalog.Extras(p).WinePrefix), MacVictoryFolders.DataName(p.Id));
             _savesFolder = MacVictoryFolders.FindSaves(home);
         }
         SaveOpenButton.IsEnabled = _savesFolder != null;

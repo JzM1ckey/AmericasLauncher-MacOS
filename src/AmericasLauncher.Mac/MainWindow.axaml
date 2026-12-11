@@ -507,8 +507,18 @@
                         <Border Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,16">
                             <StackPanel>
                                 <TextBlock Text="Save folder" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
-                                <TextBlock Text="Found automatically in the runner's Wine prefix: drive_c/users/&lt;user&gt;/AppData/Local/victory/data/&lt;TITLE_ID&gt;/saves. Each runner keeps its own saves. The folder cannot be changed here."
+                                <TextBlock Text="Found automatically in the runner's Wine prefix: drive_c/users/&lt;user&gt;/AppData/Local/&lt;runner&gt;/data/&lt;TITLE_ID&gt;/saves (victory, macbox or winmac, by runner). Each runner keeps its own saves. The folder cannot be changed here."
                                            FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,6"/>
+                                <TextBlock Text="RUNNER" Classes="field-label"/>
+                                <ComboBox x:Name="SaveRunnerBox" Classes="modern-combo-box"
+                                          AutomationProperties.Name="Runner" Margin="0,0,0,6"
+                                          SelectionChanged="SaveRunner_SelectionChanged">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Name}"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
                                 <TextBlock x:Name="SaveRunnerText" FontSize="12" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,0,0,10"/>
                                 <TextBox x:Name="SavePathBox" IsReadOnly="True" FontFamily="Menlo" FontSize="12" Margin="0,0,0,10"/>
                                 <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,8">
