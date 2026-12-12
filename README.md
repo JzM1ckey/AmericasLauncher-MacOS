@@ -31,7 +31,6 @@ interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple 
 | 2 | The interface in English, Ukrainian, Russian, French or Spanish | ✅ Done |
 | 2 | Quick Play, runner pages, the Save and Folders pages, Game Settings (F10 menu) | ✅ Done |
 | 3 | A `.app` you can download ([Releases](https://github.com/JzM1ckey/AmericasLauncher-MacOS/releases)) that updates itself | ✅ Preview |
-| 4 | More Mac runners (Palmera added in 2.2.6) | 🚧 In progress |
 
 What works on the Mac:
 
