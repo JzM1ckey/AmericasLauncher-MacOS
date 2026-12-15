@@ -66,8 +66,7 @@ public partial class MainWindow
         if (folder == null || !Ready()) return;
         try
         {
-            var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "AmericasLauncher", "Multiplayer");
+            var root = VodkaCaches.MultiplayerRoot;
             var source = RunnerService.SourceDir(profile);
             var pins = new List<string>();
             var env = VodkaMultiplayer.Prepare(client, folder, source, root, pins.Add);
@@ -87,6 +86,16 @@ public partial class MainWindow
         {
             await MessageDialog.ShowAsync(this, client, ex.Message);
         }
+    }
+
+    private async Task ShowVodkaCachesAsync()
+    {
+        var lines = await Task.Run(() => VodkaCaches.Existing().Select(e =>
+            $"{e.Name} · {RunnerService.FormatBytes(RunnerService.GetDirectorySize(e.Path))}\n{e.Path}").ToArray());
+        if (IsVisible)
+            await MessageDialog.ShowAsync(this, "Vodka shader caches", lines.Length == 0
+                ? "No shader caches found in the default locations."
+                : "Default locations · logical file sizes · read only\n\n" + string.Join("\n\n", lines));
     }
 
     private void RunnerPageMore_Click(object? sender, RoutedEventArgs e)
@@ -111,6 +120,8 @@ public partial class MainWindow
             foreach (var client in new[] { "SixM", "VI:MP" })
                 Item($"Play with {client}…", idle, (_, _) => CurrentOperation = MultiplayerAsync(profile, client));
         }
+        if (profile.Id == "vodka-macos")
+            Item("Show shader caches…", idle, (_, _) => CurrentOperation = ShowVodkaCachesAsync());
         if (BenchButton.IsVisible)
             Item(BenchButton.Content as string ?? "Benchmark", BenchButton.IsEnabled, Bench_Click);
         if (!string.IsNullOrWhiteSpace(profile.GitUrl))
