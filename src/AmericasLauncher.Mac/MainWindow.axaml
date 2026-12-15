@@ -660,6 +660,20 @@
                             </Grid>
                         </Border>
 
+                        <Border Classes="settings-card" Margin="0,16,0,0" Padding="18,14">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                <StackPanel Spacing="5" VerticalAlignment="Center">
+                                    <TextBlock Name="HomeMac" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{StaticResource Text.Heading}"/>
+                                    <TextBlock Name="HomeSuggestion" FontSize="13" TextWrapping="Wrap"/>
+                                    <TextBlock Name="HomeMultiplayer" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Text.BodyMuted}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                                    <Button Name="HomeVodka" Classes="patriot-blue-button" HorizontalAlignment="Stretch" Click="HomeVodka_Click"/>
+                                    <Button Name="HomeScan" Content="Scan a folder…" Classes="patriot-blue-button secondary-button" HorizontalAlignment="Stretch" Click="HomeScan_Click"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
                         <!-- Notice: runners can disappear from GitHub at any time -->
                         <Border Classes="notice" Margin="0,16,0,0">
                             <Grid ColumnDefinitions="Auto,*">
@@ -695,6 +709,7 @@
                                             <TextBlock Text="24 GB or more" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Text.Heading}"/>
                                         </StackPanel>
                                         <WrapPanel Grid.Column="1">
+                                            <Border Classes="home-chip"><TextBlock Text="Vodka macOS (M3+)"/></Border>
                                             <Border Classes="home-chip"><TextBlock Text="MacBox GDK"/></Border>
                                             <Border Classes="home-chip"><TextBlock Text="WinMac"/></Border>
                                             <Border Classes="home-chip"><TextBlock Text="Palmera (experimental)"/></Border>
@@ -712,7 +727,7 @@
                                     <Grid ColumnDefinitions="Auto,*">
                                         <Border Classes="icon-tile"><Path Classes="icon" Data="{StaticResource Icon.Mods}"/></Border>
                                         <TextBlock Grid.Column="1" FontSize="13" Foreground="{StaticResource Text.Body}" TextWrapping="Wrap"
-                                                   VerticalAlignment="Center" Text="Mods, once an Apple Silicon runner loads them."/>
+                                                   VerticalAlignment="Center" Text="More multiplayer clients and easier mod setup."/>
                                     </Grid>
                                     <Grid ColumnDefinitions="Auto,*">
                                         <Border Classes="icon-tile"><Path Classes="icon" Data="{StaticResource Icon.Check}"/></Border>
