@@ -41,7 +41,7 @@ public class LanguageTests
     }
 
     [Fact]
-    public void Every_Ukrainian_Line_Has_A_Russian_French_And_Spanish_One()
+    public void All_Translation_Tables_Have_The_Same_Keys()
     {
         static HashSet<string> Keys(string field)
         {
@@ -51,6 +51,7 @@ public class LanguageTests
         Assert.Equal(Keys("UkData").Order(), Keys("RuData").Order());
         Assert.Equal(Keys("UkData").Order(), Keys("FrData").Order());
         Assert.Equal(Keys("UkData").Order(), Keys("EsData").Order());
+        Assert.Equal(Keys("UkData").Order(), Keys("ZhData").Order());
     }
 
     [AvaloniaFact]
@@ -58,7 +59,7 @@ public class LanguageTests
     {
         var w = Open();
         var box = w.FindControl<ComboBox>("LanguageBox")!;
-        Assert.Equal(["English", "Українська", "Русский", "Français", "Español"], box.Items.Cast<string>());
+        Assert.Equal(["English", "Українська", "Русский", "Français", "Español", "简体中文"], box.Items.Cast<string>());
         Assert.Equal(0, box.SelectedIndex);
         Assert.Equal("Home", NavText(w, "HomeNavButton"));
 
@@ -79,6 +80,27 @@ public class LanguageTests
         Assert.Equal(2, w.FindControl<ComboBox>("LanguageBox")!.SelectedIndex);
         Assert.Equal("Главная", NavText(w, "HomeNavButton"));
         w.FindControl<ComboBox>("LanguageBox")!.SelectedIndex = 0;   // back to English for the other tests
+        w.Close();
+    }
+
+    [AvaloniaFact]
+    public void Simplified_Chinese_Can_Be_Selected_And_Restored()
+    {
+        var w = Open();
+        var box = w.FindControl<ComboBox>("LanguageBox")!;
+        box.SelectedItem = "简体中文";
+        Assert.Equal("主页", NavText(w, "HomeNavButton"));
+        Assert.Equal("设置", NavText(w, "SettingsNavButton"));
+        Assert.Equal("有可用更新：mac-3.5.2（当前：v3.5.1）。",
+            MacLocalizer.T("Update available: mac-3.5.2 (current: v3.5.1)."));
+        var saved = File.ReadAllText(Services.Paths.ConfigFile);
+        Assert.Contains("\"Language\": \"zh-Hans\"", saved);
+        w.Close();
+
+        w = Open(saved);
+        Assert.Equal("主页", NavText(w, "HomeNavButton"));
+        w.FindControl<ComboBox>("LanguageBox")!.SelectedIndex = 0;
+        Assert.Equal("Home", NavText(w, "HomeNavButton"));
         w.Close();
     }
 

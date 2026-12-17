@@ -29,7 +29,7 @@ interface with [Avalonia](https://avaloniaui.net/) so it runs natively on Apple 
 | 1 | The 3.0.0 interface of the Windows launcher: grouped sidebar that folds into an icon rail, banners, one grouped Settings column | ✅ Done (3.0.0) |
 | 2 | Installing, updating, starting and stopping Mac runners (MacBox GDK and its srt fork, WinMac and its 16 GB fork, Palmera, BareMetalVI) through their own scripts | ✅ Done |
 | 2 | Port Status for Mac runners, from [MetalWatch-VI](https://metalwatch-vi.github.io/) | ✅ Done |
-| 2 | The interface in English, Ukrainian, Russian, French or Spanish | ✅ Done |
+| 2 | The interface in English, Ukrainian, Russian, French, Spanish or Simplified Chinese | ✅ Done |
 | 2 | Quick Play, runner pages, the Save and Folders pages, Game Settings (F10 menu) | ✅ Done |
 | 3 | A `.app` you can download ([Releases](https://github.com/JzM1ckey/AmericasLauncher-MacOS/releases)) that updates itself | ✅ Preview |
 
@@ -71,7 +71,7 @@ What works on the Mac:
   `amd_fidelityfx_upscaler_dx12.dll` in Settings), or Off. Palmera upscales with Apple's MetalFX by default (`PALMERA_FIDELITYFX_METALFX`, `PALMERA_METALFX_FG=0` turns frame generation off). MacBox GDK does its own upscaling with Apple's MetalFX:
   set `MACBOX_FIDELITYFX_METALFX` to `spatial` or `temporal` in its Launch Options (temporal resolves the
   dithered hair and glass that spatial leaves dotted).
-- **Language:** English, Ukrainian, Russian, French or Spanish, picked in Settings (logs and release notes stay
+- **Language:** English, Ukrainian, Russian, French, Spanish or Simplified Chinese, picked in Settings (logs and release notes stay
   in English).
 - **Port Status:** a leaderboard of every public Apple Silicon effort as [MetalWatch-VI](https://metalwatch-vi.github.io/) ranks
   it, from its JSON API (score, milestone, best fps, track, verification), with its changelog. When MetalWatch

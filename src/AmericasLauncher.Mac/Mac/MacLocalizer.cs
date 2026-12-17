@@ -14,12 +14,12 @@ using Avalonia.Threading;
 namespace AmericasLauncher.Mac;
 
 /// <summary>
-/// Launcher language on the Mac: English, Ukrainian, Russian, French or Spanish (the original launcher's v2.0.0 added
+/// Launcher language on the Mac: English, Ukrainian, Russian, French, Spanish or Simplified Chinese (the original launcher's v2.0.0 added
 /// English and Russian, v2.0.5 French and Spanish; its Localizer walks WPF controls, so the Mac has this Avalonia one built the same way). The interface is
 /// written in English in XAML and code; <see cref="T"/> translates one string, and <see cref="ApplyAll"/> walks the
 /// open windows and swaps the text it finds, keeping the English original so switching back restores it. While a
 /// translation is on, a timer repeats the walk so text that code sets later follows. Logs and release notes stay
-/// in English. The translations are in MacLocalizer.Uk.cs, .Ru.cs, .Fr.cs and .Es.cs as "English ||| translation"
+/// in English. The translations are in MacLocalizer.Uk.cs, .Ru.cs, .Fr.cs, .Es.cs and .Zh.cs as "English ||| translation"
 /// lines; {0}, {1} stand for any text and {n0} for a number.
 /// </summary>
 public static partial class MacLocalizer
@@ -29,15 +29,16 @@ public static partial class MacLocalizer
     public const string Russian = "ru";
     public const string French = "fr";
     public const string Spanish = "es";
+    public const string SimplifiedChinese = "zh-Hans";
 
     /// <summary>The languages offered, in the selector's order: code and the name in that language.</summary>
     public static readonly (string Code, string Name)[] Languages =
-        [(English, "English"), (Ukrainian, "Українська"), (Russian, "Русский"), (French, "Français"), (Spanish, "Español")];
+        [(English, "English"), (Ukrainian, "Українська"), (Russian, "Русский"), (French, "Français"), (Spanish, "Español"), (SimplifiedChinese, "简体中文")];
 
     public static string Language { get; private set; } = English;
 
     /// <summary>A known language code, else English.</summary>
-    public static string Normalize(string? code) => code is Ukrainian or Russian or French or Spanish ? code : English;
+    public static string Normalize(string? code) => code is Ukrainian or Russian or French or Spanish or SimplifiedChinese ? code : English;
 
     // ---------------------------------------------------------------- translation
 
@@ -57,7 +58,7 @@ public static partial class MacLocalizer
         {
             if (Tables.TryGetValue(language, out var table)) return table;
             table = new Table();
-            var data = language switch { Ukrainian => UkData, Russian => RuData, French => FrData, Spanish => EsData, _ => "" };
+            var data = language switch { Ukrainian => UkData, Russian => RuData, French => FrData, Spanish => EsData, SimplifiedChinese => ZhData, _ => "" };
             foreach (var raw in data.Split('\n'))
             {
                 var line = raw.TrimEnd('\r');
