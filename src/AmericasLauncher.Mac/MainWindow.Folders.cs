@@ -147,10 +147,10 @@ public partial class MainWindow
     }
 
     /// <summary>Uses a folder the user already has (a git checkout of the runner) from now on.</summary>
-    internal async Task AddLocalFolderAsync(RunnerProfile p)
+    internal async Task AddLocalFolderAsync(RunnerProfile p, string? selectedFolder = null)
     {
         if (FolderChangeBlocked(p) is { } why) { await MessageDialog.ShowAsync(this, "Folders", MacLocalizer.T(why)); return; }
-        var picked = await PickFolderPath(MacLocalizer.T("Choose the folder with " + p.Name));
+        var picked = selectedFolder ?? await PickFolderPath(MacLocalizer.T("Choose the folder with " + p.Name));
         if (picked == null) return;
         picked = Path.TrimEndingDirectorySeparator(Path.GetFullPath(picked));
         if (picked.Contains(' ')) { await MessageDialog.ShowAsync(this, "Folders", MacLocalizer.T("The path has a space. Wine's build breaks on paths with spaces: pick or rename a folder without them.")); return; }

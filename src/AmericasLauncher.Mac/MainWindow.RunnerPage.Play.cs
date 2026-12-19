@@ -3,6 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using AmericasLauncher.Mac;
 using AmericasLauncher.Models;
+using AmericasLauncher.Dialogs;
+using AmericasLauncher.Services;
 
 namespace AmericasLauncher;
 
@@ -56,6 +58,46 @@ public partial class MainWindow
 
     // ---- More: the rarely needed actions, in a menu ------------------------------------------------------------
 
+    private async Task MultiplayerAsync(RunnerProfile profile, string client)
+    {
+        bool Ready() => ReferenceEquals(profile, Selected) && _launchCts == null && _installCts == null;
+        if (!Ready()) return;
+        var folder = await ShowFolderPickerAsync($"Select verified {client} files and .sha256 sidecars");
+        if (folder == null || !Ready()) return;
+        try
+        {
+            var root = VodkaCaches.MultiplayerRoot;
+            var source = RunnerService.SourceDir(profile);
+            var pins = new List<string>();
+            var env = VodkaMultiplayer.Prepare(client, folder, source, root, pins.Add);
+            var target = env.GetValueOrDefault("VIMP_SERVER", "Choose a server in the game");
+            if (!await MessageDialog.ShowAsync(this, $"Launch {client}?",
+                $"This runs third-party native code from {folder} with your user permissions. Only continue if you trust the client and verified its origin.\n\n{target}\nSeparate multiplayer saves and caches. Shared Wine runtime.", yesNo: true) || !Ready()) return;
+            var confirmed = new List<string>();
+            var checkedEnv = VodkaMultiplayer.Prepare(client, folder, source, root, confirmed.Add);
+            if (!pins.SequenceEqual(confirmed) || checkedEnv.GetValueOrDefault("VIMP_SERVER") != env.GetValueOrDefault("VIMP_SERVER"))
+                throw new InvalidDataException("Client or server changed. Select the folder again.");
+            var state = Path.Combine(root, client == "SixM" ? "sixm" : "vimp");
+            Directory.CreateDirectory(Path.Combine(state, "data"));
+            Directory.CreateDirectory(Path.Combine(state, "cache", "pipelines"));
+            await LaunchAsync(oneOff: checkedEnv);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
+        {
+            await MessageDialog.ShowAsync(this, client, ex.Message);
+        }
+    }
+
+    private async Task ShowVodkaCachesAsync()
+    {
+        var lines = await Task.Run(() => VodkaCaches.Existing().Select(e =>
+            $"{e.Name} · {RunnerService.FormatBytes(RunnerService.GetDirectorySize(e.Path))}\n{e.Path}").ToArray());
+        if (IsVisible)
+            await MessageDialog.ShowAsync(this, "Vodka shader caches", lines.Length == 0
+                ? "No shader caches found in the default locations."
+                : "Default locations · logical file sizes · read only\n\n" + string.Join("\n\n", lines));
+    }
+
     private void RunnerPageMore_Click(object? sender, RoutedEventArgs e)
     {
         if (Selected is not { } profile || sender is not Control anchor) return;
@@ -73,6 +115,13 @@ public partial class MainWindow
         if (MacGameSettings.PreparesRecentPipelines(profile) && _catalog.IsInstalled(profile))
             Item("Prepare recent pipelines", idle, RunnerPageRecent_Click,
                 "Builds the Metal pipelines you used in earlier play again, with your current settings, then quits. Useful after a cache reset or an update: the first minutes of play get smoother. Takes several minutes.");
+        if (profile.Id == "vodka-macos" && _catalog.IsInstalled(profile))
+        {
+            foreach (var client in new[] { "SixM", "VI:MP" })
+                Item($"Play with {client}…", idle, (_, _) => CurrentOperation = MultiplayerAsync(profile, client));
+        }
+        if (profile.Id == "vodka-macos")
+            Item("Show shader caches…", idle, (_, _) => CurrentOperation = ShowVodkaCachesAsync());
         if (BenchButton.IsVisible)
             Item(BenchButton.Content as string ?? "Benchmark", BenchButton.IsEnabled, Bench_Click);
         if (!string.IsNullOrWhiteSpace(profile.GitUrl))
