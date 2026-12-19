@@ -479,7 +479,8 @@
       "winePrefix": "",
       "console": "s",
       "consoleFirst": true,
-      "setupPty": true
+      "setupPty": true,
+      "crossOverCompat": true
     }
   },
   {

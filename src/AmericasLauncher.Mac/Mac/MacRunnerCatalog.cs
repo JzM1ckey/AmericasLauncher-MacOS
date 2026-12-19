@@ -14,7 +14,9 @@ namespace AmericasLauncher.Mac;
 /// Ray tracing button sets it to 0. GameDirIni: an ini file (relative to the source folder) whose game_dir line the
 /// runner reads instead of an argument (larp-macos's config/macos.ini); the launcher writes the game folder there.
 /// SetupPty: run the setup in a pseudo-terminal so its [y/N] prompts can be answered (Vodka macOS's setup asks
-/// before downloading its compiler or installing tools through Homebrew).</summary>
+/// before downloading its compiler or installing tools through Homebrew). CrossOverCompat: pass WINE a cached
+/// CrossOver layout with bin/wineloader when the installed CrossOver only ships lib/wine/x86_64-unix/wine
+/// (Vodka macOS's setup.py and env.sh require the loader there).</summary>
 public sealed record MacRunnerExtras(
     string BuiltFile,
     IReadOnlyList<string> Checks,
@@ -27,7 +29,8 @@ public sealed record MacRunnerExtras(
     string GameDirIni = "",
     IReadOnlyDictionary<string, string>? Env = null,
     MacRunnerTool? Tool = null,
-    bool SetupPty = false)
+    bool SetupPty = false,
+    bool CrossOverCompat = false)
 {
     /// <summary>Variables the launcher sets for this runner's setup and every launch (mac.env); the player's launch
     /// options win over them.</summary>
@@ -104,7 +107,8 @@ public sealed class MacRunnerCatalog
                     ? new MacRunnerTool(Str(tool, "label"), Str(tool, "reinstallLabel"), Str(tool, "command"),
                         Str(tool, "done"), Str(tool, "hint"))
                     : null,
-                mac.TryGetProperty("setupPty", out var setupPty) && setupPty.ValueKind == JsonValueKind.True);
+                mac.TryGetProperty("setupPty", out var setupPty) && setupPty.ValueKind == JsonValueKind.True,
+                mac.TryGetProperty("crossOverCompat", out var crossOverCompat) && crossOverCompat.ValueKind == JsonValueKind.True);
         }
     }
 

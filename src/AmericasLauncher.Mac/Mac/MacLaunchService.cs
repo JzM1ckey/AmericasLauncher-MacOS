@@ -7,8 +7,10 @@ using AmericasLauncher.Services;
 namespace AmericasLauncher.Mac;
 
 /// <summary>Starts a Mac runner's launch script for the game, and stops it together with its Wine.</summary>
-public sealed class MacLaunchService(MacRunnerCatalog catalog)
+public sealed class MacLaunchService(MacRunnerCatalog catalog, MacCrossOverCompat? crossOver = null)
 {
+    private readonly MacCrossOverCompat _crossOver = crossOver ?? new();
+
     /// <summary>Card key for recommended settings on Apple Silicon (falls back to the runner's "both" preset).</summary>
     public const string PresetKey = "apple";
 
@@ -79,6 +81,10 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog)
         env.TryAdd("VICTORY_NO_HANG_WATCHDOG", "1");   // world loads on a Mac outlast the game's own hang watchdog
         env.TryAdd("NO_COLOR", "1");
         foreach (var (name, value) in catalog.Extras(p).AlwaysEnv) env.TryAdd(name, value);   // the runner's own (mac.env)
+        if (catalog.Extras(p).CrossOverCompat && !env.ContainsKey("WINE")
+            && !args.Any(a => a == "--wine" || a.StartsWith("--wine=", StringComparison.Ordinal))
+            && _crossOver.WineOverride(sourceDir, null, log) is { } compatWine)
+            env["WINE"] = compatWine;
         MacGameSettings.DefaultUpscaler(p, sourceDir, catalog.Extras(p).Tool?.Done, env, log);
         if (!string.IsNullOrWhiteSpace(RunnerService.CustomCacheRoot)) env.TryAdd("VICTORY_CACHE_DIR", RunnerService.CustomCacheRoot);
         // Ray tracing turned off with its button: the runner's switch, over the preset and the launch options.

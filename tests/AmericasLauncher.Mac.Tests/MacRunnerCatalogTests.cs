@@ -138,6 +138,7 @@ public class MacRunnerCatalogTests
         Assert.True(catalog.SupportsConsole(p));   // --console series-s|series-x before the game folder
         Assert.Equal("target/x86_64-pc-windows-gnullvm/macdev/vodka.exe", catalog.Extras(p).BuiltFile);
         Assert.True(catalog.Extras(p).SetupPty);   // its setup asks [y/N] before downloads and Homebrew installs
+        Assert.True(catalog.Extras(p).CrossOverCompat);   // setup.py/env.sh require bin/wineloader; new CrossOver ships it as the real loader
         Assert.False(catalog.IsInstalled(p));
     }
 }

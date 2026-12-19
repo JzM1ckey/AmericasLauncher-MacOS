@@ -11,9 +11,10 @@ namespace AmericasLauncher.Mac;
 /// <param name="toolkitDmg">Apple's Game Porting Toolkit .dmg chosen in Settings, passed to the setup as GPTK_DMG
 /// (VIctory-macOS's setup.sh reads it); null or "" lets the setup look in Downloads.</param>
 public sealed class MacRunnerInstaller(
-    MacRunnerCatalog catalog, MacPrerequisites prerequisites, string? toolkitDmg = null)
+    MacRunnerCatalog catalog, MacPrerequisites prerequisites, string? toolkitDmg = null, MacCrossOverCompat? crossOver = null)
 {
     private readonly RunnerService _git = new();
+    private readonly MacCrossOverCompat _crossOver = crossOver ?? new();
 
     /// <summary>"Install / Update": update the source, then build. True when the runner is ready to launch.</summary>
     public async Task<bool> InstallOrUpdateAsync(
@@ -63,6 +64,9 @@ public sealed class MacRunnerInstaller(
                 foreach (var (name, value) in catalog.Extras(p).AlwaysEnv) env[name] = value;
                 if (catalog.Extras(p).ShaderConverterEnv is { Length: > 0 } mscVar && MacShaderConverter.Find() is { } msc)
                     env[mscVar] = msc;
+                if (catalog.Extras(p).CrossOverCompat && !env.ContainsKey("WINE")
+                    && _crossOver.WineOverride(dir, null, log) is { } compatWine)
+                    env["WINE"] = compatWine;
                 // {gameFolder}: the game folder, through a variable so no path breaks the quoting (Vodka macOS's --setup).
                 env["AL_GAME_FOLDER"] = config.GameFolder;
                 var code = catalog.Extras(p).SetupPty
