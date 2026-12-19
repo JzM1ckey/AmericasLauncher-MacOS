@@ -264,12 +264,7 @@ public static class ProcessRunner
         using var process = new Process { StartInfo = psi };
         process.Start();
 
-        var pumps = new[]
-        {
-            Task.Run(() => PumpAsync(process.StandardOutput, log, partial)),
-            Task.Run(() => PumpAsync(process.StandardError, log))
-        };
-
+        // Set the sender before pumping output, so a prompt read right away can already be answered.
         if (closeInput)
         {
             try { process.StandardInput.Close(); } catch { /* process may have exited */ }
@@ -289,6 +284,12 @@ public static class ProcessRunner
                 catch { /* process may have exited */ }
             });
         }
+
+        var pumps = new[]
+        {
+            Task.Run(() => PumpAsync(process.StandardOutput, log, partial)),
+            Task.Run(() => PumpAsync(process.StandardError, log))
+        };
 
         try
         {

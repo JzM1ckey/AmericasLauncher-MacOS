@@ -12,7 +12,9 @@ namespace AmericasLauncher.Mac;
 /// ShaderConverterEnv: the variable that gets the path of Apple's Metal Shader Converter, for setup and launch.
 /// RayTracingEnv: the runner's switch for the game's ray tracing (MacBox's MACBOX_BVH_BUILDER, on by default); the
 /// Ray tracing button sets it to 0. GameDirIni: an ini file (relative to the source folder) whose game_dir line the
-/// runner reads instead of an argument (larp-macos's config/macos.ini); the launcher writes the game folder there.</summary>
+/// runner reads instead of an argument (larp-macos's config/macos.ini); the launcher writes the game folder there.
+/// SetupPty: run the setup in a pseudo-terminal so its [y/N] prompts can be answered (Vodka macOS's setup asks
+/// before downloading its compiler or installing tools through Homebrew).</summary>
 public sealed record MacRunnerExtras(
     string BuiltFile,
     IReadOnlyList<string> Checks,
@@ -24,7 +26,8 @@ public sealed record MacRunnerExtras(
     string RayTracingEnv = "",
     string GameDirIni = "",
     IReadOnlyDictionary<string, string>? Env = null,
-    MacRunnerTool? Tool = null)
+    MacRunnerTool? Tool = null,
+    bool SetupPty = false)
 {
     /// <summary>Variables the launcher sets for this runner's setup and every launch (mac.env); the player's launch
     /// options win over them.</summary>
@@ -100,7 +103,8 @@ public sealed class MacRunnerCatalog
                 mac.TryGetProperty("tool", out var tool) && tool.ValueKind == JsonValueKind.Object && Str(tool, "command") != ""
                     ? new MacRunnerTool(Str(tool, "label"), Str(tool, "reinstallLabel"), Str(tool, "command"),
                         Str(tool, "done"), Str(tool, "hint"))
-                    : null);
+                    : null,
+                mac.TryGetProperty("setupPty", out var setupPty) && setupPty.ValueKind == JsonValueKind.True);
         }
     }
 

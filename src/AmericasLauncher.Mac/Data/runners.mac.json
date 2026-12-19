@@ -478,7 +478,8 @@
       "upscalers": [],
       "winePrefix": "",
       "console": "s",
-      "consoleFirst": true
+      "consoleFirst": true,
+      "setupPty": true
     }
   },
   {

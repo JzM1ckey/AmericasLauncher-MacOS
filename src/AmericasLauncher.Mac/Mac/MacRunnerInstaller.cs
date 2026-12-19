@@ -65,8 +65,10 @@ public sealed class MacRunnerInstaller(
                     env[mscVar] = msc;
                 // {gameFolder}: the game folder, through a variable so no path breaks the quoting (Vodka macOS's --setup).
                 env["AL_GAME_FOLDER"] = config.GameFolder;
-                var code = await ProcessRunner.RunAsync("/bin/zsh",
-                    $"-c \"{Escape(command).Replace("{gameFolder}", "$AL_GAME_FOLDER")}\"", dir, log, ct, env);
+                var code = catalog.Extras(p).SetupPty
+                    ? await RunWithSetupPromptsAsync(command, dir, log, ct, env)
+                    : await ProcessRunner.RunAsync("/bin/zsh",
+                        $"-c \"{Escape(command).Replace("{gameFolder}", "$AL_GAME_FOLDER")}\"", dir, log, ct, env);
                 if (code != 0)
                 {
                     log($"[!!] Setup failed (exit code {code}). Fix what it says above and press Install again.");
@@ -140,6 +142,44 @@ public sealed class MacRunnerInstaller(
         }
         log($"[ok] {tool.Label}: done.");
         return true;
+    }
+
+    /// <summary>Runs a setup command in a pseudo-terminal and confirms its own [y/N] prompts: the launcher's
+    /// Install button is the user's consent. A setup without a terminal refuses those prompts ("Setup stopped.
+    /// Still needed: ..."), so Vodka macOS's compiler download and Homebrew/Rust offers stopped there.
+    /// A path picker that falls back to the terminal gets an empty line, which quits as it does with Return,
+    /// instead of hanging on input nobody can type.</summary>
+    internal static Task<int> RunWithSetupPromptsAsync(string command, string workingDirectory, Action<string> log,
+        CancellationToken ct, IReadOnlyDictionary<string, string?> env)
+    {
+        var responder = new SetupPromptResponder();
+        // Escape before inserting the variable: $AL_GAME_FOLDER must reach zsh unescaped so the command expands it.
+        var escaped = Escape(command).Replace("{gameFolder}", "$AL_GAME_FOLDER");
+        return ProcessRunner.RunInteractiveAsync("/usr/bin/script",
+            $"-q /dev/null /bin/zsh -c \"{escaped}\"", workingDirectory, log,
+            responder.SetSender, ct, env, partial: responder.Observe);
+    }
+
+    private sealed class SetupPromptResponder
+    {
+        private readonly object _lock = new();
+        private Action<string>? _send;
+        private string _line = "";
+
+        public void SetSender(Action<string>? send) { lock (_lock) _send = send; }
+
+        public void Observe(string line)
+        {
+            lock (_lock)
+            {
+                if (line == _line) return;
+                _line = line;
+                if (_send == null) return;
+                var text = TerminalText.StripControlSequences(line).TrimEnd();
+                if (text.EndsWith("? [y/N]", StringComparison.Ordinal)) _send("y");
+                else if (text.EndsWith("(Return to quit) >", StringComparison.Ordinal)) _send("");
+            }
+        }
     }
 
     private static string Escape(string command) =>

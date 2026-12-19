@@ -137,6 +137,7 @@ public class MacRunnerCatalogTests
         Assert.Equal("", catalog.Extras(p).GameDirIni);
         Assert.True(catalog.SupportsConsole(p));   // --console series-s|series-x before the game folder
         Assert.Equal("target/x86_64-pc-windows-gnullvm/macdev/vodka.exe", catalog.Extras(p).BuiltFile);
+        Assert.True(catalog.Extras(p).SetupPty);   // its setup asks [y/N] before downloads and Homebrew installs
         Assert.False(catalog.IsInstalled(p));
     }
 }

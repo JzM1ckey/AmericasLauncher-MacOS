@@ -58,6 +58,39 @@ public class MacRunnerInstallerTests : IDisposable
         Assert.True(_catalog.IsInstalled(p));
     }
 
+    [Fact]
+    public async Task Setup_Prompts_Are_Confirmed_In_A_Pseudo_Terminal()
+    {
+        var dir = Directory.CreateTempSubdirectory("al-setup-prompts-");
+        try
+        {
+            var script = Path.Combine(dir.FullName, "prompt.sh");
+            File.WriteAllText(script, """
+                #!/bin/zsh
+                [[ -t 0 ]] || { echo "no terminal"; exit 1; }
+                [[ "$1" == "/Games/My Game" ]] || { echo "bad game folder: $1"; exit 1; }
+                [[ "$2" == "two words" ]] || { echo "bad argument: $2"; exit 1; }
+                printf 'Download the SHA-256 pinned compiler? [y/N] '
+                read -r answer
+                echo "answer=$answer"
+                [[ "$answer" == "y" ]] || exit 1
+                printf 'Drag a file or folder here, or paste its path (Return to quit) > '
+                read -r path
+                echo "path=$path"
+                [[ -z "$path" ]] || exit 1
+                """);
+            File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            var log = new List<string>();
+            var code = await MacRunnerInstaller.RunWithSetupPromptsAsync("./prompt.sh \"{gameFolder}\" \"two words\"", dir.FullName,
+                line => { lock (log) log.Add(line); }, CancellationToken.None,
+                new Dictionary<string, string?> { ["PATH"] = MacShell.CurrentPath(), ["AL_GAME_FOLDER"] = "/Games/My Game" });
+            Assert.Equal(0, code);
+            Assert.Contains("answer=y", log);
+            Assert.Contains("path=", log);
+        }
+        finally { dir.Delete(recursive: true); }
+    }
+
     [AvaloniaFact]
     public async Task Missing_Prerequisite_Stops_Before_Cloning()
     {
