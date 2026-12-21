@@ -80,8 +80,10 @@ public partial class MainWindow
         UpdateRunnerToolButton(profile);
         RunnerPageControlsButton.IsVisible = MacGameSettings.PreparesRecentPipelines(profile) && RunnerService.HasSource(profile);
         UpdatePlayWith(profile);
+        UpdateWineRuntime(profile);
         PlaceLaunchOptions(profile);
         RunnerPageGameCard.IsVisible = RunnerPageGameToggles.Children.Any(c => c.IsVisible);
+        UpdateRunnerSummary(profile);
         RunnerPageLog.CaretIndex = RunnerPageLog.Text?.Length ?? 0;
     }
 
@@ -141,12 +143,13 @@ public partial class MainWindow
         var tool = _catalog.Extras(profile).Tool;
         // A first-run step: on the page until it is done (or while it runs), then only in the More menu.
         RunnerPageToolButton.IsVisible = tool != null && _catalog.IsInstalled(profile)
-            && (!_catalog.ToolInstalled(profile) || _toolRunning);
+            && (!_catalog.ToolInstalled(profile) || ReferenceEquals(_runningTool, tool));
         if (tool == null) return;
         var installed = _catalog.ToolInstalled(profile);
-        RunnerPageToolButton.Content = MacLocalizer.T(_installCts != null && _toolRunning ? "■  Cancel"
+        var running = _installCts != null && ReferenceEquals(_runningTool, tool);
+        RunnerPageToolButton.Content = MacLocalizer.T(running ? "■  Cancel"
             : installed && tool.ReinstallLabel != "" ? tool.ReinstallLabel : tool.Label);
-        RunnerPageToolButton.IsEnabled = _launchCts == null && (_installCts == null || _toolRunning);
+        RunnerPageToolButton.IsEnabled = _launchCts == null && (_installCts == null || running);
         ToolTip.SetTip(RunnerPageToolButton, MacLocalizer.T(tool.Hint));
     }
 
@@ -159,33 +162,42 @@ public partial class MainWindow
         CurrentOperation = LaunchAsync(oneOff: new Dictionary<string, string> { ["WINMAC_PREWARM"] = "recent" });
     }
 
-    /// <summary>True while the add-on's script runs (the button is its Cancel then).</summary>
-    private bool _toolRunning;
+    /// <summary>The add-on whose script runs now (its button is its Cancel then), or null.</summary>
+    private MacRunnerTool? _runningTool;
 
-    /// <summary>Runs the add-on's script; while it runs, the same button cancels it. Not while a game runs: the
-    /// build would take memory the game needs.</summary>
+    /// <summary>Runs the first add-on's script (FSR 4); while it runs, the same button cancels it.</summary>
     private async void RunnerPageTool_Click(object? sender, RoutedEventArgs e)
     {
-        if (_toolRunning)
+        if (Selected is { } profile && _catalog.Extras(profile).Tool is { } tool) await RunRunnerToolAsync(profile, tool);
+    }
+
+    /// <summary>Runs <paramref name="tool"/>'s script, or cancels it when it is the one running. Not while a game
+    /// runs: the build would take memory the game needs.</summary>
+    private async Task RunRunnerToolAsync(RunnerProfile profile, MacRunnerTool tool)
+    {
+        if (_runningTool != null)
         {
+            if (!ReferenceEquals(_runningTool, tool)) return;
             Log("Cancelling...");
             _installCts?.Cancel();
             return;
         }
-        if (Selected is not { } profile || _installCts != null || _launchCts != null) return;
+        if (_installCts != null || _launchCts != null) return;
         using var cts = new CancellationTokenSource();
         _installCts = cts;
-        _toolRunning = true;
+        _runningTool = tool;
         SetBusy(true);
         UpdateRunnerToolButton(profile);
-        try { await Installer.RunToolAsync(profile, Log, cts.Token); }
+        UpdateWineRuntime(profile);
+        try { await Installer.RunToolAsync(profile, tool, Log, cts.Token); }
         catch (Exception ex) { Log("ERROR: " + ex.Message); }
         finally
         {
             _installCts = null;
-            _toolRunning = false;
+            _runningTool = null;
             SetBusy(false);
             UpdateRunnerToolButton(profile);
+            UpdateWineRuntime(profile);
         }
     }
 

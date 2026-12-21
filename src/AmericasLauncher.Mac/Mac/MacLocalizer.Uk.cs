@@ -885,5 +885,27 @@ dispatch ||| диспетчер
 environmental radio ||| радіо довкола
 Speaker volume ||| Гучність динаміка
 Controller speaker volume, 0 to 10 (3 by default). 0 mutes only the controller speaker. ||| Гучність динаміка геймпада, від 0 до 10 (типово 3). 0 глушить лише динамік геймпада.
+Wine runtime ||| Середовище Wine
+Native ARM64 ||| Рідний ARM64
+Set up ||| Налаштувати
+Native ARM64: WinMac runs in its own ARM64 Wine 12, without Rosetta. Experimental; if the game does not start, choose Rosetta 2. Saves are the same for both. ||| Рідний ARM64: WinMac працює у власному ARM64 Wine 12, без Rosetta. Експериментально; якщо гра не запускається, виберіть Rosetta 2. Збереження для обох однакові.
+Install native ARM64 Wine ||| Встановити рідний ARM64 Wine
+Update native ARM64 Wine ||| Оновити рідний ARM64 Wine
+System ||| Система
+Screen effects ||| Екранні ефекти
+Ray tracing: launch variables ||| Трасування променів: змінні запуску
+Change it in Settings ||| Змінити в Налаштуваннях
+F10 (fn+F10 on a Mac keyboard) opens these settings over the game too. ||| F10 (fn+F10 на клавіатурі Mac) відкриває ці налаштування й поверх гри.
+Native ARM64 is chosen in Wine runtime but not set up yet. Press Set up there, or choose Rosetta 2. ||| У Wine runtime вибрано Native ARM64, але його ще не встановлено. Натисни там Set up або вибери Rosetta 2.
+Rosetta 2 is chosen in Wine runtime but not set up yet. Press Set up there, or choose Native ARM64. ||| У Wine runtime вибрано Rosetta 2, але її ще не встановлено. Натисни там Set up або вибери Native ARM64.
+Setting up: the log below shows each step. ||| Встановлення: кожен крок видно в лозі нижче.
+Install sets up native ARM64 only: WinMac's own ARM64 Wine 12, without Rosetta. Experimental; needs macOS 27, about 20 GB free and an hour or more. With Apple's Game Porting Toolkit 4.0 beta 4 .dmg in Downloads it uses Apple CrossArchitecture, else FEX. ||| Install встановить лише native ARM64: власний ARM64 Wine 12 від WinMac, без Rosetta. Експериментально; потрібні macOS 27, близько 20 ГБ вільного місця й година або більше. З .dmg Apple Game Porting Toolkit 4.0 beta 4 у Downloads використовує Apple CrossArchitecture, інакше FEX.
+Install sets up Rosetta 2 only: WinMac in CrossOver Wine, the tested way. Native ARM64 is experimental; choose it before Install to set up that one instead. ||| Install встановить лише Rosetta 2: WinMac у CrossOver Wine, перевірений шлях. Native ARM64 експериментальний; вибери його до Install, щоб натомість встановити його.
+Native ARM64 is not set up yet. Set up builds it (macOS 27, about 20 GB free, an hour or more); Rosetta 2 stays as it is. ||| Native ARM64 ще не встановлено. Set up збере його (macOS 27, близько 20 ГБ, година або більше); Rosetta 2 лишиться як є.
+Rosetta 2 is not set up yet. Set up builds it (about an hour); native ARM64 stays as it is. ||| Rosetta 2 ще не встановлено. Set up збере її (близько години); native ARM64 лишиться як є.
+Rosetta 2: WinMac runs in CrossOver Wine. Native ARM64 is set up too and can be chosen. Saves are the same for both. ||| Rosetta 2: WinMac працює в CrossOver Wine. Native ARM64 теж встановлено, його можна вибрати. Сейви для обох спільні.
+Rosetta 2: WinMac runs in CrossOver Wine. Native ARM64 is experimental; choose it and press Set up to add it. ||| Rosetta 2: WinMac працює в CrossOver Wine. Native ARM64 експериментальний; вибери його й натисни Set up, щоб додати.
+Not set up yet: choose it, then press Set up. ||| Ще не встановлено: вибери, потім натисни Set up.
+Experimental: builds WinMac's own ARM64 Wine 12, so WinMac runs without Rosetta 2. Needs macOS 27, about 20 GB free and an hour or more of building. With Apple's Game Porting Toolkit 4.0 beta 4 .dmg in Downloads it uses Apple CrossArchitecture, else FEX. If Apple asks for a download of its own, the log says what to do; press Set up again after. ||| Експериментально: збирає власний ARM64 Wine 12 від WinMac, щоб WinMac працював без Rosetta 2. Потрібні macOS 27, близько 20 ГБ вільного місця й година або більше збирання. З .dmg Apple Game Porting Toolkit 4.0 beta 4 у Downloads використовує Apple CrossArchitecture, інакше FEX. Якщо Apple попросить окреме завантаження, лог підкаже, що робити; потім натисни Set up ще раз.
 """;
 }

@@ -129,13 +129,13 @@ public static class MacGameSettings
     // Where WinMac's launch variables go (Tab/Section); the size and frame rate ones need none.
     public const string DisplayGroup = "Picture/Window and display: launch variables";
     public const string WorldGroup = "World/Crowds, traffic and draw distance: launch variables";
-    public const string StartupGroup = "Start-up/Shader preparation and intro: launch variables";
+    public const string StartupGroup = "System/Shader preparation and intro: launch variables";
     public const string ControlsGroup = "Controls/Keyboard and controller: launch variables";
     public const string MouseGroup = "Controls/Mouse, sticks and steering: launch variables";
     public const string UpscalerGroup = "Picture/Upscaler: launch variables";
     public const string CounterGroup = "Picture/Frame-rate counter and F10 menu: launch variables";
-    public const string MemoryGroup = "Memory/Memory: launch variables";
-    public const string RaysGroup = "Ray tracing/Compute and hybrid rays: launch variables";
+    public const string MemoryGroup = "System/Memory: launch variables";
+    public const string RaysGroup = "System/Ray tracing: launch variables";
     public const string FixesGroup = "Picture/Flicker and flash fixes: launch variables";
     public const string EffectsGroup = "Picture/Screen effects: launch variables";
     public const string PadRouteGroup = "DualSense/Input and prompts: launch variables";
@@ -177,7 +177,6 @@ public static class MacGameSettings
     [
         new(LaunchSection, "WINMAC_OUTPUT", "Resolution", ResolutionHint + " 2560x1440 and 3840x2160 need the Series X console.",
             ["1280x720", "1664x936", "1920x1080", "2560x1440", "3840x2160"], false),
-        new(LaunchSection, "WINMAC_FRAME_HZ", "Frame-rate cap", FrameRateHint, ["30", "40", "60"], false),
         new(LaunchSection, "WINMAC_UPSCALER_MODE", "Render quality",
             "The size the title draws before the upscaler scales it up. balanced (58 %) is WinMac's default: 1120x624 for 1080p. quality is the title's own size (1280x720 for 1080p), sharper and slower; the percentages lie between.",
             ["quality", "balanced", "59%", "60%", "61%", "62%", "63%", "64%", "65%", "66%"], false),
@@ -214,18 +213,6 @@ public static class MacGameSettings
         new(LaunchSection, "WINMAC_WAIT_FOR_CULL", "Scenery flicker fix",
             "on: waits for the GPU before culling distant scenery. Can stop trees and buildings blinking out for a frame, but may lower the frame rate. Off by default.",
             ["on", "off"], false, OnOff, FixesGroup),
-        new(LaunchSection, "WINMAC_DEPTH_OF_FIELD", "Depth of field",
-            "off keeps the whole picture in focus, backgrounds in cutscenes and when aiming included. A change translates those shaders again on the next start.",
-            ["on", "off"], false, OnOff, EffectsGroup),
-        new(LaunchSection, "WINMAC_DARK_EDGES", "Dark screen edges",
-            "off removes the dark gradient at the top and bottom of the screen. It is strongest at night.",
-            ["on", "off"], false, OnOff, EffectsGroup),
-        new(LaunchSection, "WINMAC_VIGNETTE", "Vignette",
-            "off removes the darker corners.",
-            ["on", "off"], false, OnOff, EffectsGroup),
-        new(LaunchSection, "WINMAC_HEAT_HAZE", "Heat haze",
-            "off removes heat shimmer. The sky and haze stay.",
-            ["on", "off"], false, OnOff, EffectsGroup),
         new(LaunchSection, "WINMAC_PREWARM", "Shader preparation",
             "automatic (the default) translates the shader pack before the game starts when it changed, and skips it after a finished pass. rescan before launch checks the pack again. prepare only prepares the shaders and exits without starting the game. off skips preparation and uses what is already in the cache.",
             ["automatic", "rescan before launch", "prepare only", "off"], false,
@@ -245,9 +232,6 @@ public static class MacGameSettings
         new(LaunchSection, "WINMAC_ONE_PAD", "Combine keyboard and controllers",
             "on (the default): the keyboard, mouse and every controller act as one player. off: each controller is a player of its own.",
             ["on", "off"], false, OnOff, ControlsGroup),
-        new(LaunchSection, "WINMAC_MOUSE_SENS", "Mouse speed",
-            "Camera speed for the mouse and trackpad (1 is the default).",
-            ["0.5", "0.75", "1", "1.25", "1.5", "1.75", "2", "2.5", "3"], false, null, ControlsGroup),
         new(LaunchSection, "WINMAC_KEYMAP", "Control layout",
             "pc (the default): the PC layout with mouse look. legacy: the older keyboard table. xbox: the layout from before WinMac's PR #21, with Xbox prompts, stick-based mouse look and F8 to release the mouse.",
             ["pc", "legacy", "xbox"], false, null, ControlsGroup),
@@ -276,20 +260,6 @@ public static class MacGameSettings
         new(LaunchSection, "WINMAC_DUALSENSE_TRACE", "Diagnostic trace",
             "on: writes controller activity summaries to the game log.",
             ["on", "off"], false, OnOff, PadRouteGroup),
-        new(LaunchSection, "WINMAC_DUALSENSE_GRIP", "Grip vibration",
-            "Strength of the grips' vibration, 0 to 10 (10 by default).", Steps, false, null, PadVibrationGroup),
-        new(LaunchSection, "WINMAC_DUALSENSE_BOOST", "Soft vibration boost",
-            "Lifts faint effects while keeping silence silent and full impacts as they are. Off by default.",
-            ["off", "light", "medium", "high"], false, Named(("off", "0"), ("light", "1"), ("medium", "2"), ("high", "3")), PadVibrationGroup),
-        new(LaunchSection, "WINMAC_DUALSENSE_PULSES", "Short grip pulses",
-            "on: short pulses in the grips. Off by default.",
-            ["on", "off"], false, OnOff, PadVibrationGroup),
-        new(LaunchSection, "WINMAC_DUALSENSE_SPLIT", "Grip routing",
-            "combined (the default) or split: low and high tones in separate grips when both are available.",
-            ["combined", "split"], false, Named(("combined", "0"), ("split", "1")), PadVibrationGroup),
-        new(LaunchSection, "WINMAC_DUALSENSE_TRIGGER", "Trigger vibration",
-            "Strength of the triggers' vibration, 0 to 10 (10 by default). Resistance takes priority during a vehicle stop.",
-            Steps, false, null, PadVibrationGroup),
         new(LaunchSection, "WINMAC_DUALSENSE_NOTCH", "Adaptive triggers for driving",
             "on: R2 gets a stop at 70 % of its travel. Off by default. The other driving rows need it.",
             ["on", "off"], false, OnOff, PadDrivingGroup),
@@ -302,52 +272,21 @@ public static class MacGameSettings
         new(LaunchSection, "WINMAC_DUALSENSE_EARLY_BRAKE", "Early braking",
             "on: readies L2 after acceleration and between quick brake taps, and retries short L2 pulls. Needs Brake resistance and Game effects.",
             ["on", "off"], false, OnOff, PadDrivingGroup),
-        new(LaunchSection, "WINMAC_DUALSENSE_SPEED_LIMITER", "Adaptive speed limiter",
-            "allow: changes driving input. Brake or squeeze R2 to 88 % to override; F10 can pause it. Off by default.",
-            ["allow", "off"], false, Named(("allow", "1"), ("off", "0")), PadDrivingGroup),
-        new(LaunchSection, "WINMAC_DUALSENSE_RESISTANCE", "Vehicle resistance",
-            "How hard R2 pushes back in a vehicle (20 % by default).",
-            ["0%", "10%", "15%", "20%", "25%", "30%", "35%", "40%"], false,
-            Named(("0%", "0"), ("10%", "10"), ("15%", "15"), ("20%", "20"), ("25%", "25"), ("30%", "30"), ("35%", "35"), ("40%", "40")), PadDrivingGroup),
-        new(LaunchSection, "WINMAC_DUALSENSE_ADAPTIVE", "Adaptive resistance",
-            "The game's trigger effects outside vehicles, 0 to 10 (5 with Game effects, else 0). Needs Game effects.",
-            Steps, false, null, PadDrivingGroup),
-        new(LaunchSection, "WINMAC_DUALSENSE_TOUCHPAD", "Touchpad",
-            "click (the default): a click sends View. map: drag and pinch the map (needs Map gestures). swipes: swipes tap the D-pad. both: map and swipes.",
-            ["click", "map", "swipes", "both"], false, Named(("click", "0"), ("map", "1"), ("swipes", "2"), ("both", "3")), PadUsbGroup),
         new(LaunchSection, "WINMAC_DUALSENSE_MAP", "Map gestures",
             "on: map drag and pinch on the touchpad. A touchpad click always sends View.",
-            ["on", "off"], false, OnOff, PadUsbGroup),
-        new(LaunchSection, "WINMAC_DUALSENSE_LIGHT_MODE", "Light bar",
-            "system: macOS's color (the default; game with Game effects on). game: the game's colors, needs Game effects. Or a fixed color, or off.",
-            ["system", "game", "off", "blue", "red", "amber", "white"], false,
-            Named(("system", "0"), ("game", "1"), ("off", "3"), ("blue", "4"), ("red", "5"), ("amber", "6"), ("white", "7")), PadUsbGroup),
-        new(LaunchSection, "WINMAC_DUALSENSE_AUDIO", "USB audio observer",
-            "on: USB playback of the game's haptics by default. A muted or missing controller output falls back to ordinary vibration. The USB rows below need it.",
             ["on", "off"], false, OnOff, PadUsbGroup),
         new(LaunchSection, "WINMAC_DUALSENSE_AUDIO_MODE", "USB haptics",
             "off, trace only or USB playback (the default with the USB audio observer on). One compatible wired DualSense; F10 shows what is available.",
             ["off", "trace only", "USB playback"], false, Named(("off", "0"), ("trace only", "1"), ("USB playback", "2")), PadUsbGroup),
-        new(LaunchSection, "WINMAC_DUALSENSE_GAIN", "USB strength",
-            "Strength of USB vibration, 0 to 10 (10 by default). 0 also mutes the controller speaker.", Steps, false, null, PadUsbGroup),
         new(LaunchSection, "WINMAC_DUALSENSE_USB_DETAIL", "USB detail enhancement",
             "Boosts quiet wired effects: standard up to 2.5×, strong (the default) up to 6×. Both keep full-scale impacts.",
             ["standard", "strong", "off"], false, Named(("standard", "1"), ("strong", "2"), ("off", "0")), PadUsbGroup),
         new(LaunchSection, "WINMAC_DUALSENSE_USB_VOLUME", "Temporary USB volume",
             "on: raises a silent controller to −12 dB for USB playback and restores the old level after. Keep headphones unplugged.",
             ["on", "off"], false, OnOff, PadUsbGroup),
-        new(LaunchSection, "WINMAC_DUALSENSE_CONTROLLER_SPEAKER", "Controller speaker",
-            "USB only. on: GPS and phone ringing play from the controller (turns on the USB audio observer and the speaker trial with it). Bluetooth keeps sound on the Mac. Off by default.",
-            ["on", "off"], false, OnOff, PadSpeakerGroup, SpeakerAll),
         new(LaunchSection, "WINMAC_DUALSENSE_SPEAKER", "USB speaker trial",
             "on: the wired speaker controls in F10, through WinMac's speaker bridge (setup builds it). Needs the USB audio observer and USB playback.",
             ["on", "off"], false, OnOff, PadSpeakerGroup, SpeakerBridge),
-        new(LaunchSection, "WINMAC_DUALSENSE_SCANNER", "Police scanner",
-            "dispatch plays when the game sends it; automatic adds nearby radio when it is quiet; off mutes only the scanner. Needs the controller speaker.",
-            ["off", "dispatch", "environmental radio", "automatic"], false,
-            Named(("off", "0"), ("dispatch", "1"), ("environmental radio", "2"), ("automatic", "3")), PadSpeakerGroup),
-        new(LaunchSection, "WINMAC_DUALSENSE_SPEAKER_LEVEL", "Speaker volume",
-            "Controller speaker volume, 0 to 10 (3 by default). 0 mutes only the controller speaker.", Steps, false, null, PadSpeakerGroup),
         new(LaunchSection, "WINMAC_SET", "Memory preset",
             "16 GB Mac: WinMac's set for Macs with 16 GB of memory (textures given up earlier, shader containers kept on disk). The launcher's recommended settings already pick it on 16 and 18 GB Macs.",
             ["16 GB Mac"], false, Named(("16 GB Mac", "16gb")), MemoryGroup),
@@ -477,6 +416,51 @@ public static class MacGameSettings
         return LaunchChoice(e, value);
     }
 
+    /// <summary>WinMac's launch variables that its F10 menu now has an option for (settings.ini): the menu's choice
+    /// wins over the variable, so the launcher shows only the option and moves a variable set earlier into it.</summary>
+    private static readonly Dictionary<string, string> WinMacDuplicates = new(StringComparer.Ordinal)
+    {
+        ["WINMAC_FRAME_HZ"] = "frame_rate", ["WINMAC_DEPTH_OF_FIELD"] = "depth_of_field", ["WINMAC_DARK_EDGES"] = "dark_edges",
+        ["WINMAC_VIGNETTE"] = "vignette", ["WINMAC_HEAT_HAZE"] = "heat_haze", ["WINMAC_MOUSE_SENS"] = "mouse_speed",
+        ["WINMAC_DUALSENSE_GRIP"] = "dualsense_grip", ["WINMAC_DUALSENSE_BOOST"] = "dualsense_boost",
+        ["WINMAC_DUALSENSE_PULSES"] = "dualsense_pulses", ["WINMAC_DUALSENSE_SPLIT"] = "dualsense_split",
+        ["WINMAC_DUALSENSE_TRIGGER"] = "dualsense_trigger", ["WINMAC_DUALSENSE_SPEED_LIMITER"] = "dualsense_speed_limiter",
+        ["WINMAC_DUALSENSE_RESISTANCE"] = "dualsense_resistance", ["WINMAC_DUALSENSE_ADAPTIVE"] = "dualsense_adaptive",
+        ["WINMAC_DUALSENSE_TOUCHPAD"] = "dualsense_touchpad", ["WINMAC_DUALSENSE_LIGHT_MODE"] = "dualsense_light",
+        ["WINMAC_DUALSENSE_GAIN"] = "dualsense_gain", ["WINMAC_DUALSENSE_CONTROLLER_SPEAKER"] = "dualsense_controller_speaker",
+        ["WINMAC_DUALSENSE_SCANNER"] = "dualsense_scanner", ["WINMAC_DUALSENSE_SPEAKER_LEVEL"] = "dualsense_speaker_level",
+    };
+
+    /// <summary>A launch variable to take away (<see cref="EnvKey"/>) and, when <see cref="IniKey"/> is set, the
+    /// settings.ini option to write in its place.</summary>
+    public sealed record Migration(string EnvKey, string? IniKey, string? IniValue);
+
+    /// <summary>
+    /// What to do with WinMac's launch variables that the F10 menu has an option for. A variable whose option is
+    /// still "default" moves into it when its value is one of the option's choices (1.5 is 1.5x, 20 is 20%, 0 and 1
+    /// are off and on); one whose option has a choice of its own only goes, since the menu wins over it anyway. A
+    /// value no choice matches stays a launch variable (Advanced shows it).
+    /// </summary>
+    public static IReadOnlyList<Migration> DuplicateMigrations(RunnerProfile p, Func<string, string?> env,
+        IReadOnlyList<GameSettingEntry> described, IReadOnlyDictionary<string, string> values)
+    {
+        var list = new List<Migration>();
+        if (!p.Id.Equals("winmac", StringComparison.OrdinalIgnoreCase)) return list;
+        foreach (var (envKey, iniKey) in WinMacDuplicates)
+        {
+            if (env(envKey)?.Trim() is not { Length: > 0 } value) continue;
+            if (described.FirstOrDefault(e => e.Key == iniKey) is not { } option) continue;   // an older WinMac: keep it
+            var current = values.TryGetValue(iniKey, out var v) ? v.Trim() : "default";
+            if (!current.Equals("default", StringComparison.OrdinalIgnoreCase)) { list.Add(new(envKey, null, null)); continue; }
+            var named = value switch { "0" => "off", "1" => "on", _ => value };
+            var match = new[] { value, value + "x", value + "%", named }
+                .Select(c => option.Choices.FirstOrDefault(o => o.Equals(c, StringComparison.OrdinalIgnoreCase)))
+                .FirstOrDefault(c => c != null && !c.Equals("default", StringComparison.OrdinalIgnoreCase));
+            if (match != null) list.Add(new(envKey, iniKey, match));
+        }
+        return list;
+    }
+
     /// <summary>settings.ini options the launcher does not show for a runner because a launch tile covers them.</summary>
     public static IReadOnlySet<string> HiddenIniKeys(RunnerProfile p) =>
         p.Id.Equals("winmac", StringComparison.OrdinalIgnoreCase) ? new HashSet<string> { "upscaler" } : new HashSet<string>();
@@ -518,6 +502,11 @@ public static class MacGameSettings
         var prefix = Path.IsPathRooted(extras.WinePrefix)
             ? extras.WinePrefix
             : Path.Combine(RunnerService.SourceDir(p), extras.WinePrefix);
+        if (name == "winmac")   // the data folder holds TITLE_ID/settings.ini; it may be WinMac's shared saves folder
+        {
+            var shared = MacVictoryFolders.DataFolder(RunnerService.SourceDir(p), prefix, p.Id)!;
+            if (!shared.StartsWith(prefix, StringComparison.Ordinal)) return Path.Combine(shared, TitleId, "settings.ini");
+        }
         var users = Path.Combine(prefix, "drive_c", "users");
         try
         {
@@ -633,8 +622,12 @@ public static class MacGameSettings
         if (e.Section == LaunchSection)
             return e.Group.Split('/', 2) is [var tab, var section] ? (tab, section) : ("Picture", LaunchVariablesSection);
         if (e.Section == "controls") return ("Controls", "Keyboard, mouse and trackpad");
+        if (e.Section == "dualsense") return ("DualSense", "Controller");
         if (e.Section != "untested")
         {
+            if (k is "vignette" or "dark_edges" or "depth_of_field" or "heat_haze" or "aim_vignette") return ("Picture", "Screen effects");
+            if (k.StartsWith("first_person", StringComparison.Ordinal)) return ("Picture", "Camera");
+            if (k is "frame_rate" or "frame_counter") return ("Picture", "Frames");
             if (k.Contains("frame_generation") || k.StartsWith("motion_blur", StringComparison.Ordinal)) return ("Picture", "Frames");
             if (k.Contains("upscal") || k is "scaling_mode" or "taa" or "present_filter" or "sharpen_intensity") return ("Picture", "Upscaling");
             return ("Picture", "Output");
@@ -719,7 +712,7 @@ public static class MacGameSettings
 
     /// <summary>The tabs in the order they are shown.</summary>
     public static readonly string[] Tabs =
-        ["Picture", "World", "Controls", "DualSense", "Start-up", "Memory", "Ray tracing", "Ray tracing and shadows", "Lighting and effects", "Textures and detail", "Water and volumetrics"];
+        ["Picture", "Controls", "DualSense", "World", "System", "Ray tracing and shadows", "Lighting and effects", "Textures and detail", "Water and volumetrics"];
 
     private static (string Key, string Value)? Entry(string line)
     {

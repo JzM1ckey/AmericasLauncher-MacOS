@@ -47,6 +47,7 @@ public partial class MainWindow
                 current = choice;
                 var problem = ApplyLaunchChoice(entry, choice, MacGameSettings.FilePath(profile, _catalog.Extras(profile)));
                 Hint(choice);
+                UpdateRunnerSummary(profile);
                 if (problem != null) RunnerPagePlayWithHint.Text = MacLocalizer.T("Not saved: " + problem);
             };
             RunnerPagePlayWithBar.Children.Add(segment);

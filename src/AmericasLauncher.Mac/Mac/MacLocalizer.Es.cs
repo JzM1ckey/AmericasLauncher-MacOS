@@ -885,5 +885,27 @@ dispatch ||| central
 environmental radio ||| radio ambiental
 Speaker volume ||| Volumen del altavoz
 Controller speaker volume, 0 to 10 (3 by default). 0 mutes only the controller speaker. ||| Volumen del altavoz del mando, de 0 a 10 (3 por defecto). 0 silencia solo el altavoz del mando.
+Wine runtime ||| Entorno de Wine
+Native ARM64 ||| ARM64 nativo
+Set up ||| Instalar
+Native ARM64: WinMac runs in its own ARM64 Wine 12, without Rosetta. Experimental; if the game does not start, choose Rosetta 2. Saves are the same for both. ||| ARM64 nativo: WinMac se ejecuta en su propio Wine 12 ARM64, sin Rosetta. Experimental; si el juego no arranca, elige Rosetta 2. Las partidas guardadas son las mismas en ambos.
+Install native ARM64 Wine ||| Instalar el Wine ARM64 nativo
+Update native ARM64 Wine ||| Actualizar el Wine ARM64 nativo
+System ||| Sistema
+Screen effects ||| Efectos de pantalla
+Ray tracing: launch variables ||| Trazado de rayos: variables de lanzamiento
+Change it in Settings ||| Cámbialo en Ajustes
+F10 (fn+F10 on a Mac keyboard) opens these settings over the game too. ||| F10 (fn+F10 en un teclado Mac) abre también estos ajustes sobre el juego.
+Native ARM64 is chosen in Wine runtime but not set up yet. Press Set up there, or choose Rosetta 2. ||| Native ARM64 está elegido en Wine runtime pero aún no está instalado. Pulsa Set up ahí, o elige Rosetta 2.
+Rosetta 2 is chosen in Wine runtime but not set up yet. Press Set up there, or choose Native ARM64. ||| Rosetta 2 está elegido en Wine runtime pero aún no está instalado. Pulsa Set up ahí, o elige Native ARM64.
+Setting up: the log below shows each step. ||| Instalando: el registro de abajo muestra cada paso.
+Install sets up native ARM64 only: WinMac's own ARM64 Wine 12, without Rosetta. Experimental; needs macOS 27, about 20 GB free and an hour or more. With Apple's Game Porting Toolkit 4.0 beta 4 .dmg in Downloads it uses Apple CrossArchitecture, else FEX. ||| Install instala solo native ARM64: el Wine 12 ARM64 propio de WinMac, sin Rosetta. Experimental; necesita macOS 27, unos 20 GB libres y una hora o más. Con el .dmg de Apple Game Porting Toolkit 4.0 beta 4 en Descargas usa Apple CrossArchitecture, si no FEX.
+Install sets up Rosetta 2 only: WinMac in CrossOver Wine, the tested way. Native ARM64 is experimental; choose it before Install to set up that one instead. ||| Install instala solo Rosetta 2: WinMac en CrossOver Wine, la vía probada. Native ARM64 es experimental; elígelo antes de Install para instalar ese en su lugar.
+Native ARM64 is not set up yet. Set up builds it (macOS 27, about 20 GB free, an hour or more); Rosetta 2 stays as it is. ||| Native ARM64 aún no está instalado. Set up lo construye (macOS 27, unos 20 GB, una hora o más); Rosetta 2 se queda como está.
+Rosetta 2 is not set up yet. Set up builds it (about an hour); native ARM64 stays as it is. ||| Rosetta 2 aún no está instalado. Set up lo construye (cerca de una hora); native ARM64 se queda como está.
+Rosetta 2: WinMac runs in CrossOver Wine. Native ARM64 is set up too and can be chosen. Saves are the same for both. ||| Rosetta 2: WinMac funciona en CrossOver Wine. Native ARM64 también está instalado y se puede elegir. Las partidas son las mismas para ambos.
+Rosetta 2: WinMac runs in CrossOver Wine. Native ARM64 is experimental; choose it and press Set up to add it. ||| Rosetta 2: WinMac funciona en CrossOver Wine. Native ARM64 es experimental; elígelo y pulsa Set up para añadirlo.
+Not set up yet: choose it, then press Set up. ||| Aún no instalado: elígelo y luego pulsa Set up.
+Experimental: builds WinMac's own ARM64 Wine 12, so WinMac runs without Rosetta 2. Needs macOS 27, about 20 GB free and an hour or more of building. With Apple's Game Porting Toolkit 4.0 beta 4 .dmg in Downloads it uses Apple CrossArchitecture, else FEX. If Apple asks for a download of its own, the log says what to do; press Set up again after. ||| Experimental: construye el Wine 12 ARM64 propio de WinMac, para que WinMac funcione sin Rosetta 2. Necesita macOS 27, unos 20 GB libres y una hora o más de construcción. Con el .dmg de Apple Game Porting Toolkit 4.0 beta 4 en Descargas usa Apple CrossArchitecture, si no FEX. Si Apple pide una descarga aparte, el registro dice qué hacer; después pulsa Set up de nuevo.
 """;
 }

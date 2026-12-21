@@ -86,7 +86,7 @@ public partial class MainWindow
         CurrentOperation = RunInstallAsync(profile, sourceOnly: false);
     }
 
-    private async Task RunInstallAsync(RunnerProfile profile, bool sourceOnly)
+    private async Task RunInstallAsync(RunnerProfile profile, bool sourceOnly, bool buildOnly = false)
     {
         using var cts = new CancellationTokenSource();
         _installCts = cts;
@@ -95,9 +95,11 @@ public partial class MainWindow
         {
             var installer = Installer;
             bool ok;
-            if (sourceOnly) ok = await installer.UpdateSourceAsync(profile, Log, reviewStep: true, cts.Token);
-            else if (_config.ReviewBeforeBuild) ok = await installer.BuildAsync(profile, _config, Log, cts.Token);
-            else ok = await installer.InstallOrUpdateAsync(profile, _config, Log, cts.Token);
+            // The runtime chosen in Wine runtime (WinMac: Rosetta 2 or native ARM64) is the one set up.
+            var runtime = ChosenRuntime(profile);
+            if (sourceOnly) ok = await installer.UpdateSourceAsync(profile, Log, reviewStep: true, cts.Token, runtime);
+            else if (_config.ReviewBeforeBuild || buildOnly) ok = await installer.BuildAsync(profile, _config, Log, cts.Token, runtime);
+            else ok = await installer.InstallOrUpdateAsync(profile, _config, Log, cts.Token, runtime);
 
             _config.SelectedRunnerId = profile.Id;
             _configService.Save(_config);
@@ -143,6 +145,7 @@ public partial class MainWindow
         if (!busy) UpdateBenchButton();   // an install may have just made the runner benchmarkable
         RunnerBox.IsEnabled = !busy;
         Progress.IsIndeterminate = busy;
+        if (Selected is { } shown) UpdateWineRuntime(shown);   // its choice is locked while a setup runs
         if (busy && _busyActivity == null)
             _busyActivity = BeginActivity((Selected?.Name ?? "Runner") + ": " + MacLocalizer.T("working…"));
         else if (!busy) { _busyActivity?.Dispose(); _busyActivity = null; }
@@ -185,6 +188,13 @@ public partial class MainWindow
         if (!_catalog.IsInstalled(profile))
         {
             Log(_config.ReviewBeforeBuild ? "Click 'Update Source', then 'Build' first." : "Click 'Install / Update' first.");
+            return;
+        }
+        if (!_catalog.RuntimeBuilt(profile, ChosenRuntime(profile)))
+        {
+            Log(MacLocalizer.T(ChosenRuntime(profile) != null
+                ? "Native ARM64 is chosen in Wine runtime but not set up yet. Press Set up there, or choose Rosetta 2."
+                : "Rosetta 2 is chosen in Wine runtime but not set up yet. Press Set up there, or choose Native ARM64."));
             return;
         }
         if (string.IsNullOrWhiteSpace(_config.GameFolder) || string.IsNullOrWhiteSpace(_config.GameExe))

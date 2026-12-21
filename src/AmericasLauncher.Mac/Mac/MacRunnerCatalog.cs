@@ -28,10 +28,16 @@ public sealed record MacRunnerExtras(
     string RayTracingEnv = "",
     string GameDirIni = "",
     IReadOnlyDictionary<string, string>? Env = null,
-    MacRunnerTool? Tool = null,
+    IReadOnlyList<MacRunnerTool>? AddOns = null,
     bool SetupPty = false,
     bool CrossOverCompat = false)
 {
+    /// <summary>The runner's add-ons (mac.tool, then mac.tools): WinMac's FSR 4, then its native ARM64 Wine.</summary>
+    public IReadOnlyList<MacRunnerTool> Tools => AddOns ?? [];
+
+    /// <summary>The first add-on: the one the runner page offers as a first-run step.</summary>
+    public MacRunnerTool? Tool => Tools.Count > 0 ? Tools[0] : null;
+
     /// <summary>Variables the launcher sets for this runner's setup and every launch (mac.env); the player's launch
     /// options win over them.</summary>
     public IReadOnlyDictionary<string, string> AlwaysEnv => Env ?? new Dictionary<string, string>();
@@ -40,8 +46,12 @@ public sealed record MacRunnerExtras(
 }
 
 /// <summary>An optional add-on a runner sets up with a script of its own once it is built (mac.tool): WinMac's FSR 4
-/// upscaler. <see cref="Done"/> is a file (relative to the runner's source) that is there once it is set up.</summary>
-public sealed record MacRunnerTool(string Label, string ReinstallLabel, string Command, string Done, string Hint);
+/// upscaler. <see cref="Done"/> is a file (relative to the runner's source) that is there once it is set up.
+/// A tool with a <see cref="Runtime"/> is another way to run the runner, set up instead of its build commands or
+/// next to them (WinMac's native ARM64 Wine): it is chosen while that launch variable is "1", and
+/// <see cref="Checks"/>, when given, take the place of the runner's own.</summary>
+public sealed record MacRunnerTool(string Label, string ReinstallLabel, string Command, string Done, string Hint,
+    string Runtime = "", IReadOnlyList<string>? Checks = null);
 
 /// <summary>The runners for Apple Silicon (Data/runners.mac.json): the shared runner fields plus Mac extras.</summary>
 public sealed class MacRunnerCatalog
@@ -103,13 +113,25 @@ public sealed class MacRunnerCatalog
                 mac.TryGetProperty("env", out var envProp) && envProp.ValueKind == JsonValueKind.Object
                     ? envProp.EnumerateObject().ToDictionary(e => e.Name, e => e.Value.GetString() ?? "")
                     : null,
-                mac.TryGetProperty("tool", out var tool) && tool.ValueKind == JsonValueKind.Object && Str(tool, "command") != ""
-                    ? new MacRunnerTool(Str(tool, "label"), Str(tool, "reinstallLabel"), Str(tool, "command"),
-                        Str(tool, "done"), Str(tool, "hint"))
-                    : null,
+                AddOnsOf(mac),
                 mac.TryGetProperty("setupPty", out var setupPty) && setupPty.ValueKind == JsonValueKind.True,
                 mac.TryGetProperty("crossOverCompat", out var crossOverCompat) && crossOverCompat.ValueKind == JsonValueKind.True);
         }
+    }
+
+    private static List<MacRunnerTool>? AddOnsOf(JsonElement mac)
+    {
+        var list = new List<MacRunnerTool>();
+        void Add(JsonElement t)
+        {
+            if (t.ValueKind == JsonValueKind.Object && Str(t, "command") != "")
+                list.Add(new MacRunnerTool(Str(t, "label"), Str(t, "reinstallLabel"), Str(t, "command"), Str(t, "done"), Str(t, "hint"),
+                    Str(t, "runtime"), t.TryGetProperty("checks", out _) ? List(t, "checks") : null));
+        }
+        if (mac.TryGetProperty("tool", out var tool)) Add(tool);
+        if (mac.TryGetProperty("tools", out var tools) && tools.ValueKind == JsonValueKind.Array)
+            foreach (var t in tools.EnumerateArray()) Add(t);
+        return list.Count > 0 ? list : null;
     }
 
     public MacRunnerExtras Extras(RunnerProfile p) =>
@@ -123,15 +145,29 @@ public sealed class MacRunnerCatalog
 
     /// <summary>True once the runner's setup has built it. Its launch script already exists right after
     /// cloning, so the built file is what counts.</summary>
-    public bool IsInstalled(RunnerProfile p)
+    public bool IsInstalled(RunnerProfile p) =>
+        BaseBuilt(p) || Extras(p).Tools.Any(t => t.Runtime != "" && ToolInstalled(p, t));
+
+    /// <summary>True once the runner's own build commands have built it (WinMac: its Rosetta 2 setup).</summary>
+    public bool BaseBuilt(RunnerProfile p)
     {
         var built = Extras(p).BuiltFile;
         return built != "" && File.Exists(Path.Combine(RunnerService.SourceDir(p), built));
     }
 
-    /// <summary>True once the runner's add-on (<see cref="MacRunnerTool"/>) is set up.</summary>
-    public bool ToolInstalled(RunnerProfile p) =>
-        Extras(p).Tool is { Done.Length: > 0 } t && File.Exists(Path.Combine(RunnerService.SourceDir(p), t.Done));
+    /// <summary>The runner's other runtime (a tool with <see cref="MacRunnerTool.Runtime"/>), or null.</summary>
+    public MacRunnerTool? RuntimeTool(RunnerProfile p) => Extras(p).Tools.FirstOrDefault(t => t.Runtime != "");
+
+    /// <summary>True when the runtime chosen (<paramref name="runtime"/>, null for the runner's own) is set up.</summary>
+    public bool RuntimeBuilt(RunnerProfile p, MacRunnerTool? runtime) =>
+        runtime == null ? BaseBuilt(p) : ToolInstalled(p, runtime);
+
+    /// <summary>True once the runner's first add-on (<see cref="MacRunnerTool"/>) is set up.</summary>
+    public bool ToolInstalled(RunnerProfile p) => Extras(p).Tool is { } t && ToolInstalled(p, t);
+
+    /// <summary>True once <paramref name="tool"/> is set up: what it makes is there.</summary>
+    public bool ToolInstalled(RunnerProfile p, MacRunnerTool tool) =>
+        tool.Done.Length > 0 && File.Exists(Path.Combine(RunnerService.SourceDir(p), tool.Done));
 
     /// <summary>"~/..." made absolute: a runner may keep its Wine prefix outside its checkout (MacBox's runtime
     /// refuses caches inside its source tree). Other paths stay relative to the runner's source folder.</summary>

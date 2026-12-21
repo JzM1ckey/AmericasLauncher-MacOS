@@ -56,16 +56,17 @@ public partial class MainWindow
 
     // ---- Sources ------------------------------------------------------------------------------------------------
 
-    /// <summary>The VIctory home of a runner in its Wine prefix (where data/TITLE_ID/saves is made).</summary>
-    private string VictoryHomeOf(RunnerProfile p) =>
-        MacVictoryFolders.VictoryHome(Path.Combine(RunnerService.SourceDir(p), _catalog.Extras(p).WinePrefix), MacVictoryFolders.DataName(p.Id));
+    /// <summary>A runner's data folder (where TITLE_ID/saves is made): in its Wine prefix, or WinMac's shared saves folder.</summary>
+    private string? DataFolderOf(RunnerProfile p) =>
+        MacVictoryFolders.DataFolder(RunnerService.SourceDir(p),
+            _catalog.Extras(p).WinePrefix is { Length: > 0 } prefix ? Path.Combine(RunnerService.SourceDir(p), prefix) : "", p.Id);
 
     /// <summary>A runner's saves folder, or null before its game has made one.</summary>
     private string? SavesFolderOf(RunnerProfile p) =>
-        _catalog.Extras(p).WinePrefix is { Length: > 0 } ? MacVictoryFolders.FindSaves(VictoryHomeOf(p)) : null;
+        DataFolderOf(p) is { } data ? MacVictoryFolders.FindSavesIn(data) : null;
 
     private BackupSource SourceOf(RunnerProfile p) =>
-        new(p.Name, SavesFolderOf(p), Path.Combine(VictoryHomeOf(p), "data"), false);
+        new(p.Name, SavesFolderOf(p), DataFolderOf(p)!, false);
 
     private List<BackupSource> SaveBackupSources()
     {

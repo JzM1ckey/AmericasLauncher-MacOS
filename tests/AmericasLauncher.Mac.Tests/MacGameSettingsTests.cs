@@ -86,11 +86,13 @@ public class MacGameSettingsTests
             // Gone from the F10 menu: the title ignores them in settings.ini.
             Assert.DoesNotContain(MacGameSettings.For(p), o => o.Key is "resolution" or "frame_rate" or "upscaler_mode");
             var launch = MacGameSettings.LaunchVariables(p);
-            Assert.Equal(["Resolution", "Frame-rate cap"], launch.Take(2).Select(e => e.Label));
-            Assert.All(launch.Take(3), e => Assert.Equal(("Picture", MacGameSettings.LaunchVariablesSection), MacGameSettings.Place(e)));
+            Assert.Equal(id == "winmac" ? ["Resolution", "Render quality"] : ["Resolution", "Frame-rate cap"],
+                launch.Take(2).Select(e => e.Label));
+            Assert.All(launch.Take(id == "winmac" ? 2 : 3), e => Assert.Equal(("Picture", MacGameSettings.LaunchVariablesSection), MacGameSettings.Place(e)));
         }
         var winmac = MacGameSettings.LaunchVariables(catalog.Profiles.First(x => x.Id == "winmac"));
-        Assert.Equal(["WINMAC_OUTPUT", "WINMAC_FRAME_HZ", "WINMAC_UPSCALER_MODE"], winmac.Take(3).Select(e => e.Key));
+        // WinMac's frame-rate limit is its F10 menu's own (frame_rate) now.
+        Assert.Equal(["WINMAC_OUTPUT", "WINMAC_UPSCALER_MODE"], winmac.Take(2).Select(e => e.Key));
         var fork = MacGameSettings.LaunchVariables(catalog.Profiles.First(x => x.Id == "winmac-16gb"));
         Assert.Equal(["WINMAC_OUTPUT_SIZE", "WINMAC_FRAME_HZ", "WINMAC_RENDER_SCALE", "WINMAC_GRAPHICS_PRESET", "WINMAC_SKIP_PROBE_RESOLVE"],
             fork.Select(e => e.Key));
@@ -122,7 +124,7 @@ public class MacGameSettingsTests
         Assert.Equal("4", MacGameSettings.LaunchValue(launch["WINMAC_PREWARM_JOBS"], "4"));   // no names: as it is
 
         Assert.Equal("World", MacGameSettings.Place(launch["WINMAC_DRAW_SCALE"]).Tab);
-        Assert.Equal("Start-up", MacGameSettings.Place(launch["WINMAC_PREWARM"]).Tab);
+        Assert.Equal("System", MacGameSettings.Place(launch["WINMAC_PREWARM"]).Tab);
         Assert.Equal("Controls", MacGameSettings.Place(launch["WINMAC_KEYMAP"]).Tab);
         Assert.Equal(("Picture", "Upscaler: launch variables"), MacGameSettings.Place(launch["WINMAC_FIDELITYFX_METALFX"]));
 
@@ -171,7 +173,7 @@ public class MacGameSettingsTests
         Assert.Equal("default", MacGameSettings.LinkedValues(up, "MetalFX spatial")[MacGameSettings.IniPrefix + "upscaler"]);
         Assert.Contains("upscaler", MacGameSettings.HiddenIniKeys(winmac));
         // Every WinMac.app option group has a tab.
-        foreach (var tab in new[] { "Memory", "Ray tracing", "World", "Start-up", "Controls" })
+        foreach (var tab in new[] { "System", "World", "Controls", "DualSense" })
             Assert.Contains(MacGameSettings.LaunchVariables(winmac), e => MacGameSettings.Place(e).Tab == tab);
     }
 

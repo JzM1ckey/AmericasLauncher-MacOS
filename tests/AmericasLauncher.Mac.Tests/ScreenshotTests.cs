@@ -81,6 +81,7 @@ public class ScreenshotTests
         }
         w.RebuildRunnerNav();
         w.ShowPage("RunnerView:winmac");
+        w.FindControl<ScrollViewer>("RunnerView")!.Offset = default;   // its top, not where the end shot left it
         for (var i = 0; i < 5; i++) Dispatcher.UIThread.RunJobs();
         using (var runnerPage = File.Create(Path.Combine(dir, "RunnerView.png")))
         {
@@ -91,14 +92,51 @@ public class ScreenshotTests
         if (hasIni)
         {
             var panel = w.FindControl<StackPanel>("GameSettingsPanel")!;
-            var tabs = panel.GetLogicalDescendants().OfType<RadioButton>().Where(r => r.Classes.Contains("segment")).ToList();
+            var tabs = panel.GetLogicalDescendants().OfType<RadioButton>().Where(r => r.GroupName == "game-settings-tab").ToList();
             for (var t = 0; t < tabs.Count; t++)
             {
                 tabs[t].IsChecked = true;
                 for (var i = 0; i < 5; i++) Dispatcher.UIThread.RunJobs();
-                panel.BringIntoView();
+                // The tab's top: the tab bar at the window's top, its first sections under it.
+                var view = w.FindControl<ScrollViewer>("RunnerView")!;
+                var bar = panel.GetLogicalDescendants().OfType<Border>().First(b => b.Classes.Contains("segment-bar"));
+                if (Avalonia.VisualExtensions.TranslatePoint(bar, default, (Avalonia.Visual)view.Content!) is { } at)
+                    view.Offset = new Avalonia.Vector(0, Math.Max(0, at.Y - 20));
                 for (var i = 0; i < 5; i++) Dispatcher.UIThread.RunJobs();
                 using var png = File.Create(Path.Combine(dir, $"GameSettings-{t}.png"));
+#pragma warning disable CS0618
+                w.CaptureRenderedFrame()!.Save(png);
+#pragma warning restore CS0618
+            }
+        }
+        // The other runners' pages, installed the same way: the top, then each settings tab.
+        foreach (var other in catalog.Profiles.Where(p => p.Id is "macbox" or "vodka-macos" or "palmera" or "larp-macos" or "baremetalvi"))
+        {
+            var file = Path.Combine(AmericasLauncher.Services.RunnerService.SourceDir(other), catalog.Extras(other).BuiltFile);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, "");
+            w.RebuildRunnerNav();
+            w.ShowPage("RunnerView:" + other.Id);
+            var view = w.FindControl<ScrollViewer>("RunnerView")!;
+            view.Offset = default;
+            for (var i = 0; i < 5; i++) Dispatcher.UIThread.RunJobs();
+            using (var top = File.Create(Path.Combine(dir, $"Runner-{other.Id}.png")))
+            {
+#pragma warning disable CS0618
+                w.CaptureRenderedFrame()!.Save(top);
+#pragma warning restore CS0618
+            }
+            var panel = w.FindControl<StackPanel>("GameSettingsPanel")!;
+            var tabs = panel.GetLogicalDescendants().OfType<RadioButton>().Where(r => r.GroupName == "game-settings-tab").ToList();
+            for (var t = 0; t < tabs.Count; t++)
+            {
+                tabs[t].IsChecked = true;
+                for (var i = 0; i < 5; i++) Dispatcher.UIThread.RunJobs();
+                var bar = panel.GetLogicalDescendants().OfType<Border>().First(b => b.Classes.Contains("segment-bar"));
+                if (Avalonia.VisualExtensions.TranslatePoint(bar, default, (Avalonia.Visual)view.Content!) is { } at)
+                    view.Offset = new Avalonia.Vector(0, Math.Max(0, at.Y - 20));
+                for (var i = 0; i < 5; i++) Dispatcher.UIThread.RunJobs();
+                using var png = File.Create(Path.Combine(dir, $"Runner-{other.Id}-{t}.png"));
 #pragma warning disable CS0618
                 w.CaptureRenderedFrame()!.Save(png);
 #pragma warning restore CS0618

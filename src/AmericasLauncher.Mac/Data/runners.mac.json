@@ -364,6 +364,21 @@
         "done": "target/metal-fsr4/x86_64-windows/winmac_metal.dll",
         "hint": "Sets up AMD's FSR 4 upscaler for WinMac through a community Metal port (its v4.7 release): a 31 MB download and about a minute of building. Needs macOS 26 or newer and Xcode's Metal toolchain. Once installed, FSR 4 Lite upscales by default; Game Settings, Picture, Upscaler picks another model."
       },
+      "tools": [
+        {
+          "label": "Install native ARM64 Wine",
+          "reinstallLabel": "Update native ARM64 Wine",
+          "command": "SSL_CERT_FILE=\"${SSL_CERT_FILE:-/etc/ssl/cert.pem}\" zsh tools/macos/setup-arm64.sh",
+          "done": "target/arm64ec-pc-windows-msvc/release/winmac.exe",
+          "hint": "Experimental: builds WinMac's own ARM64 Wine 12, so WinMac runs without Rosetta 2. Needs macOS 27, about 20 GB free and an hour or more of building. With Apple's Game Porting Toolkit 4.0 beta 4 .dmg in Downloads it uses Apple CrossArchitecture, else FEX. If Apple asks for a download of its own, the log says what to do; press Set up again after.",
+          "runtime": "WINMAC_WINE_ARM64",
+          "checks": [
+            "arm64",
+            "xcode",
+            "brew"
+          ]
+        }
+      ],
       "console": "off"
     }
   },

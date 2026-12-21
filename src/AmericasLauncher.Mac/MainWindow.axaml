@@ -461,70 +461,110 @@
                         </StackPanel>
                     </Grid>
 
-                    <!-- Play with: the device the game is played with, first (WinMac) -->
-                    <StackPanel x:Name="RunnerPagePlayCard" IsVisible="False">
-                        <TextBlock Classes="section-label" Text="Play with"/>
-                        <Border Classes="settings-card" Padding="16,14">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel>
-                                    <Border Classes="segment-bar" HorizontalAlignment="Left">
-                                        <WrapPanel x:Name="RunnerPagePlayWithBar"/>
-                                    </Border>
-                                    <TextBlock x:Name="RunnerPagePlayWithHint" Classes="card-note" TextWrapping="Wrap" Margin="2,8,0,0"/>
-                                </StackPanel>
-                                <Button x:Name="RunnerPageControlsButton" Grid.Column="1" Classes="patriot-blue-button" Padding="16,9"
-                                        Margin="12,0,0,0" VerticalAlignment="Top" Content="Button mappings…" IsVisible="False"
-                                        Click="RunnerPageControls_Click"
-                                        ToolTip.Tip="Which keys, mouse buttons and controller buttons do what in the game."/>
+                    <!-- What is chosen now (Play with, Wine runtime): one click opens its tab -->
+                    <WrapPanel x:Name="RunnerPageSummary" IsVisible="False" Margin="0,-6,0,0"/>
+
+                    <!-- Good to know: plain text, a symbol for each line -->
+                    <Border Classes="notice">
+                        <StackPanel Spacing="6">
+                            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding #RunnerPageF10Hint.IsVisible}">
+                                <Path Classes="icon" Data="{StaticResource Icon.Info}" Stroke="{StaticResource Accent.Light}" Margin="0,0,10,0" VerticalAlignment="Top"/>
+                                <TextBlock x:Name="RunnerPageF10Hint" Grid.Column="1" FontSize="12.5" TextWrapping="Wrap" Foreground="{StaticResource Text.BodyMuted}"
+                                           Text="F10 (fn+F10 on a Mac keyboard) opens these settings over the game too."/>
                             </Grid>
-                        </Border>
-                    </StackPanel>
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Path Classes="icon" Data="{StaticResource Icon.Info}" Stroke="{StaticResource Accent.Light}" Margin="0,0,10,0" VerticalAlignment="Top"/>
+                                <TextBlock Grid.Column="1" FontSize="12.5" TextWrapping="Wrap" Foreground="{StaticResource Text.BodyMuted}"
+                                           Text="First launch only: the runner translates the game's shaders, which can take several minutes, and the first minutes in the world are slower."/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
 
-                    <!-- Game: the runner's own switches (console, lighting, upscaler...), when it has any -->
-                    <StackPanel x:Name="RunnerPageGameCard">
-                        <TextBlock Classes="section-label" Text="Game"/>
-                        <Border Classes="settings-card" Padding="16,14,8,6">
-                            <WrapPanel x:Name="RunnerPageGameToggles">
-
-                                <Grid x:Name="RunnerPageConsoleCard" Width="200" Height="36" Margin="0,0,8,8" IsVisible="False"
-                                      ToolTip.Tip="The console the game sees. Series S runs fastest; Series X is more demanding (more CPU and memory). Takes effect at the next start.">
-                                    <Border CornerRadius="18" Background="{StaticResource Surface.Input}" BorderBrush="{StaticResource Border.Input}" BorderThickness="1"/>
-                                    <Border x:Name="RunnerPageSeriesThumb" CornerRadius="15" Width="96" Height="30" Margin="3,0" HorizontalAlignment="Left"
-                                            Background="{StaticResource Accent.Light}" IsHitTestVisible="False"/>
-                                    <Grid ColumnDefinitions="*,*">
-                                        <Button x:Name="RunnerPageSeriesS" Grid.Column="0" Background="Transparent" BorderThickness="0" Padding="0"
-                                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                                                Foreground="{StaticResource Text.OnHero}" FontWeight="Medium" Content="Series S" Tag="series-s" Click="RunnerPageConsole_Click"/>
-                                        <Button x:Name="RunnerPageSeriesX" Grid.Column="1" Background="Transparent" BorderThickness="0" Padding="0"
-                                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                                                Foreground="{StaticResource Text.OnHero}" FontWeight="Medium" Content="Series X" Tag="series-x" Click="RunnerPageConsole_Click"/>
-                                    </Grid>
+                    <!-- The runner's own cards. With an F10 menu they move into its tabs (Play with into Controls,
+                         Game into Picture, Wine runtime into System); without one they stay here. -->
+                    <StackPanel x:Name="RunnerPageCardsHost" Spacing="16">
+                        <!-- Play with: the device the game is played with, first (WinMac) -->
+                        <StackPanel x:Name="RunnerPagePlayCard" IsVisible="False">
+                            <TextBlock Classes="section-label" Text="Play with"/>
+                            <Border Classes="settings-card" Padding="16,14">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <Border Classes="segment-bar" HorizontalAlignment="Left">
+                                            <WrapPanel x:Name="RunnerPagePlayWithBar"/>
+                                        </Border>
+                                        <TextBlock x:Name="RunnerPagePlayWithHint" Classes="card-note" TextWrapping="Wrap" Margin="2,8,0,0"/>
+                                    </StackPanel>
+                                    <Button x:Name="RunnerPageControlsButton" Grid.Column="1" Classes="patriot-blue-button" Padding="16,9"
+                                            Margin="12,0,0,0" VerticalAlignment="Top" Content="Button mappings…" IsVisible="False"
+                                            Click="RunnerPageControls_Click"
+                                            ToolTip.Tip="Which keys, mouse buttons and controller buttons do what in the game."/>
                                 </Grid>
-                                <Button x:Name="RunnerPageConsoleButton" Classes="patriot-blue-button" Padding="16,9" Margin="0,0,8,8"
-                                        Content="{Binding #ConsoleButton.Content}"
-                                        IsEnabled="{Binding #ConsoleButton.IsEnabled}" Click="Console_Click"/>
-                                <Button Classes="patriot-blue-button" Padding="16,9" Margin="0,0,8,8"
-                                        Content="{Binding #UpscalerButton.Content}"
-                                        IsVisible="{Binding #UpscalerButton.IsEnabled}" Click="Upscaler_Click"/>
-                                <Button Classes="patriot-blue-button" Padding="16,9" Margin="0,0,8,8"
-                                        Content="{Binding #MemoryButton.Content}"
-                                        IsVisible="{Binding #MemoryButton.IsVisible}"
-                                        IsEnabled="{Binding #MemoryButton.IsEnabled}" Click="Memory_Click"/>
-                                <Button Classes="patriot-blue-button" Padding="16,9" Margin="0,0,8,8"
-                                        Content="{Binding #RayTracingButton.Content}"
-                                        IsVisible="{Binding #RayTracingButton.IsVisible}"
-                                        IsEnabled="{Binding #RayTracingButton.IsEnabled}" Click="RayTracing_Click"/>
-                                <Button Classes="patriot-blue-button" Padding="16,9" Margin="0,0,8,8"
-                                        Content="{Binding #LightingButton.Content}"
-                                        IsVisible="{Binding #LightingButton.IsVisible}"
-                                        IsEnabled="{Binding #LightingButton.IsEnabled}" Click="Lighting_Click"/>
-                            </WrapPanel>
-                        </Border>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Wine runtime: Rosetta 2 or WinMac's own native ARM64 Wine, set up here (WinMac) -->
+                        <StackPanel x:Name="RunnerPageWineCard" IsVisible="False">
+                            <TextBlock Classes="section-label" Text="Wine runtime"/>
+                            <Border Classes="settings-card" Padding="16,14">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <Border Classes="segment-bar" HorizontalAlignment="Left">
+                                            <WrapPanel x:Name="RunnerPageWineBar"/>
+                                        </Border>
+                                        <TextBlock x:Name="RunnerPageWineHint" Classes="card-note" TextWrapping="Wrap" Margin="2,8,0,0"/>
+                                    </StackPanel>
+                                    <Button x:Name="RunnerPageWineButton" Grid.Column="1" Classes="patriot-blue-button" Padding="16,9"
+                                            Margin="12,0,0,0" VerticalAlignment="Top" Click="RunnerPageWineInstall_Click"/>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Game: the runner's own switches (console, lighting, upscaler...), when it has any -->
+                        <StackPanel x:Name="RunnerPageGameCard">
+                            <TextBlock Classes="section-label" Text="Game"/>
+                            <Border Classes="settings-card" Padding="16,14,8,6">
+                                <WrapPanel x:Name="RunnerPageGameToggles">
+
+                                    <Grid x:Name="RunnerPageConsoleCard" Width="200" Height="36" Margin="0,0,8,8" IsVisible="False"
+                                          ToolTip.Tip="The console the game sees. Series S runs fastest; Series X is more demanding (more CPU and memory). Takes effect at the next start.">
+                                        <Border CornerRadius="18" Background="{StaticResource Surface.Input}" BorderBrush="{StaticResource Border.Input}" BorderThickness="1"/>
+                                        <Border x:Name="RunnerPageSeriesThumb" CornerRadius="15" Width="96" Height="30" Margin="3,0" HorizontalAlignment="Left"
+                                                Background="{StaticResource Accent.Light}" IsHitTestVisible="False"/>
+                                        <Grid ColumnDefinitions="*,*">
+                                            <Button x:Name="RunnerPageSeriesS" Grid.Column="0" Background="Transparent" BorderThickness="0" Padding="0"
+                                                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                                    Foreground="{StaticResource Text.OnHero}" FontWeight="Medium" Content="Series S" Tag="series-s" Click="RunnerPageConsole_Click"/>
+                                            <Button x:Name="RunnerPageSeriesX" Grid.Column="1" Background="Transparent" BorderThickness="0" Padding="0"
+                                                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                                    Foreground="{StaticResource Text.OnHero}" FontWeight="Medium" Content="Series X" Tag="series-x" Click="RunnerPageConsole_Click"/>
+                                        </Grid>
+                                    </Grid>
+                                    <Button x:Name="RunnerPageConsoleButton" Classes="patriot-blue-button" Padding="16,9" Margin="0,0,8,8"
+                                            Content="{Binding #ConsoleButton.Content}"
+                                            IsEnabled="{Binding #ConsoleButton.IsEnabled}" Click="Console_Click"/>
+                                    <Button Classes="patriot-blue-button" Padding="16,9" Margin="0,0,8,8"
+                                            Content="{Binding #UpscalerButton.Content}"
+                                            IsVisible="{Binding #UpscalerButton.IsEnabled}" Click="Upscaler_Click"/>
+                                    <Button Classes="patriot-blue-button" Padding="16,9" Margin="0,0,8,8"
+                                            Content="{Binding #MemoryButton.Content}"
+                                            IsVisible="{Binding #MemoryButton.IsVisible}"
+                                            IsEnabled="{Binding #MemoryButton.IsEnabled}" Click="Memory_Click"/>
+                                    <Button Classes="patriot-blue-button" Padding="16,9" Margin="0,0,8,8"
+                                            Content="{Binding #RayTracingButton.Content}"
+                                            IsVisible="{Binding #RayTracingButton.IsVisible}"
+                                            IsEnabled="{Binding #RayTracingButton.IsEnabled}" Click="RayTracing_Click"/>
+                                    <Button Classes="patriot-blue-button" Padding="16,9" Margin="0,0,8,8"
+                                            Content="{Binding #LightingButton.Content}"
+                                            IsVisible="{Binding #LightingButton.IsVisible}"
+                                            IsEnabled="{Binding #LightingButton.IsEnabled}" Click="Lighting_Click"/>
+                                </WrapPanel>
+                            </Border>
+                        </StackPanel>
                     </StackPanel>
 
                     <!-- Game settings: the runner's F10 options, right on the page (shown for a runner that has them) -->
                     <StackPanel x:Name="GameSettingsCard" IsVisible="False">
-                        <TextBlock Classes="section-label" Text="Game settings"/>
+                        <TextBlock Classes="section-label" Text="Settings"/>
                         <Border Classes="settings-card" Padding="20,16">
                             <StackPanel x:Name="GameSettingsBody">
                                 <TextBlock Text="The runner's settings for the game, the same as its F10 menu. Changes apply at the next start; &quot;default&quot; keeps the runner's own choice."
@@ -534,22 +574,6 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-
-                    <!-- Good to know: plain text, a symbol for each line -->
-                    <Border Classes="notice">
-                        <StackPanel Spacing="6">
-                            <Grid ColumnDefinitions="Auto,*">
-                                <Path Classes="icon" Data="{StaticResource Icon.Info}" Stroke="{StaticResource Accent.Light}" Margin="0,0,10,0" VerticalAlignment="Top"/>
-                                <TextBlock x:Name="RunnerPageF10Hint" Grid.Column="1" FontSize="12.5" TextWrapping="Wrap" Foreground="{StaticResource Text.BodyMuted}"
-                                           Text="F10 (fn+F10 on a Mac keyboard) shows the settings menu over the game: resolution, upscaler, frame generation and more, kept for the next launch."/>
-                            </Grid>
-                            <Grid ColumnDefinitions="Auto,*">
-                                <Path Classes="icon" Data="{StaticResource Icon.Info}" Stroke="{StaticResource Accent.Light}" Margin="0,0,10,0" VerticalAlignment="Top"/>
-                                <TextBlock Grid.Column="1" FontSize="12.5" TextWrapping="Wrap" Foreground="{StaticResource Text.BodyMuted}"
-                                           Text="First launch only: the runner translates the game's shaders, which can take several minutes, and the first minutes in the world are slower."/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
 
                     <!-- Advanced: the runner's launch options (extra arguments, environment variables), folded away -->
                     <Expander x:Name="RunnerPageAdvanced" HorizontalAlignment="Stretch" IsVisible="False">

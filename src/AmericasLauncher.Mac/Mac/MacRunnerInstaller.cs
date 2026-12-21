@@ -17,15 +17,17 @@ public sealed class MacRunnerInstaller(
     private readonly MacCrossOverCompat _crossOver = crossOver ?? new();
 
     /// <summary>"Install / Update": update the source, then build. True when the runner is ready to launch.</summary>
+    /// <param name="runtime">The runner's other runtime to set up (<see cref="MacRunnerCatalog.RuntimeTool"/>) in
+    /// place of its build commands, or null.</param>
     public async Task<bool> InstallOrUpdateAsync(
-        RunnerProfile p, AppConfig config, Action<string> log, CancellationToken ct = default) =>
-        await UpdateSourceAsync(p, log, reviewStep: false, ct) && await BuildAsync(p, config, log, ct);
+        RunnerProfile p, AppConfig config, Action<string> log, CancellationToken ct = default, MacRunnerTool? runtime = null) =>
+        await UpdateSourceAsync(p, log, reviewStep: false, ct, runtime) && await BuildAsync(p, config, log, ct, runtime);
 
     /// <summary>Checks the Mac, then downloads or updates the source with git. Nothing is built.</summary>
     public async Task<bool> UpdateSourceAsync(
-        RunnerProfile p, Action<string> log, bool reviewStep = true, CancellationToken ct = default)
+        RunnerProfile p, Action<string> log, bool reviewStep = true, CancellationToken ct = default, MacRunnerTool? runtime = null)
     {
-        if (!await CheckMacAsync(p, log)) return false;
+        if (!await CheckMacAsync(p, log, runtime)) return false;
         try
         {
             return await _git.UpdateSourceAsync(p, log, reviewStep, ct);
@@ -39,7 +41,7 @@ public sealed class MacRunnerInstaller(
 
     /// <summary>Runs the runner's setup on the source that is already downloaded.</summary>
     public async Task<bool> BuildAsync(
-        RunnerProfile p, AppConfig config, Action<string> log, CancellationToken ct = default)
+        RunnerProfile p, AppConfig config, Action<string> log, CancellationToken ct = default, MacRunnerTool? runtime = null)
     {
         var dir = RunnerService.SourceDir(p);
         if (!RunnerService.HasSource(p))
@@ -47,16 +49,16 @@ public sealed class MacRunnerInstaller(
             log($"[!!] {p.Name} has no downloaded source yet. Press Update Source first.");
             return false;
         }
-        if (!await CheckMacAsync(p, log)) return false;
+        if (!await CheckMacAsync(p, log, runtime)) return false;
 
-        if (!catalog.IsInstalled(p))
+        if (!catalog.RuntimeBuilt(p, runtime))
             log("First setup builds Wine and takes about an hour. Later updates are much faster.");
-        log($"=== {p.Name}: running setup ===");
+        log(runtime == null ? $"=== {p.Name}: running setup ===" : $"=== {p.Name}: {runtime.Label} ===");
         MacGameDirIni.Write(p, catalog.Extras(p).GameDirIni, config.GameFolder, log);
 
         try
         {
-            foreach (var command in p.BuildCommands)
+            foreach (var command in runtime == null ? p.BuildCommands : [runtime.Command])
             {
                 log($"> {command}");
                 var env = new Dictionary<string, string?> { ["PATH"] = MacShell.CurrentPath() };
@@ -86,9 +88,9 @@ public sealed class MacRunnerInstaller(
             return false;
         }
 
-        if (!catalog.IsInstalled(p))
+        if (!catalog.RuntimeBuilt(p, runtime))
         {
-            log($"[!!] Setup finished, but {catalog.Extras(p).BuiltFile} was not built. Press Install again, " +
+            log($"[!!] Setup finished, but {runtime?.Done ?? catalog.Extras(p).BuiltFile} was not built. Press Install again, " +
                 "or check the runner's own instructions.");
             return false;
         }
@@ -102,9 +104,9 @@ public sealed class MacRunnerInstaller(
         return true;
     }
 
-    private async Task<bool> CheckMacAsync(RunnerProfile p, Action<string> log)
+    private async Task<bool> CheckMacAsync(RunnerProfile p, Action<string> log, MacRunnerTool? runtime = null)
     {
-        var problems = await prerequisites.ProblemsAsync(catalog.Extras(p).Checks, RunnerService.SourceDir(p));
+        var problems = await prerequisites.ProblemsAsync(runtime?.Checks ?? catalog.Extras(p).Checks, RunnerService.SourceDir(p));
         foreach (var problem in problems) log("[!!] " + problem);
         return problems.Count == 0;
     }
@@ -112,9 +114,12 @@ public sealed class MacRunnerInstaller(
     /// <summary>Makes a command safe inside the double quotes of <c>zsh -c "..."</c>.</summary>
     /// <summary>Sets up the runner's add-on (mac.tool, WinMac's FSR 4) with its own script, in the runner's folder.
     /// True when the script succeeded and what it makes is there.</summary>
-    public async Task<bool> RunToolAsync(RunnerProfile p, Action<string> log, CancellationToken ct = default)
+    public Task<bool> RunToolAsync(RunnerProfile p, Action<string> log, CancellationToken ct = default) =>
+        catalog.Extras(p).Tool is { } tool ? RunToolAsync(p, tool, log, ct) : Task.FromResult(false);
+
+    /// <summary>Sets up one of the runner's add-ons with its script, in the runner's folder.</summary>
+    public async Task<bool> RunToolAsync(RunnerProfile p, MacRunnerTool tool, Action<string> log, CancellationToken ct = default)
     {
-        if (catalog.Extras(p).Tool is not { } tool) return false;
         if (!catalog.IsInstalled(p))
         {
             log($"[!!] {p.Name} is not set up yet. Install it first, then {tool.Label}.");
@@ -139,7 +144,7 @@ public sealed class MacRunnerInstaller(
             log("Cancelled.");
             return false;
         }
-        if (!catalog.ToolInstalled(p))
+        if (!catalog.ToolInstalled(p, tool))
         {
             log($"[!!] {tool.Label} finished, but {tool.Done} was not made.");
             return false;

@@ -179,6 +179,7 @@ public partial class MainWindow
         GameSettingsPanel.Children.Clear();
         GameSettingsStatusText.Text = "";
         GameSettingsCard.IsVisible = false;   // a runner page shows it only for a runner with the F10 menu
+        RestoreRunnerCards();
         if (Selected is not { } profile) return;
         var known = MacGameSettings.For(profile);
         var path = MacGameSettings.FilePath(profile, _catalog.Extras(profile));
@@ -188,7 +189,9 @@ public partial class MainWindow
         // (Vodka macOS shows them all, as its F10 menu does, under a heading that says they are untested).
         var untested = MacGameSettings.ShowsUntested(profile);
         var hidden = MacGameSettings.HiddenIniKeys(profile);
-        IReadOnlyList<GameSettingEntry> entries = MacGameSettings.ReadDescribed(path)
+        var described = MacGameSettings.ReadDescribed(path);
+        MoveDuplicateLaunchValues(profile, path, described);
+        IReadOnlyList<GameSettingEntry> entries = described
             .Where(e => untested || !e.Section.Equals("untested", StringComparison.OrdinalIgnoreCase))
             .Where(e => !hidden.Contains(e.Key)).ToList();
         if (entries.Count == 0)
@@ -218,20 +221,77 @@ public partial class MainWindow
             {
                 if (segment.IsChecked != true) return;
                 _gameSettingsTab = tab;
-                host.Content = GameSettingsTab(byTab[tab], values, path, place);
+                host.Content = WithRunnerCards(tab, GameSettingsTab(byTab[tab], values, path, place));
             };
             bar.Children.Add(segment);
         }
         var barBorder = new Border { Child = bar, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) };
         barBorder.Classes.Add("segment-bar");
         GameSettingsPanel.Children.Add(barBorder);
-        host.Content = GameSettingsTab(byTab[_gameSettingsTab], values, path, place);
+        host.Content = WithRunnerCards(_gameSettingsTab, GameSettingsTab(byTab[_gameSettingsTab], values, path, place));
         GameSettingsPanel.Children.Add(host);
+        RunnerPageCardsHost.IsVisible = false;   // its cards are in the tabs now
         // Where the file is matters only to someone who looks for it: the path is the tooltip, not a line of text
         GameSettingsStatusText.Text = File.Exists(path)
             ? MacLocalizer.T("Saved in the runner's settings.ini.")
             : MacLocalizer.T("Start the game once with this runner: it writes the file with every option.");
         ToolTip.SetTip(GameSettingsStatusText, path);
+    }
+
+    /// <summary>The runner page's own cards, in the order they stand on a page without the F10 menu.</summary>
+    private Control[] RunnerCards => [RunnerPagePlayCard, RunnerPageWineCard, RunnerPageGameCard];
+
+    /// <summary>The tab each card goes to when the runner has an F10 menu: one place for each choice.</summary>
+    private static string RunnerCardTab(int card) => card switch { 0 => "Controls", 1 => "System", _ => "Picture" };
+
+    private static void Detach(Control c)
+    {
+        if (c.Parent is Panel panel) panel.Children.Remove(c);
+    }
+
+    /// <summary>Puts the cards back on the page (a runner without the F10 menu, or before the tabs are built).</summary>
+    private void RestoreRunnerCards()
+    {
+        foreach (var card in RunnerCards)
+        {
+            Detach(card);
+            RunnerPageCardsHost.Children.Add(card);
+        }
+        RunnerPageCardsHost.IsVisible = true;
+    }
+
+    /// <summary>A tab's options with the cards that belong to it on top (Play with in Controls, Wine runtime in
+    /// System, the Game switches in Picture).</summary>
+    private Control WithRunnerCards(string tab, Control content)
+    {
+        var cards = RunnerCards.Where((_, i) => RunnerCardTab(i) == tab).ToList();
+        if (cards.Count == 0) return content;
+        var panel = new StackPanel { Spacing = 14 };
+        foreach (var card in cards)
+        {
+            Detach(card);
+            panel.Children.Add(card);
+        }
+        panel.Children.Add(content);
+        return panel;
+    }
+
+    /// <summary>Moves launch variables set earlier for what the F10 menu now has (WinMac's screen effects, mouse speed,
+    /// DualSense) into settings.ini, once: the menu's choice wins over them, so a tile for both would mislead.</summary>
+    private void MoveDuplicateLaunchValues(RunnerProfile profile, string path, IReadOnlyList<GameSettingEntry> described)
+    {
+        if (described.Count == 0) return;
+        var values = MacGameSettings.Read(path);
+        foreach (var move in MacGameSettings.DuplicateMigrations(profile, LaunchVariable, described, values))
+            try
+            {
+                if (move.IniKey is { } key && move.IniValue is { } value) MacGameSettings.Write(path, key, value);
+                if (SetLaunchVariable(move.EnvKey, null) is null)
+                    Log(move.IniKey is { } k
+                        ? $"[ok] {move.EnvKey} moved into {Path.GetFileName(path)}: {k} = {move.IniValue}."
+                        : $"[ok] {move.EnvKey} removed: the in-game menu's own choice is used.");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log("[!!] " + ex.Message); }
     }
 
     /// <summary>One tab of the Game Settings card: its sections, each a header over a group of rows, as in
