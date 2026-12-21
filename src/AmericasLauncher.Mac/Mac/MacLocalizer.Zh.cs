@@ -885,5 +885,28 @@ dispatch ||| 调度
 environmental radio ||| 环境电台
 Speaker volume ||| 扬声器音量
 Controller speaker volume, 0 to 10 (3 by default). 0 mutes only the controller speaker. ||| 设置手柄扬声器音量，范围为 0 至 10，默认为 3。设为 0 时仅将手柄扬声器静音。
+# ---- 3.5.3 to 3.6.0: Wine runtime (Rosetta 2 or native ARM64), game settings
+Change it in Settings ||| 可在「设置」中更改
+Experimental: builds WinMac's own ARM64 Wine 12, so WinMac runs without Rosetta 2. Needs macOS 27, about 20 GB free and an hour or more of building. With Apple's Game Porting Toolkit 4.0 beta 4 .dmg in Downloads it uses Apple CrossArchitecture, else FEX. If Apple asks for a download of its own, the log says what to do; press Set up again after. ||| 实验性功能：构建 WinMac 自带的 ARM64 Wine 12，让 WinMac 无需 Rosetta 2 即可运行。需要 macOS 27、约 20 GB 可用空间，构建需一小时或更久。若“下载”文件夹中有 Apple Game Porting Toolkit 4.0 beta 4 的 .dmg，则使用 Apple CrossArchitecture，否则使用 FEX。如果 Apple 要求单独下载，日志会说明操作方法；完成后请再次点击「配置」。
+F10 (fn+F10 on a Mac keyboard) opens these settings over the game too. ||| 按 F10（Mac 键盘上为 fn+F10）也可在游戏中打开这些设置。
+Install native ARM64 Wine ||| 安装原生 ARM64 Wine
+Install sets up Rosetta 2 only: WinMac in CrossOver Wine, the tested way. Native ARM64 is experimental; choose it before Install to set up that one instead. ||| 「安装」只会配置 Rosetta 2：在 CrossOver Wine 中运行 WinMac，这是经过测试的方式。原生 ARM64 为实验性功能；如需改为配置它，请在点击「安装」前先选择它。
+Install sets up native ARM64 only: WinMac's own ARM64 Wine 12, without Rosetta. Experimental; needs macOS 27, about 20 GB free and an hour or more. With Apple's Game Porting Toolkit 4.0 beta 4 .dmg in Downloads it uses Apple CrossArchitecture, else FEX. ||| 「安装」只会配置原生 ARM64：WinMac 自带的 ARM64 Wine 12，无需 Rosetta。实验性功能；需要 macOS 27、约 20 GB 可用空间，耗时一小时或更久。若“下载”文件夹中有 Apple Game Porting Toolkit 4.0 beta 4 的 .dmg，则使用 Apple CrossArchitecture，否则使用 FEX。
+Native ARM64 ||| 原生 ARM64
+Native ARM64 is chosen in Wine runtime but not set up yet. Press Set up there, or choose Rosetta 2. ||| 已在「Wine 运行环境」中选择原生 ARM64，但尚未配置。请在那里点击「配置」，或改选 Rosetta 2。
+Native ARM64 is not set up yet. Set up builds it (macOS 27, about 20 GB free, an hour or more); Rosetta 2 stays as it is. ||| 原生 ARM64 尚未配置。点击「配置」即可构建（需要 macOS 27、约 20 GB 可用空间，耗时一小时或更久）；Rosetta 2 保持不变。
+Native ARM64: WinMac runs in its own ARM64 Wine 12, without Rosetta. Experimental; if the game does not start, choose Rosetta 2. Saves are the same for both. ||| 原生 ARM64：WinMac 在自带的 ARM64 Wine 12 中运行，无需 Rosetta。实验性功能；如果游戏无法启动，请改选 Rosetta 2。两者共用同一份存档。
+Not set up yet: choose it, then press Set up. ||| 尚未配置：先选择它，再点击「配置」。
+Ray tracing: launch variables ||| 光线追踪：启动变量
+Rosetta 2 is chosen in Wine runtime but not set up yet. Press Set up there, or choose Native ARM64. ||| 已在「Wine 运行环境」中选择 Rosetta 2，但尚未配置。请在那里点击「配置」，或改选原生 ARM64。
+Rosetta 2 is not set up yet. Set up builds it (about an hour); native ARM64 stays as it is. ||| Rosetta 2 尚未配置。点击「配置」即可构建（约需一小时）；原生 ARM64 保持不变。
+Rosetta 2: WinMac runs in CrossOver Wine. Native ARM64 is experimental; choose it and press Set up to add it. ||| Rosetta 2：WinMac 在 CrossOver Wine 中运行。原生 ARM64 为实验性功能；选择它并点击「配置」即可添加。
+Rosetta 2: WinMac runs in CrossOver Wine. Native ARM64 is set up too and can be chosen. Saves are the same for both. ||| Rosetta 2：WinMac 在 CrossOver Wine 中运行。原生 ARM64 也已配置，可随时选择。两者共用同一份存档。
+Screen effects ||| 屏幕效果
+Set up ||| 配置
+Setting up: the log below shows each step. ||| 正在配置：下方日志会显示每一步。
+System ||| 系统
+Update native ARM64 Wine ||| 更新原生 ARM64 Wine
+Wine runtime ||| Wine 运行环境
 """;
 }
