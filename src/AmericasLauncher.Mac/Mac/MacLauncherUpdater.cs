@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace AmericasLauncher.Mac;
 
 /// <summary>A Mac release of the launcher: its version, tag ("mac-1.9.12"), zip (null while the release has no
-/// zip yet), page and notes.</summary>
-public sealed record MacUpdate(Version Version, string Tag, string? ZipUrl, string ReleaseUrl, string Notes);
+/// zip yet), page and notes. Sha256 is the zip's hex digest as GitHub lists it, or null.</summary>
+public sealed record MacUpdate(
+    Version Version, string Tag, string? ZipUrl, string ReleaseUrl, string Notes, string? Sha256 = null);
 
 /// <summary>
 /// Launcher updates on the Mac. The Mac builds are released on JzM1ckey/AmericasLauncher-MacOS under "mac-X.Y.Z"
 /// tags, each with AmericasLauncher-macOS-X.Y.Z-arm64.zip holding "Americas Launcher.app". An update downloads
-/// that zip, checks the app's version, and leaves the swap to a small script that waits for the launcher to quit,
+/// that zip, checks its SHA-256 and the app's version, and leaves the swap to a small script that waits for the launcher to quit,
 /// puts the new app where the old one was (putting the old one back if that fails) and opens it.
 /// </summary>
 public static class MacLauncherUpdater
@@ -43,12 +45,15 @@ public static class MacLauncherUpdater
             if (!tag.StartsWith("mac-", StringComparison.OrdinalIgnoreCase) || !Version.TryParse(tag[4..], out var v)) continue;
             v = new Version(v.Major, v.Minor, Math.Max(v.Build, 0));
             if (best != null && v <= best.Version) continue;
-            string? zip = null;
+            string? zip = null, sha256 = null;
             if (r.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
                 foreach (var a in assets.EnumerateArray())
                     if (string.Equals(Str(a, "name"), AssetName(v), StringComparison.OrdinalIgnoreCase))
+                    {
                         zip = Str(a, "browser_download_url");
-            best = new MacUpdate(v, tag, string.IsNullOrEmpty(zip) ? null : zip, Str(r, "html_url"), Str(r, "body"));
+                        sha256 = Sha256Of(Str(a, "digest"));
+                    }
+            best = new MacUpdate(v, tag, string.IsNullOrEmpty(zip) ? null : zip, Str(r, "html_url"), Str(r, "body"), sha256);
         }
         return best;
     }
@@ -114,7 +119,8 @@ public static class MacLauncherUpdater
         new("/bin/zsh") { ArgumentList = { "-c", SwapScript, "swap", pid.ToString(), newApp, bundle, reopen }, UseShellExecute = false };
 
     /// <summary>
-    /// Downloads <paramref name="update"/>'s zip, unpacks it with ditto, checks the app's version and starts the
+    /// Downloads <paramref name="update"/>'s zip, checks its SHA-256, unpacks it with ditto, checks the app's
+    /// version and starts the
     /// swap for <paramref name="bundle"/> once process <paramref name="pid"/> quits. The caller then quits (the
     /// returned swap process outlives it).
     /// </summary>
@@ -122,6 +128,8 @@ public static class MacLauncherUpdater
         CancellationToken ct = default, string reopen = "/usr/bin/open", Action<double>? progress = null)
     {
         if (update.ZipUrl == null) throw new InvalidOperationException($"{update.Tag} has no download yet.");
+        if (update.Sha256 == null)
+            throw new InvalidOperationException($"{update.Tag} has no SHA-256 to check the download against, so it was not installed.");
         var work = Path.Combine(Path.GetTempPath(), "americaslauncher-update-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(work);
         var zip = Path.Combine(work, AssetName(update.Version));
@@ -142,6 +150,13 @@ public static class MacLauncherUpdater
                 if (total > 0) progress?.Invoke((double)done / total);
             }
         }
+        status("Verifying...");
+        await using (var downloaded = File.OpenRead(zip))
+        {
+            var actual = Convert.ToHexString(await SHA256.HashDataAsync(downloaded, ct));
+            if (!actual.Equals(update.Sha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("The downloaded zip does not match the release's SHA-256, so it was not installed.");
+        }
         status("Unpacking...");
         var unpacked = Path.Combine(work, "app");
         if (await RunAsync("/usr/bin/ditto", ["-x", "-k", zip, unpacked], ct) != 0)
@@ -155,6 +170,13 @@ public static class MacLauncherUpdater
         status($"Installing {update.Tag}: the launcher restarts by itself.");
         return Process.Start(SwapStartInfo(pid, newApp, bundle, reopen));
     }
+
+    /// <summary>"sha256:&lt;64 hex&gt;" (a release asset's "digest") -> the hex, else null.</summary>
+    private static string? Sha256Of(string digest) =>
+        digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) && digest.Length == 71 &&
+        digest.AsSpan(7).IndexOfAnyExcept("0123456789abcdefABCDEF") < 0
+            ? digest[7..]
+            : null;
 
     private static Version Normal(Version v) => new(v.Major, v.Minor, Math.Max(v.Build, 0));
 

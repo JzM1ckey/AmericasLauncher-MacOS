@@ -55,6 +55,10 @@ public sealed class MacRunnerInstaller(
             log("First setup builds Wine and takes about an hour. Later updates are much faster.");
         log(runtime == null ? $"=== {p.Name}: running setup ===" : $"=== {p.Name}: {runtime.Label} ===");
         MacGameDirIni.Write(p, catalog.Extras(p).GameDirIni, config.GameFolder, log);
+        // Say exactly whose code is about to run with the user's rights, so it can be looked up and reviewed.
+        var source = await _git.GetSourceVersionAsync(p, ct);
+        log($"Setup runs third-party code with your user's rights. Source: {dir}" +
+            (source == "" ? "" : $" (version {source})"));
 
         try
         {
