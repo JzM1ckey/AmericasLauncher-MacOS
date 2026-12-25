@@ -55,6 +55,9 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
         public string FpsLabel => Fps > 0 ? $"{Fps:0.#} FPS" : "-";
     }
 
+    /// <summary>MetalWatch's scores from the last <see cref="FetchAsync"/>, or null when it could not be read.</summary>
+    public Dictionary<string, double>? Scores { get; private set; }
+
     /// <summary>Every runner from the last <see cref="FetchAsync"/>, best score first.</summary>
     public IReadOnlyList<RunnerStatus> Runners { get; private set; } = [];
 
@@ -98,9 +101,14 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { return null; }
     }
 
+    /// <summary>MetalWatch's score for each repository ("owner/name", lower case), or null when it cannot be read.</summary>
+    public async Task<Dictionary<string, double>?> FetchScoresAsync(CancellationToken ct = default) =>
+        await FetchMetalWatchAsync(ct) is { } m ? MacRunnerOrder.ScoresOf(m.Runners) : null;
+
     public async Task<PortStatusReport> FetchAsync(CancellationToken ct = default)
     {
         var metalWatch = await FetchMetalWatchAsync(ct);
+        Scores = metalWatch is { } m ? MacRunnerOrder.ScoresOf(m.Runners) : null;
         string json;
         var builtIn = false;
         try

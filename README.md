@@ -73,6 +73,8 @@ What works on the Mac:
   dithered hair and glass that spatial leaves dotted).
 - **Language:** English, Ukrainian, Russian, French, Spanish or Simplified Chinese, picked in Settings (logs and release notes stay
   in English).
+- **Runner order:** the runner cards are sorted by their [MetalWatch-VI](https://metalwatch-vi.github.io/) score, best
+  first, updated each time the launcher opens. Runners it does not list follow, Custom Runners come last.
 - **Port Status:** a leaderboard of every public Apple Silicon effort as [MetalWatch-VI](https://metalwatch-vi.github.io/) ranks
   it, from its JSON API (score, milestone, best fps, track, verification), with its changelog. When MetalWatch
   cannot be reached, [`data/mac-status.json`](data/mac-status.json) (kept by hand) is used.

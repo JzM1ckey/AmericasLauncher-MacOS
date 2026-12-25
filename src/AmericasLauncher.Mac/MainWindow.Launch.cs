@@ -81,6 +81,7 @@ public partial class MainWindow
         // Attached after the initial selection so it does not fire during setup.
         RunnerBox.SelectionChanged += (_, _) =>
         {
+            if (_reorderingRunners) return;   // same runner, new order (ApplyRunnerScores)
             if (Selected is { } profile)
             {
                 _config.SelectedRunnerId = profile.Id;

@@ -17,8 +17,8 @@ public partial class MainWindow : Window
     private readonly ConfigService _configService = new();
     private readonly RunnerService _runners = new();
     private readonly AppConfig _config;
-    private readonly List<RunnerProfile> _profiles;
-    private readonly List<RunnerProfile> _launchProfiles;   // the runner cards (all Mac runners)
+    private List<RunnerProfile> _profiles;   // by MetalWatch score (MacRunnerOrder)
+    private List<RunnerProfile> _launchProfiles;   // the runner cards (all Mac runners)
     private readonly MacRunnerCatalog _catalog;
 
     public MainWindow()
@@ -32,7 +32,7 @@ public partial class MainWindow : Window
 
         _config = _configService.Load();
         _catalog = MacRunnerCatalog.Load();
-        _profiles = _catalog.Profiles.ToList();
+        _profiles = MacRunnerOrder.Sort(_catalog.Profiles, MacRunnerOrder.Load());
         _launchProfiles = _profiles;   // every Mac runner gets a card
         ApplyCustomRunnerNames();
 
@@ -41,6 +41,7 @@ public partial class MainWindow : Window
         InitLaunchPage();
         InitSettingsPage();
         InitLauncherUpdates();
+        Opened += async (_, _) => await RefreshRunnerOrderAsync();
         UpdateOneClickState();
         InitLanguage();
         InitWelcome();
