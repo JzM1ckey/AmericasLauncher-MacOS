@@ -12,11 +12,12 @@ namespace AmericasLauncher.Mac;
 /// ShaderConverterEnv: the variable that gets the path of Apple's Metal Shader Converter, for setup and launch.
 /// RayTracingEnv: the runner's switch for the game's ray tracing (MacBox's MACBOX_BVH_BUILDER, on by default); the
 /// Ray tracing button sets it to 0. GameDirIni: an ini file (relative to the source folder) whose game_dir line the
-/// runner reads instead of an argument (larp-macos's config/macos.ini); the launcher writes the game folder there.
+/// runner reads instead of an argument (larp-macos's user/settings.ini); the launcher writes the game folder there.
 /// SetupPty: run the setup in a pseudo-terminal so its [y/N] prompts can be answered (Vodka macOS's setup asks
 /// before downloading its compiler or installing tools through Homebrew). CrossOverCompat: pass WINE a cached
 /// CrossOver layout with bin/wineloader when the installed CrossOver only ships lib/wine/x86_64-unix/wine
-/// (Vodka macOS's setup.py and env.sh require the loader there).</summary>
+/// (Vodka macOS's setup.py and env.sh require the loader there). ReleaseMarker: the runner comes as a zip from its
+/// GitHub releases, and this file in it names its version (<see cref="MacReleaseSource"/>); "": from git.</summary>
 public sealed record MacRunnerExtras(
     string BuiltFile,
     IReadOnlyList<string> Checks,
@@ -30,13 +31,14 @@ public sealed record MacRunnerExtras(
     IReadOnlyDictionary<string, string>? Env = null,
     IReadOnlyList<MacRunnerTool>? AddOns = null,
     bool SetupPty = false,
-    bool CrossOverCompat = false)
+    bool CrossOverCompat = false,
+    string ReleaseMarker = "")
 {
     /// <summary>The runner's add-ons (mac.tool, then mac.tools): WinMac's FSR 4, then its native ARM64 Wine.</summary>
     public IReadOnlyList<MacRunnerTool> Tools => AddOns ?? [];
 
-    /// <summary>The first add-on: the one the runner page offers as a first-run step.</summary>
-    public MacRunnerTool? Tool => Tools.Count > 0 ? Tools[0] : null;
+    /// <summary>The first add-on that is no runtime: the one the runner page offers as a first-run step.</summary>
+    public MacRunnerTool? Tool => Tools.FirstOrDefault(t => t.Runtime == "");
 
     /// <summary>Variables the launcher sets for this runner's setup and every launch (mac.env); the player's launch
     /// options win over them.</summary>
@@ -49,9 +51,10 @@ public sealed record MacRunnerExtras(
 /// upscaler. <see cref="Done"/> is a file (relative to the runner's source) that is there once it is set up.
 /// A tool with a <see cref="Runtime"/> is another way to run the runner, set up instead of its build commands or
 /// next to them (WinMac's native ARM64 Wine): it is chosen while that launch variable is "1", and
-/// <see cref="Checks"/>, when given, take the place of the runner's own.</summary>
+/// <see cref="Checks"/>, when given, take the place of the runner's own. <see cref="LaunchArgs"/>, when given, take
+/// the place of the runner's launch arguments while it is chosen (Vodka macOS's CrossArch: --play).</summary>
 public sealed record MacRunnerTool(string Label, string ReinstallLabel, string Command, string Done, string Hint,
-    string Runtime = "", IReadOnlyList<string>? Checks = null);
+    string Runtime = "", IReadOnlyList<string>? Checks = null, string LaunchArgs = "");
 
 /// <summary>The runners for Apple Silicon (Data/runners.mac.json): the shared runner fields plus Mac extras.</summary>
 public sealed class MacRunnerCatalog
@@ -115,7 +118,8 @@ public sealed class MacRunnerCatalog
                     : null,
                 AddOnsOf(mac),
                 mac.TryGetProperty("setupPty", out var setupPty) && setupPty.ValueKind == JsonValueKind.True,
-                mac.TryGetProperty("crossOverCompat", out var crossOverCompat) && crossOverCompat.ValueKind == JsonValueKind.True);
+                mac.TryGetProperty("crossOverCompat", out var crossOverCompat) && crossOverCompat.ValueKind == JsonValueKind.True,
+                Str(mac, "releaseMarker"));
         }
     }
 
@@ -126,7 +130,7 @@ public sealed class MacRunnerCatalog
         {
             if (t.ValueKind == JsonValueKind.Object && Str(t, "command") != "")
                 list.Add(new MacRunnerTool(Str(t, "label"), Str(t, "reinstallLabel"), Str(t, "command"), Str(t, "done"), Str(t, "hint"),
-                    Str(t, "runtime"), t.TryGetProperty("checks", out _) ? List(t, "checks") : null));
+                    Str(t, "runtime"), t.TryGetProperty("checks", out _) ? List(t, "checks") : null, Str(t, "launchArgs")));
         }
         if (mac.TryGetProperty("tool", out var tool)) Add(tool);
         if (mac.TryGetProperty("tools", out var tools) && tools.ValueKind == JsonValueKind.Array)

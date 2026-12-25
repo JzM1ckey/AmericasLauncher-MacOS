@@ -5,15 +5,18 @@ using AmericasLauncher.Services;
 namespace AmericasLauncher.Mac;
 
 /// <summary>
-/// Gives a runner that reads the game's folder from an ini file (larp-macos: config/macos.ini, game_dir) the folder the
+/// Gives a runner that reads the game's folder from an ini file (larp-macos: user/settings.ini, game_dir) the folder the
 /// launcher has chosen. Only the game_dir line is replaced or added; every other line stays as it is.
 /// </summary>
 public static class MacGameDirIni
 {
-    public static void Write(RunnerProfile p, string iniRelative, string? gameFolder, Action<string> log)
+    /// <param name="create">False: leave a missing file to the runner (larp-macos carries an older copy's settings
+    /// over only while its new file has no game folder).</param>
+    public static void Write(RunnerProfile p, string iniRelative, string? gameFolder, Action<string> log, bool create = true)
     {
         if (iniRelative == "" || string.IsNullOrWhiteSpace(gameFolder)) return;
         var path = Path.Combine(RunnerService.SourceDir(p), iniRelative);
+        if (!create && !File.Exists(path)) return;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);

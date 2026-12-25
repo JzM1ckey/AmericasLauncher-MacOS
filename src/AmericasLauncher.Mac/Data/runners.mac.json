@@ -40,7 +40,7 @@
     ],
     "exe": "tools/macos/run.sh",
     "launchArgs": "run --execute \"{gameExe}\"",
-    "notes": "srt54558's fork of MacBox (beta branch), plus the launcher's 16 GB memory patch (a smaller stream pool, MACBOX_STREAM_BUDGET_MB). The launcher applies the fork's own memory presets by the Mac's memory (Memory button: auto, 16, 24-36, 48 or 64 GB+)",
+    "notes": "srt54558's fork of MacBox (beta branch), plus the launcher's 16 GB memory patch (a smaller stream pool, MACBOX_STREAM_BUDGET_MB). The launcher applies the fork's own memory presets by the Mac's memory (Memory button: auto, 16, 24-36, 48 or 64 GB+). The fork was archived on GitHub on December 19, 2026: it still installs, but gets no more updates.",
     "recommended": {
       "apple-16gb": {
         "summary": "The project's low-ram preset (macbox.sh, Macs up to 18 GB), with Xbox Series S: 720p window, no Retina, textures capped at 128, no frame generation, 0.75 render scale, a 2 GB GPU budget and tight heaps, plus a 2200 MB stream pool and up-front memory wraps (tested on a 16 GB M1 Pro with ray tracing on), so the game fits a 16 GB Mac. The launcher runs tools/macos/run.sh, which applies only part of this by itself.",
@@ -452,7 +452,7 @@
     "gitUrl": "https://github.com/zzoko/larp-macos",
     "dependencies": [],
     "buildCommands": [
-      "bash engine/macos/setup.sh --yes"
+      "bash engine/macos/setup.sh --yes --game \"{gameFolder}\""
     ],
     "exe": "engine/macos/run.sh",
     "launchArgs": "",
@@ -469,7 +469,8 @@
       "upscalers": [],
       "winePrefix": "",
       "console": "off",
-      "gameDirIni": "config/macos.ini"
+      "gameDirIni": "user/settings.ini",
+      "releaseMarker": ".larp-macos-release"
     }
   },
   {
@@ -495,7 +496,25 @@
       "console": "s",
       "consoleFirst": true,
       "setupPty": true,
-      "crossOverCompat": true
+      "crossOverCompat": true,
+      "tools": [
+        {
+          "label": "Install CrossArch",
+          "reinstallLabel": "Update CrossArch",
+          "command": "./start-macos.sh --setup-crossarch \"{gameFolder}\"",
+          "done": "target/macos/arm64ec/vodka_arm64ec.dll",
+          "hint": "Experimental: runs Vodka macOS in MetalSharp's ARM64 Wine 17 with Apple CrossArchitecture, without CrossOver. Needs macOS 27 and Homebrew. Set up downloads that Wine (1.6 GB) and LLVM-MinGW (125 MB) and builds Vodka's ARM64 host. Tested by its author on an M5 Pro; M1 and M2 are unverified.",
+          "runtime": "AL_VODKA_CROSSARCH",
+          "launchArgs": "--play",
+          "checks": [
+            "arm64",
+            "macos27",
+            "rosetta",
+            "xcode",
+            "brew"
+          ]
+        }
+      ]
     }
   },
   {

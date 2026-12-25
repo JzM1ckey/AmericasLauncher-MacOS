@@ -111,7 +111,8 @@ public class MacRunnerCatalogTests
         var p = catalog.Profiles.Single(p => p.Id == "larp-macos");
         Assert.Equal("https://github.com/zzoko/larp-macos", p.GitUrl);
         Assert.Equal("engine/macos/run.sh", p.Exe);
-        Assert.Equal("config/macos.ini", catalog.Extras(p).GameDirIni);
+        Assert.Equal("user/settings.ini", catalog.Extras(p).GameDirIni);
+        Assert.Equal(".larp-macos-release", catalog.Extras(p).ReleaseMarker);   // its repository holds no scripts since 2.3
         Assert.False(catalog.SupportsConsole(p));
     }
 

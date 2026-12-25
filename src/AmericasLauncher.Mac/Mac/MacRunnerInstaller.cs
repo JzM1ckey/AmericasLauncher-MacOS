@@ -6,15 +6,22 @@ namespace AmericasLauncher.Mac;
 
 /// <summary>
 /// Installs and updates a Mac runner with its own scripts: checks the Mac, downloads or updates the source with
-/// git (the shared code), then runs the runner's build commands (its setup script) in /bin/zsh.
+/// git (the shared code) or, for a runner published as a zip, from its GitHub release, then runs the runner's build commands (its setup script) in /bin/zsh.
 /// </summary>
 /// <param name="toolkitDmg">Apple's Game Porting Toolkit .dmg chosen in Settings, passed to the setup as GPTK_DMG
 /// (VIctory-macOS's setup.sh reads it); null or "" lets the setup look in Downloads.</param>
 public sealed class MacRunnerInstaller(
-    MacRunnerCatalog catalog, MacPrerequisites prerequisites, string? toolkitDmg = null, MacCrossOverCompat? crossOver = null)
+    MacRunnerCatalog catalog, MacPrerequisites prerequisites, string? toolkitDmg = null, MacCrossOverCompat? crossOver = null,
+    MacReleaseSource? releases = null)
 {
     private readonly RunnerService _git = new();
     private readonly MacCrossOverCompat _crossOver = crossOver ?? new();
+    private readonly MacReleaseSource _releases = releases ?? new(MacPortStatusService.CreateClient());
+
+    private Task<string> SourceVersionAsync(RunnerProfile p, CancellationToken ct) =>
+        catalog.Extras(p).ReleaseMarker is { Length: > 0 } marker
+            ? Task.FromResult(MacReleaseSource.InstalledVersion(p, marker))
+            : _git.GetSourceVersionAsync(p, ct);
 
     /// <summary>"Install / Update": update the source, then build. True when the runner is ready to launch.</summary>
     /// <param name="runtime">The runner's other runtime to set up (<see cref="MacRunnerCatalog.RuntimeTool"/>) in
@@ -30,7 +37,9 @@ public sealed class MacRunnerInstaller(
         if (!await CheckMacAsync(p, log, runtime)) return false;
         try
         {
-            return await _git.UpdateSourceAsync(p, log, reviewStep, ct);
+            return catalog.Extras(p) is { ReleaseMarker.Length: > 0 } extras
+                ? await _releases.UpdateAsync(p, extras.ReleaseMarker, extras.BuiltFile, log, ct)
+                : await _git.UpdateSourceAsync(p, log, reviewStep, ct);
         }
         catch (OperationCanceledException)
         {
@@ -44,19 +53,20 @@ public sealed class MacRunnerInstaller(
         RunnerProfile p, AppConfig config, Action<string> log, CancellationToken ct = default, MacRunnerTool? runtime = null)
     {
         var dir = RunnerService.SourceDir(p);
-        if (!RunnerService.HasSource(p))
+        var marker = catalog.Extras(p).ReleaseMarker;
+        if (marker == "" ? !RunnerService.HasSource(p) : MacReleaseSource.InstalledVersion(p, marker) == "")
         {
             log($"[!!] {p.Name} has no downloaded source yet. Press Update Source first.");
             return false;
         }
         if (!await CheckMacAsync(p, log, runtime)) return false;
 
-        if (!catalog.RuntimeBuilt(p, runtime))
+        if (marker == "" && !catalog.RuntimeBuilt(p, runtime))
             log("First setup builds Wine and takes about an hour. Later updates are much faster.");
         log(runtime == null ? $"=== {p.Name}: running setup ===" : $"=== {p.Name}: {runtime.Label} ===");
-        MacGameDirIni.Write(p, catalog.Extras(p).GameDirIni, config.GameFolder, log);
+        MacGameDirIni.Write(p, catalog.Extras(p).GameDirIni, config.GameFolder, log, create: marker == "");
         // Say exactly whose code is about to run with the user's rights, so it can be looked up and reviewed.
-        var source = await _git.GetSourceVersionAsync(p, ct);
+        var source = await SourceVersionAsync(p, ct);
         log($"Setup runs third-party code with your user's rights. Source: {dir}" +
             (source == "" ? "" : $" (version {source})"));
 
@@ -70,7 +80,7 @@ public sealed class MacRunnerInstaller(
                 foreach (var (name, value) in catalog.Extras(p).AlwaysEnv) env[name] = value;
                 if (catalog.Extras(p).ShaderConverterEnv is { Length: > 0 } mscVar && MacShaderConverter.Find() is { } msc)
                     env[mscVar] = msc;
-                if (catalog.Extras(p).CrossOverCompat && !env.ContainsKey("WINE")
+                if (runtime == null && catalog.Extras(p).CrossOverCompat && !env.ContainsKey("WINE")
                     && _crossOver.WineOverride(dir, null, log) is { } compatWine)
                     env["WINE"] = compatWine;
                 // {gameFolder}: the game folder, through a variable so no path breaks the quoting (Vodka macOS's --setup).
@@ -99,7 +109,7 @@ public sealed class MacRunnerInstaller(
             return false;
         }
 
-        var revision = await _git.GetSourceVersionAsync(p, ct);
+        var revision = await SourceVersionAsync(p, ct);
         // A new build translates shaders differently: D3DMetal's cache of the old ones would only be read into memory.
         if (revision != "" && config.InstalledVersions.TryGetValue(p.Id, out var before) && before != revision)
             ClearShaderCache(p, log);

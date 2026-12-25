@@ -172,7 +172,7 @@ public static class MacLauncherUpdater
     }
 
     /// <summary>"sha256:&lt;64 hex&gt;" (a release asset's "digest") -> the hex, else null.</summary>
-    private static string? Sha256Of(string digest) =>
+    internal static string? Sha256Of(string digest) =>
         digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) && digest.Length == 71 &&
         digest.AsSpan(7).IndexOfAnyExcept("0123456789abcdefABCDEF") < 0
             ? digest[7..]

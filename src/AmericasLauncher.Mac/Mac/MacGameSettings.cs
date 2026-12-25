@@ -175,16 +175,19 @@ public static class MacGameSettings
     /// preparation and the controls.</summary>
     private static readonly GameSettingEntry[] WinMacLaunch =
     [
-        new(LaunchSection, "WINMAC_OUTPUT", "Resolution", ResolutionHint + " 2560x1440 and 3840x2160 need the Series X console.",
-            ["1280x720", "1664x936", "1920x1080", "2560x1440", "3840x2160"], false),
+        new(LaunchSection, "WINMAC_OUTPUT", "Resolution", ResolutionHint + " 1728x1080 and 2304x1440 are 16:10 and fill a MacBook screen; for 2304x1440 on Series S set Render quality to 44%. 2560x1440 and 3840x2160 need the Series X console.",
+            ["1280x720", "1664x936", "1728x1080", "1920x1080", "2304x1440", "2560x1440", "3840x2160"], false),
         new(LaunchSection, "WINMAC_UPSCALER_MODE", "Render quality",
-            "The size the title draws before the upscaler scales it up. balanced (58 %) is WinMac's default: 1120x624 for 1080p. quality is the title's own size (1280x720 for 1080p), sharper and slower; the percentages lie between.",
-            ["quality", "balanced", "59%", "60%", "61%", "62%", "63%", "64%", "65%", "66%"], false),
+            "The size the title draws before the upscaler scales it up. balanced (58 %) is WinMac's default: 1120x624 for 1080p. quality is the title's own size (1280x720 for 1080p), sharper and slower. Below 58 % runs faster and looks softer.",
+            ["quality", .. Enumerable.Range(44, 23).Reverse().Select(n => n == 58 ? "balanced" : $"{n}%")], false),
         new(LaunchSection, "WINMAC_METAL_ASPECT_16_9", "Aspect ratio",
             "fit 16:9 (WinMac's default) keeps the picture 16:9 with black bars where the window or screen is wider or taller. stretch to fill uses the whole window and can distort the picture.",
             ["fit 16:9", "stretch to fill"], false, Named(("fit 16:9", "1"), ("stretch to fill", "0")), DisplayGroup),
         new(LaunchSection, "WINMAC_METAL_RETINA", "Retina drawing",
             "on (the default) draws at the display's own pixels. Turn it off if the game window stays black.",
+            ["on", "off"], false, OnOff, DisplayGroup),
+        new(LaunchSection, "WINMAC_HDR", "HDR (HDR10)",
+            "Off by default. On a screen with HDR headroom, such as a MacBook Pro's XDR display, highlights go brighter than white; other screens stay SDR. Not tested with frame generation: if the picture freezes at the start, turn it off.",
             ["on", "off"], false, OnOff, DisplayGroup),
         new(LaunchSection, "WINMAC_APPLE78", "M1 and M2 profile",
             "Experimental, for M1 and M2 Macs: 720p output and no Retina drawing (on M2 also a fence that keeps indirect compute in order). A Resolution or Retina drawing set here wins over it. Other Macs ignore it.",
@@ -214,9 +217,9 @@ public static class MacGameSettings
             "on: waits for the GPU before culling distant scenery. Can stop trees and buildings blinking out for a frame, but may lower the frame rate. Off by default.",
             ["on", "off"], false, OnOff, FixesGroup),
         new(LaunchSection, "WINMAC_PREWARM", "Shader preparation",
-            "automatic (the default) translates the shader pack before the game starts when it changed, and skips it after a finished pass. rescan before launch checks the pack again. prepare only prepares the shaders and exits without starting the game. off skips preparation and uses what is already in the cache.",
-            ["automatic", "rescan before launch", "prepare only", "off"], false,
-            Named(("automatic", "auto"), ("rescan before launch", "1"), ("prepare only", "only"), ("off", "0")), StartupGroup),
+            "automatic (the default) translates the shader pack before the game starts when it changed, and skips it after a finished pass. rescan before launch checks the pack again. all pipelines before launch also builds every graphics and compute pipeline first: a long start, less stutter. prepare only prepares the shaders and exits without starting the game. off skips preparation and uses what is already in the cache.",
+            ["automatic", "rescan before launch", "all pipelines before launch", "prepare only", "off"], false,
+            Named(("automatic", "auto"), ("rescan before launch", "1"), ("all pipelines before launch", "full"), ("prepare only", "only"), ("off", "0")), StartupGroup),
         new(LaunchSection, "WINMAC_PREWARM_JOBS", "Preparation workers",
             "How many shaders are prepared at once (WinMac's default is 4). More is faster on Macs with more cores and memory.",
             ["2", "4", "6", "8"], false, null, StartupGroup),
@@ -389,6 +392,7 @@ public static class MacGameSettings
     public static IReadOnlyList<GameSettingEntry> LaunchVariables(RunnerProfile p) =>
         p.Id.Equals("winmac-16gb", StringComparison.OrdinalIgnoreCase) ? WinMac16GbLaunch
         : p.Id.Equals("winmac", StringComparison.OrdinalIgnoreCase) ? WinMacLaunch
+        : MacVodkaOptions.AppliesTo(p) ? MacVodkaOptions.Entries
         : [];
 
     /// <summary>The variable's value for a choice shown in a launch tile.</summary>
@@ -688,6 +692,7 @@ public static class MacGameSettings
                 return ("Textures", Untested);
             return ("Quality", Untested);
         }
+        if (e.Section == LaunchSection && e.Group.Split('/', 2) is [var launchTab, var launchSection]) return (launchTab, launchSection);
         if (e.Section == "layer") return ("Memory", "Pipeline cache");
         foreach (var (tab, section, keys) in LarpLayout)
             if (keys.Length > 0 && keys.Split(' ').Contains(k)) return (tab, section);

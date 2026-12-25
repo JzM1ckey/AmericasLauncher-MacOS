@@ -30,7 +30,7 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
 
     public MacPortStatusService() : this(CreateClient(), BuiltInJson) { }
 
-    private static HttpClient CreateClient()
+    internal static HttpClient CreateClient()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
         client.DefaultRequestHeaders.UserAgent.ParseAdd($"AmericasLauncher-Mac/{LauncherUpdateService.CurrentVersionString}");

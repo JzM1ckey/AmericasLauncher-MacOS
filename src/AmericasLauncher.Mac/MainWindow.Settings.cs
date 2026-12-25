@@ -242,7 +242,10 @@ public partial class MainWindow
     private Control[] RunnerCards => [RunnerPagePlayCard, RunnerPageWineCard, RunnerPageGameCard];
 
     /// <summary>The tab each card goes to when the runner has an F10 menu: one place for each choice.</summary>
-    private static string RunnerCardTab(int card) => card switch { 0 => "Controls", 1 => "System", _ => "Picture" };
+    private static string RunnerCardTab(RunnerProfile? p, int card) => (card, p != null && MacGameSettings.UsesLarpLayout(p)) switch
+    {
+        (0, _) => "Controls", (_, true) => "Display", (1, _) => "System", _ => "Picture"
+    };
 
     private static void Detach(Control c)
     {
@@ -264,7 +267,7 @@ public partial class MainWindow
     /// System, the Game switches in Picture).</summary>
     private Control WithRunnerCards(string tab, Control content)
     {
-        var cards = RunnerCards.Where((_, i) => RunnerCardTab(i) == tab).ToList();
+        var cards = RunnerCards.Where((_, i) => RunnerCardTab(Selected, i) == tab).ToList();
         if (cards.Count == 0) return content;
         var panel = new StackPanel { Spacing = 14 };
         foreach (var card in cards)

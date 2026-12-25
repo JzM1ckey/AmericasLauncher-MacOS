@@ -16,6 +16,7 @@ public partial class MainWindow : Window
 {
     private readonly ConfigService _configService = new();
     private readonly RunnerService _runners = new();
+    private readonly MacReleaseSource _releases = new(MacPortStatusService.CreateClient());
     private readonly AppConfig _config;
     private List<RunnerProfile> _profiles;   // by MetalWatch score (MacRunnerOrder)
     private List<RunnerProfile> _launchProfiles;   // the runner cards (all Mac runners)

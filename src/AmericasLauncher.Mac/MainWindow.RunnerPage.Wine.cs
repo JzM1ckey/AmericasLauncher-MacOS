@@ -7,13 +7,13 @@ using AmericasLauncher.Models;
 namespace AmericasLauncher;
 
 /// <summary>
-/// The runner page's Wine runtime card (WinMac): Rosetta 2 or WinMac's own native ARM64 Wine (mac.tools with
+/// The runner page's Wine runtime card (WinMac, and Vodka macOS with CrossArch): Rosetta 2 or WinMac's own native ARM64 Wine (mac.tools with
 /// "runtime", tools/macos/setup-arm64.sh). The choice comes before Install, so only the runtime chosen is built.
 /// </summary>
 public partial class MainWindow
 {
-    /// <summary>The launch variable that runs WinMac on its native ARM64 Wine.</summary>
-    internal const string WineArm64Key = "WINMAC_WINE_ARM64";
+    /// <summary>What the runner's other runtime is called: WinMac's Native ARM64, Vodka macOS's CrossArch.</summary>
+    private static string RuntimeName(RunnerProfile p) => p.Id == "winmac" ? "Native ARM64" : "CrossArch";
 
     /// <summary>The runner's native ARM64 runtime (mac.tools with "runtime"), or null when it has none.</summary>
     private MacRunnerTool? WineArm64Tool(RunnerProfile profile) => _catalog.RuntimeTool(profile);
@@ -39,6 +39,11 @@ public partial class MainWindow
 
         RunnerPageWineHint.Text = MacLocalizer.T(
             busy ? "Setting up: the log below shows each step."
+            : profile.Id != "winmac" ? !arm64
+                ? "Rosetta 2: Vodka macOS runs in CrossOver's Wine, the standard way. CrossArch needs macOS 27 and no CrossOver: choose it before Install, or press Set up to add it."
+                : chosenBuilt
+                    ? "CrossArch: Vodka macOS runs in MetalSharp's ARM64 Wine with Apple CrossArchitecture. If the game does not start, choose Rosetta 2. Saves are the same for both."
+                    : tool.Hint
             : !any ? arm64
                 ? "Install sets up native ARM64 only: WinMac's own ARM64 Wine 12, without Rosetta. Experimental; needs macOS 27, about 20 GB free and an hour or more. With Apple's Game Porting Toolkit 4.0 beta 4 .dmg in Downloads it uses Apple CrossArchitecture, else FEX."
                 : "Install sets up Rosetta 2 only: WinMac in CrossOver Wine, the tested way. Native ARM64 is experimental; choose it before Install to set up that one instead."
@@ -56,7 +61,7 @@ public partial class MainWindow
         RunnerPageWineButton.IsEnabled = _launchCts == null;
         ToolTip.SetTip(RunnerPageWineButton, arm64 ? MacLocalizer.T(tool.Hint) : null);
 
-        foreach (var (native, label) in new[] { (false, "Rosetta 2"), (true, "Native ARM64") })
+        foreach (var (native, label) in new[] { (false, "Rosetta 2"), (true, RuntimeName(profile)) })
         {
             var segment = new RadioButton
             {
@@ -116,7 +121,7 @@ public partial class MainWindow
             Chip(MacLocalizer.T("Play with") + ": " + MacLocalizer.T(label), "Controls");
         }
         if (inTabs && RunnerPageWineCard.IsVisible)
-            Chip(MacLocalizer.T("Wine runtime") + ": " + MacLocalizer.T(LaunchVariable(WineArm64Key) == "1" ? "Native ARM64" : "Rosetta 2"), "System");
+            Chip(MacLocalizer.T("Wine runtime") + ": " + MacLocalizer.T(ChosenRuntime(profile) != null ? RuntimeName(profile) : "Rosetta 2"), RunnerCardTab(profile, 1));
         RunnerPageSummary.IsVisible = RunnerPageSummary.Children.Count > 0;
     }
 }

@@ -633,7 +633,7 @@ skip ||| 跳过
 Install FSR 4 ||| 安装 FSR 4
 Reinstall FSR 4 ||| 重新安装 FSR 4
 ■  Cancel ||| ■  取消
-The size the title draws before the upscaler scales it up. balanced (58 %) is WinMac's default: 1120x624 for 1080p. quality is the title's own size (1280x720 for 1080p), sharper and slower; the percentages lie between. ||| 超分辨率放大前的游戏渲染分辨率。balanced（58%）是 WinMac 的默认设置，输出为 1080p 时渲染为 1120x624。quality 沿用游戏分辨率（输出为 1080p 时渲染为 1280x720），画面更清晰，性能开销更大。其他百分比选项介于两者之间。
+The size the title draws before the upscaler scales it up. balanced (58 %) is WinMac's default: 1120x624 for 1080p. quality is the title's own size (1280x720 for 1080p), sharper and slower. Below 58 % runs faster and looks softer. ||| 超分辨率放大前的游戏渲染分辨率。balanced（58%）是 WinMac 的默认设置，输出为 1080p 时渲染为 1120x624。quality 沿用游戏分辨率（输出为 1080p 时渲染为 1280x720），画面更清晰，性能开销更大。低于 58% 运行更快，但画面更柔和。
 fit 16:9 (WinMac's default) keeps the picture 16:9 with black bars where the window or screen is wider or taller. stretch to fill uses the whole window and can distort the picture. ||| 保持 16:9（WinMac 默认）会维持画面比例，窗口或屏幕更宽或更高时会补黑边。拉伸填满会使用整个窗口，画面可能变形。
 on (the default) draws at the display's own pixels. Turn it off if the game window stays black. ||| 开启（默认）会按显示器的原生像素尺寸绘制。如果游戏窗口持续黑屏，请关闭此选项。
 Experimental, for M1 and M2 Macs: 720p output and no Retina drawing (on M2 also a fence that keeps indirect compute in order). A Resolution or Retina drawing set here wins over it. Other Macs ignore it. ||| 面向 M1 和 M2 Mac 的实验性配置，输出为 720p，关闭 Retina 渲染。M2 还会启用同步栅栏，确保间接计算按顺序执行。此处手动设置的分辨率或 Retina 渲染选项优先。其他 Mac 会忽略此配置。
@@ -642,7 +642,7 @@ lite (the default) is FSR 4.1.2 INT8 Lite, the fastest. lite-pixfix adds the por
 How many people are about, as a part of the title's own crowd. WinMac's default is 50 %; 100 % is the title's own. Lower is lighter on the CPU. ||| 设置场景中行人数量占游戏原设定的比例。WinMac 默认为 50%，100% 沿用游戏原设定。调低可减轻 CPU 负担。
 The same for vehicles, on the road and parked. WinMac's default is 50 %; 100 % is the title's own. ||| 设置道路上行驶和停放的车辆数量占游戏原设定的比例。WinMac 默认为 50%，100% 沿用游戏原设定。
 How far the world's detail is drawn, as a part of the title's own. WinMac's default is 70 %; 100 % leaves it alone. Lower is lighter, and far things appear later. ||| 设置场景细节绘制距离占游戏原设定的比例。WinMac 默认为 70%，100% 沿用游戏原设定。调低可减轻负载，远处的物体会在靠近后才出现。
-automatic (the default) translates the shader pack before the game starts when it changed, and skips it after a finished pass. rescan before launch checks the pack again. prepare only prepares the shaders and exits without starting the game. off skips preparation and uses what is already in the cache. ||| 自动（默认）会在着色器包变更时于开玩前转换着色器，转换完成后可跳过。启动前重新扫描会再次检查着色器包。仅准备会在完成着色器准备后退出。关闭会跳过准备，直接使用已有缓存。
+automatic (the default) translates the shader pack before the game starts when it changed, and skips it after a finished pass. rescan before launch checks the pack again. all pipelines before launch also builds every graphics and compute pipeline first: a long start, less stutter. prepare only prepares the shaders and exits without starting the game. off skips preparation and uses what is already in the cache. ||| 自动（默认）会在着色器包变更时于开玩前转换着色器，转换完成后可跳过。启动前重新扫描会再次检查着色器包。启动前构建全部管线还会预先构建所有图形和计算管线：启动较慢，但卡顿更少。仅准备会在完成着色器准备后退出。关闭会跳过准备，直接使用已有缓存。
 How many shaders are prepared at once (WinMac's default is 4). More is faster on Macs with more cores and memory. ||| 同时准备的着色器数量（WinMac 默认为 4）。核心和内存较多的 Mac 提高此值后可加快处理速度。
 skip tells the game its intro movies are not there, so it goes straight on. If a start hangs at a black screen with it on, set it back to default. ||| 跳过会让游戏直接略过开场动画。若启用后启动卡在黑屏，请恢复默认设置。
 pc (the default): the PC layout with mouse look. legacy: the older keyboard table. xbox: the layout from before WinMac's PR #21, with Xbox prompts, stick-based mouse look and F8 to release the mouse. ||| pc（默认）使用支持鼠标控制视角的 PC 布局。legacy 使用旧版键位映射。xbox 使用 WinMac PR #21 之前的布局，显示 Xbox 按键提示，用摇杆控制视角，按 F8 释放鼠标。
@@ -656,7 +656,7 @@ Nintendo controller ||| 任天堂手柄
 on (the default): the keyboard, mouse and every controller act as one player. off: each controller is a player of its own. ||| 开启（默认）后，键盘、鼠标和所有手柄共同控制同一位玩家。关闭后，每个手柄控制一位独立的玩家。
 Camera speed for the mouse and trackpad (1 is the default). ||| 鼠标和触控板控制镜头的速度（默认为 1）。
 # ---- WinMac.app options, quick sets, button mappings
-The title's output size (its display modes on the Series S profile); the 3D picture is drawn smaller and scaled up to it. A new size translates shaders again on its first starts. 2560x1440 and 3840x2160 need the Series X console. ||| 游戏的输出分辨率取自 Series S 配置支持的显示模式。3D 画面以较低分辨率渲染，再放大到该分辨率。更改输出分辨率后，最初几次启动会重新转换着色器。2560x1440 和 3840x2160 需要 Series X 主机。
+The title's output size (its display modes on the Series S profile); the 3D picture is drawn smaller and scaled up to it. A new size translates shaders again on its first starts. 1728x1080 and 2304x1440 are 16:10 and fill a MacBook screen; for 2304x1440 on Series S set Render quality to 44%. 2560x1440 and 3840x2160 need the Series X console. ||| 游戏的输出分辨率取自 Series S 配置支持的显示模式。3D 画面以较低分辨率渲染，再放大到该分辨率。更改输出分辨率后，最初几次启动会重新转换着色器。1728x1080 和 2304x1440 为 16:10，可填满 MacBook 屏幕；在 Series S 上使用 2304x1440 时，请将渲染质量设为 44%。2560x1440 和 3840x2160 需要 Series X 主机。
 Upscaler: launch variables ||| 超分辨率启动变量
 Frame-rate counter and F10 menu: launch variables ||| 帧率计数器与 F10 菜单启动变量
 Mouse, sticks and steering: launch variables ||| 鼠标、摇杆和转向启动变量
@@ -908,5 +908,29 @@ Setting up: the log below shows each step. ||| 正在配置：下方日志会显
 System ||| 系统
 Update native ARM64 Wine ||| 更新原生 ARM64 Wine
 Wine runtime ||| Wine 运行环境
+# ---- 3.7.0: Vodka macOS CrossArch and launch options, WinMac HDR
+all pipelines before launch ||| 启动前构建全部管线
+HDR (HDR10) ||| HDR（HDR10）
+Off by default. On a screen with HDR headroom, such as a MacBook Pro's XDR display, highlights go brighter than white; other screens stay SDR. Not tested with frame generation: if the picture freezes at the start, turn it off. ||| 默认关闭。在具有 HDR 亮度余量的屏幕（如 MacBook Pro 的 XDR 显示屏）上，高光可亮于白色；其他屏幕保持 SDR。尚未与帧生成一起测试：如果启动时画面卡住，请关闭。
+The Wine runtime chosen is not set up yet. Press Set up in Wine runtime, or choose the other one. ||| 所选的 Wine 运行环境尚未配置。请在「Wine 运行环境」中点击「配置」，或改选另一个。
+Rosetta 2: Vodka macOS runs in CrossOver's Wine, the standard way. CrossArch needs macOS 27 and no CrossOver: choose it before Install, or press Set up to add it. ||| Rosetta 2：Vodka macOS 在 CrossOver 的 Wine 中运行，这是标准方式。CrossArch 需要 macOS 27，但不需要 CrossOver：请在安装前选择它，或点击「配置」添加。
+CrossArch: Vodka macOS runs in MetalSharp's ARM64 Wine with Apple CrossArchitecture. If the game does not start, choose Rosetta 2. Saves are the same for both. ||| CrossArch：Vodka macOS 在 MetalSharp 的 ARM64 Wine 中通过 Apple CrossArchitecture 运行。如果游戏无法启动，请选择 Rosetta 2。两者共用存档。
+Experimental: runs Vodka macOS in MetalSharp's ARM64 Wine 17 with Apple CrossArchitecture, without CrossOver. Needs macOS 27 and Homebrew. Set up downloads that Wine (1.6 GB) and LLVM-MinGW (125 MB) and builds Vodka's ARM64 host. Tested by its author on an M5 Pro; M1 and M2 are unverified. ||| 实验性：在 MetalSharp 的 ARM64 Wine 17 中通过 Apple CrossArchitecture 运行 Vodka macOS，无需 CrossOver。需要 macOS 27 和 Homebrew。配置时会下载该 Wine（1.6 GB）和 LLVM-MinGW（125 MB），并构建 Vodka 的 ARM64 宿主程序。作者在 M5 Pro 上测试过；M1 和 M2 未经验证。
+Output size ||| 输出尺寸
+Render scale ||| 渲染缩放
+Game frame limit ||| 游戏帧数上限
+Borderless full screen ||| 无边框全屏
+VSync ||| 垂直同步
+Frame generation at start ||| 启动时的帧生成
+Memory profile ||| 内存配置
+Object and grass distance ||| 物体与草地距离
+The size the game's picture is scaled up to, for this launcher's starts. auto matches the main display. Larger sizes lower the frame rate. ||| 通过本启动器启动时，游戏画面放大到的尺寸。auto 与主显示器一致。尺寸越大，帧率越低。
+The size the 3D picture is drawn at before it is scaled up: quality is two thirds a side, ultra quality 77 %, native the whole output size. 720p output is always native. ||| 3D 画面放大前的渲染尺寸：quality 为每边三分之二，ultra quality 为 77%，native 为完整输出尺寸。720p 输出始终为 native。
+Caps the game's own frames, before generated ones. Wins over the F10 menu's cap. ||| 限制游戏自身的帧数（不含生成的帧）。优先于 F10 菜单中的上限。
+CrossArch only. on starts the game full screen; Option+Return switches while it runs. ||| 仅限 CrossArch。开启后游戏以全屏启动；运行时可按 Option+Return 切换。
+CrossArch only. on shows frames in step with the display. ||| 仅限 CrossArch。开启后帧与显示器同步显示。
+CrossArch only. settle is WinMac's generator (experimental). MetalFX and motion vectors need Xbox Series X; off is for Series S, as Series X starts without it. ||| 仅限 CrossArch。settle 是 WinMac 的帧生成器（实验性）。MetalFX 和 motion vectors 需要 Xbox Series X；off 用于 Series S，因为 Series X 启动时本就不启用。
+CrossArch with Xbox Series S only. Experimental memory budgets: auto picks one by this Mac's memory. Turns frame generation off and needs a GPU with hardware ray tracing (M3 or newer). ||| 仅限 CrossArch 搭配 Xbox Series S。实验性内存预算：auto 会按本机内存选择。会关闭帧生成，并需要支持硬件光线追踪的 GPU（M3 或更新）。
+CrossArch with Xbox Series S only, in percent. Shorter is faster. Turns frame generation off. ||| 仅限 CrossArch 搭配 Xbox Series S，单位为百分比。距离越短越快。会关闭帧生成。
 """;
 }

@@ -101,7 +101,12 @@ public class MacGameSettingsTests
         Assert.Equal("ultra performance", MacGameSettings.LaunchChoice(scale, "0.33"));
         Assert.Equal("0.7", MacGameSettings.LaunchChoice(scale, "0.7"));   // the recommended value, shown as it is
         Assert.Equal("1280x720", MacGameSettings.LaunchValue(fork[0], "1280x720"));
-        Assert.Empty(MacGameSettings.LaunchVariables(catalog.Profiles.First(x => x.Id == "vodka-macos")));
+        // Vodka macOS's are its script's arguments (MacVodkaOptions); MacBox has none.
+        Assert.Same(MacVodkaOptions.Entries, MacGameSettings.LaunchVariables(catalog.Profiles.First(x => x.Id == "vodka-macos")));
+        Assert.Empty(MacGameSettings.LaunchVariables(catalog.Profiles.First(x => x.Id == "macbox")));
+        Assert.Equal("full", MacGameSettings.LaunchValue(winmac.First(e => e.Key == "WINMAC_PREWARM"), "all pipelines before launch"));
+        Assert.Contains("44%", winmac[1].Choices);
+        Assert.DoesNotContain("58%", winmac[1].Choices);   // that one is "balanced"
     }
 
     [Fact]

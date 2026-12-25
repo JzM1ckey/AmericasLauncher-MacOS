@@ -28,10 +28,22 @@ public partial class MainWindow
         get
         {
             Prerequisites.ToolkitDmg = _macSettings.ToolkitDmg;
-            return new(_catalog, Prerequisites, _macSettings.ToolkitDmg);
+            return new(_catalog, Prerequisites, _macSettings.ToolkitDmg, releases: _releases);
         }
     }
     private MacLaunchService GameLauncher => new(_catalog);
+
+    /// <summary>Whether the runner has a newer version: a commit in its git repository, or a release for one that
+    /// comes as a zip.</summary>
+    private Task<UpdateStatus> CheckRunnerUpdateAsync(RunnerProfile p) =>
+        _catalog.Extras(p).ReleaseMarker is { Length: > 0 } marker
+            ? _releases.CheckAsync(p, marker)
+            : _runners.CheckForUpdateAsync(p, sourceOnly: true);
+
+    private Task<string> RunnerSourceVersionAsync(RunnerProfile p) =>
+        _catalog.Extras(p).ReleaseMarker is { Length: > 0 } marker
+            ? Task.FromResult(MacReleaseSource.InstalledVersion(p, marker))
+            : _runners.GetSourceVersionAsync(p);
 
     private CancellationTokenSource? _installCts;
     private CancellationTokenSource? _launchCts;   // non-null from the moment Launch is clicked until the game ends
@@ -192,7 +204,9 @@ public partial class MainWindow
         }
         if (!_catalog.RuntimeBuilt(profile, ChosenRuntime(profile)))
         {
-            Log(MacLocalizer.T(ChosenRuntime(profile) != null
+            Log(MacLocalizer.T(profile.Id != "winmac"
+                ? "The Wine runtime chosen is not set up yet. Press Set up in Wine runtime, or choose the other one."
+                : ChosenRuntime(profile) != null
                 ? "Native ARM64 is chosen in Wine runtime but not set up yet. Press Set up there, or choose Rosetta 2."
                 : "Rosetta 2 is chosen in Wine runtime but not set up yet. Press Set up there, or choose Native ARM64."));
             return;
@@ -423,7 +437,7 @@ public partial class MainWindow
         {
             if (!_catalog.IsInstalled(profile))
             {
-                var source = await _runners.GetSourceVersionAsync(profile);
+                var source = await RunnerSourceVersionAsync(profile);
                 if (ticket != _refreshCounter) return;
                 if (source != "")
                 {
@@ -438,7 +452,7 @@ public partial class MainWindow
                 return;
             }
 
-            var version = await _runners.GetInstalledVersionAsync(profile);
+            var version = await RunnerSourceVersionAsync(profile);
             if (ticket != _refreshCounter) return;
             var built = BuiltVersion(profile);
             var needsBuild = built != null && version != "" && !string.Equals(built, version, StringComparison.OrdinalIgnoreCase);
@@ -446,13 +460,13 @@ public partial class MainWindow
                 ? $"Source: {version} · built: {built}"
                 : "Emulator version: " + (version == "" ? "unknown" : version);
 
-            if (!await CanUseGitAsync())
+            if (_catalog.Extras(profile).ReleaseMarker == "" && !await CanUseGitAsync())
             {
                 SetStatus("Git is unavailable", Brush.Parse("#A3A3AD"));
                 return;
             }
             SetStatus("Checking for updates...", Brush.Parse("#A3A3AD"));
-            var status = await _runners.CheckForUpdateAsync(profile, sourceOnly: true);
+            var status = await CheckRunnerUpdateAsync(profile);
             if (ticket != _refreshCounter) return;
             switch (status)
             {
@@ -483,12 +497,12 @@ public partial class MainWindow
 
         await Task.WhenAll(installed.Select(async p =>
         {
-            var status = await _runners.CheckForUpdateAsync(p, sourceOnly: true);
+            var status = await CheckRunnerUpdateAsync(p);
             var state = status == UpdateStatus.UpdateAvailable ? RunnerHealthState.UpdateAvailable : RunnerHealthState.UpToDate;
             // Source already updated but not built yet: shown like an update (yellow).
             if (state == RunnerHealthState.UpToDate && BuiltVersion(p) is { } built)
             {
-                var source = await _runners.GetSourceVersionAsync(p);
+                var source = await RunnerSourceVersionAsync(p);
                 if (source != "" && !string.Equals(source, built, StringComparison.OrdinalIgnoreCase))
                     state = RunnerHealthState.UpdateAvailable;
             }

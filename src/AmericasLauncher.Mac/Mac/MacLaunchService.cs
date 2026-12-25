@@ -56,9 +56,12 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog, MacCrossOverCompa
         var env = LaunchOptionsService.ResolveEnv(merged, sourceDir, gameFolder, gameExe, log);
 
         // 3. Console (an argument for VIctory forks).
-        var args = SplitArgs(LaunchOptionsService.ComposeArgs(p.LaunchArgs, merged)
+        // Another runtime with arguments of its own (Vodka macOS's CrossArch) takes the place of the runner's.
+        var runtime = catalog.RuntimeTool(p) is { LaunchArgs.Length: > 0 } tool && env.GetValueOrDefault(tool.Runtime) == "1" ? tool : null;
+        var args = SplitArgs(LaunchOptionsService.ComposeArgs(runtime?.LaunchArgs ?? p.LaunchArgs, merged)
             .Replace("{gameFolder}", gameFolder).Replace("{gameExe}", gameExe));
-        if (catalog.SupportsConsole(p)) args = WithConsole(args, consoleMode, catalog.Extras(p).ConsoleFirst);
+        if (MacVodkaOptions.AppliesTo(p)) args = MacVodkaOptions.Apply(args, env, runtime != null, consoleMode, gameFolder, log);
+        else if (catalog.SupportsConsole(p)) args = WithConsole(args, consoleMode, catalog.Extras(p).ConsoleFirst);
 
         // 4. Upscaler.
         switch (upscaler)
@@ -81,7 +84,7 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog, MacCrossOverCompa
         env.TryAdd("VICTORY_NO_HANG_WATCHDOG", "1");   // world loads on a Mac outlast the game's own hang watchdog
         env.TryAdd("NO_COLOR", "1");
         foreach (var (name, value) in catalog.Extras(p).AlwaysEnv) env.TryAdd(name, value);   // the runner's own (mac.env)
-        if (catalog.Extras(p).CrossOverCompat && !env.ContainsKey("WINE")
+        if (runtime == null && catalog.Extras(p).CrossOverCompat && !env.ContainsKey("WINE")
             && !args.Any(a => a == "--wine" || a.StartsWith("--wine=", StringComparison.Ordinal))
             && _crossOver.WineOverride(sourceDir, null, log) is { } compatWine)
             env["WINE"] = compatWine;
@@ -113,7 +116,7 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog, MacCrossOverCompa
         if (catalog.Extras(p).WinePrefix is { Length: > 0 } winePrefix)
             MacWinePrefix.EnsureSonyPadsAsXbox(Path.Combine(sourceDir, winePrefix), log);
 
-        MacGameDirIni.Write(p, catalog.Extras(p).GameDirIni, gameFolder, log);
+        MacGameDirIni.Write(p, catalog.Extras(p).GameDirIni, gameFolder, log, create: catalog.Extras(p).ReleaseMarker == "");
 
         var gameLog = LaunchService.GameLogPath;
         Directory.CreateDirectory(Path.GetDirectoryName(gameLog)!);

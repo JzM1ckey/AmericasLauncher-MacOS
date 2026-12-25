@@ -284,7 +284,7 @@ public partial class MainWindow
             }
             else
             {
-                var st = await _runners.CheckForUpdateAsync(p, sourceOnly: true);
+                var st = await CheckRunnerUpdateAsync(p);
                 switch (st)
                 {
                     case UpdateStatus.UpToDate: OneClickStatusText.Text = "Up to date."; break;

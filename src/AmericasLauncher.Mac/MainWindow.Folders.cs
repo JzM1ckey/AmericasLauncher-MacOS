@@ -48,7 +48,8 @@ public partial class MainWindow
     {
         var dir = RunnerFolder(p);
         if (!Directory.Exists(dir)) return "Not installed";
-        var head = GitHead(dir);
+        var marker = _catalog.Extras(p).ReleaseMarker;
+        var head = marker == "" ? GitHead(dir) : MacReleaseSource.InstalledVersion(p, marker) is { Length: > 0 } v ? v : null;
         if (!_catalog.IsInstalled(p)) return head == null ? "Not installed" : "Downloaded, not built";
         return "Build: " + (head ?? "unknown");
     }

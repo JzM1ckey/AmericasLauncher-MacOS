@@ -45,11 +45,12 @@ public sealed class MacPrerequisites(
                 return (await run("uname", "-m")).Output.Trim() == "arm64"
                     ? null : "This needs an Apple Silicon Mac (M1 or newer).";
             case "macos15":
+            case "macos27":
             {
                 var version = (await run("sw_vers", "-productVersion")).Output.Trim();
                 var major = version.Split('.')[0];
-                return int.TryParse(major, NumberStyles.None, CultureInfo.InvariantCulture, out var m) && m >= 15
-                    ? null : "This needs macOS 15 Sequoia or newer.";
+                return int.TryParse(major, NumberStyles.None, CultureInfo.InvariantCulture, out var m) && m >= int.Parse(check[5..], CultureInfo.InvariantCulture)
+                    ? null : check == "macos27" ? "This needs macOS 27 or newer." : "This needs macOS 15 Sequoia or newer.";
             }
             case "rosetta":
                 return (await run("arch", "-x86_64 /usr/bin/true")).Code == 0
