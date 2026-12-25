@@ -87,7 +87,7 @@ What works on the Mac:
   have), Move folder (for example to another disk) and Open folder. Paths with spaces are refused, since Wine's
   build breaks on them.
 - **Launcher updates:** Settings > **Check for Updates** finds a newer Mac release here, and **Update Now**
-  downloads it, checks its version and puts it in place of the old app, then opens it again. With **Auto Update**
+  downloads it, checks its SHA-256 and version and puts it in place of the old app, then opens it again. With **Auto Update**
   on, that happens as soon as the launcher opens.
 - **Settings:** one column of groups with jump links at the top: Launcher (updates, language, review before
   build, pre-launch tips), Game (folder and executable), Runners (Custom Runner 1–3, forks of Mac runners),
@@ -154,6 +154,21 @@ Get the latest **`AmericasLauncher-macOS-<version>-arm64.zip`** from
 [Releases](https://github.com/JzM1ckey/AmericasLauncher-MacOS/releases), open it and drag **Americas Launcher**
 into **Applications**. .NET is included. From 1.9.13 on, the launcher updates itself (Settings > Check for
 Updates, or Auto Update), so this is needed only once.
+
+### Check your download
+
+The app is not notarized by Apple, so macOS cannot vouch for it. Before opening the zip, compare its SHA-256 with
+the one GitHub shows next to the file on the Releases page:
+
+```bash
+shasum -a 256 ~/Downloads/AmericasLauncher-macOS-*-arm64.zip
+```
+
+If they differ, delete the file. A match means the file arrived as uploaded; it does not prove what is inside it.
+If you would rather not rely on a prebuilt app, [build it from source](#build-and-run).
+
+Installing a runner runs its author's setup script with your user's rights. Keep **Review before build** on (the
+default) and read the script before you press **Build**.
 
 The app is not notarized by Apple, so the first time **right-click it → Open → Open**. If macOS says the app
 "is damaged", run this once in Terminal and open it again:

@@ -199,6 +199,37 @@ public class MacLauncherUpdaterTests
         return $"http://127.0.0.1:{port}/update.zip";
     }
 
+    private static string Hash(byte[] zip) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(zip));
+
+    [Fact]
+    public void The_Zip_Digest_Is_Read_From_The_Release()
+    {
+        var hex = new string('a', 64);
+        string Json(string digest) => $$"""
+            [{ "tag_name": "mac-1.9.13", "assets": [ { "name": "AmericasLauncher-macOS-1.9.13-arm64.zip",
+               "browser_download_url": "https://dl/x.zip", "digest": "{{digest}}" } ] }]
+            """;
+        Assert.Equal(hex, MacLauncherUpdater.Pick(Json("sha256:" + hex), new Version(1, 9, 12))!.Sha256);
+        Assert.Null(MacLauncherUpdater.Pick(Json("sha256:abc"), new Version(1, 9, 12))!.Sha256);
+        Assert.Null(MacLauncherUpdater.Pick(Json(""), new Version(1, 9, 12))!.Sha256);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("0000000000000000000000000000000000000000000000000000000000000000")]
+    public async Task A_Download_Without_A_Matching_Digest_Is_Refused(string? sha256)
+    {
+        var root = Dir();
+        var app = FakeApp(root, MacLauncherUpdater.AppName, "old");
+        var url = ServeOnce(await ReleaseZip(root, "1.9.13"));
+        var update = new MacUpdate(new Version(1, 9, 13), "mac-1.9.13", url, "", "", sha256);
+        using var http = Direct();
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => MacLauncherUpdater.ApplyAsync(http, update, app, 999999, _ => { },
+            TestContext.Current.CancellationToken, reopen: "/usr/bin/true"));
+        Assert.Contains("SHA-256", ex.Message);
+        Assert.Equal("old", File.ReadAllText(Path.Combine(app, "Contents", "version.txt")));
+    }
+
     private static HttpClient Direct() => new(new HttpClientHandler { UseProxy = false });
 
     [Fact]
@@ -206,8 +237,9 @@ public class MacLauncherUpdaterTests
     {
         var root = Dir();
         var app = FakeApp(root, MacLauncherUpdater.AppName, "old");
-        var url = ServeOnce(await ReleaseZip(root, "1.9.13"));
-        var update = new MacUpdate(new Version(1, 9, 13), "mac-1.9.13", url, "", "");
+        var zip = await ReleaseZip(root, "1.9.13");
+        var url = ServeOnce(zip);
+        var update = new MacUpdate(new Version(1, 9, 13), "mac-1.9.13", url, "", "", Hash(zip));
         var lines = new List<string>();
         using var http = Direct();
         using var swap = (await MacLauncherUpdater.ApplyAsync(http, update, app, 999999, lines.Add,
@@ -222,8 +254,9 @@ public class MacLauncherUpdaterTests
     {
         var root = Dir();
         var app = FakeApp(root, MacLauncherUpdater.AppName, "old");
-        var url = ServeOnce(await ReleaseZip(root, "1.9.11"));
-        var update = new MacUpdate(new Version(1, 9, 13), "mac-1.9.13", url, "", "");
+        var zip = await ReleaseZip(root, "1.9.11");
+        var url = ServeOnce(zip);
+        var update = new MacUpdate(new Version(1, 9, 13), "mac-1.9.13", url, "", "", Hash(zip));
         using var http = Direct();
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => MacLauncherUpdater.ApplyAsync(http, update, app, 999999, _ => { },
             TestContext.Current.CancellationToken, reopen: "/usr/bin/true"));
