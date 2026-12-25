@@ -908,7 +908,7 @@ Rosetta 2 is chosen in Wine runtime but not set up yet. Press Set up there, or c
 Rosetta 2 is not set up yet. Set up builds it (about an hour); native ARM64 stays as it is. ||| Rosetta 2 尚未配置。点击「配置」即可构建（约需一小时）；原生 ARM64 保持不变。
 Rosetta 2: WinMac runs in CrossOver Wine. Native ARM64 is experimental; choose it and press Set up to add it. ||| Rosetta 2：WinMac 在 CrossOver Wine 中运行。原生 ARM64 为实验性功能；选择它并点击「配置」即可添加。
 Rosetta 2: WinMac runs in CrossOver Wine. Native ARM64 is set up too and can be chosen. Saves are the same for both. ||| Rosetta 2：WinMac 在 CrossOver Wine 中运行。原生 ARM64 也已配置，可随时选择。两者共用同一份存档。
-Screen effects ||| 屏幕效果
+Screen effects ||| 画面效果
 Set up ||| 配置
 Setting up: the log below shows each step. ||| 正在配置：下方日志会显示每一步。
 System ||| 系统
