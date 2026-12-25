@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using AmericasLauncher.Dialogs;
+using AmericasLauncher.Mac;
 using AmericasLauncher.Models;
 using AmericasLauncher.Services;
 
@@ -101,11 +102,7 @@ public partial class MainWindow
 
     private bool _oneClickUpdateReady;   // the button says "Update" (a check found something)
 
-    /// <summary>Quick Play's main runner: first in its setup list, picked already and marked Recommended. It was
-    /// VIctory Halfwave until its GitHub repository was taken down (DMCA, December 2026; see
-    /// <see cref="RemovedRunnerIds"/>), then VIctory-macOS until GitHub blocked its repository too (DMCA,
-    /// 3 December 2026).</summary>
-    internal const string QuickPlayMainRunnerId = "macbox";
+    internal string QuickPlayMainRunnerId => SuggestRunner(ChipBrand.Value, MacMemory.PhysicalBytes, SystemVersion.Value);
 
     /// <summary>Runners taken out of the list because their repositories were taken down (DMCA, December 2026):
     /// VIctory Halfwave and VIctory-macOS. A Quick Play setup that still names one says so.</summary>
@@ -121,13 +118,14 @@ public partial class MainWindow
     private void UpdateOneClickState()
     {
         if (OneClickInfoText == null) return;
+        UpdateHardwareCard();
         var p = OneClickProfile;
         var has = p != null;
         OneClickInfoText.Text = has
             ? $"Runner: {p!.Name}. Check Update, Build, then Play."
             : RemovedRunnerIds.Contains(_config.OneClickRunnerId)
                 ? "This runner was removed: its GitHub repository was taken down. Set up Quick Play with another runner."
-                : "Set up once: pick a runner (MacBox GDK is recommended) and its settings. After that it is just Check Update, Build and Play.";
+                : $"Set up Quick Play with {QuickPlayChoices().FirstOrDefault()?.Name} or choose another runner.";
         OneClickSetupButton.IsVisible = !has;
         OneClickCheckButton.IsVisible = OneClickBuildButton.IsVisible = OneClickPlayButton.IsVisible = has;
         OneClickCheckButton.Content = _oneClickUpdateReady ? "Update" : "Check Update";
@@ -174,7 +172,7 @@ public partial class MainWindow
         next.Click += (_, _) => { if (list.SelectedItem is RunnerProfile picked) win.Close(picked); };
         cancel.Click += (_, _) => win.Close(null);
         list.DoubleTapped += (_, _) => { if (list.SelectedItem is RunnerProfile picked) win.Close(picked); };
-        win.Content = DialogLayout([Txt("1. Choose the runner for Quick Play:", 14, "#FFFFFF"), list], next, cancel);
+        win.Content = DialogLayout([Txt(HardwareLabel, 14, "#FFFFFF"), list], next, cancel);
         if (await win.ShowDialog<RunnerProfile?>(this) is { } chosen)
             await ShowRunnerSettingsPopupAsync(chosen, finishSetup: true);
     }

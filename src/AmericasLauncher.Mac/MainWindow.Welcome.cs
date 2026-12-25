@@ -73,7 +73,7 @@ public partial class MainWindow
             Txt(MacLocalizer.T("Three quick steps. Every one can be skipped, and everything can be changed later in Settings."), 13),
             Txt("1. " + MacLocalizer.T("Your language"), 14, "#FFFFFF"), language,
             Txt("2. " + MacLocalizer.T("Where the game is"), 14, "#FFFFFF"), folderText, folder,
-            Txt("3. " + MacLocalizer.T("The runner for Quick Play (MacBox GDK is recommended)"), 14, "#FFFFFF"), list,
+            Txt("3. Quick Play   ·   " + HardwareLabel, 14, "#FFFFFF"), list,
         ], setUp, skip);
 
         var chosen = await win.ShowDialog<RunnerProfile?>(this);

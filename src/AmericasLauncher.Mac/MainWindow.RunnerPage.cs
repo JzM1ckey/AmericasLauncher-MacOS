@@ -41,6 +41,7 @@ public partial class MainWindow
     /// <summary>One line under Launch for each installed runner; the open page stays open.</summary>
     internal void RebuildRunnerNav()
     {
+        UpdateHardwareCard();
         var installed = VisibleRunners.Where(p => _catalog.IsInstalled(p)).ToList();
         var ids = installed.Select(p => p.Id).ToList();
         if (ids.SequenceEqual(_runnerNavIds)) return;

@@ -866,6 +866,12 @@ public partial class MainWindow
                 var bytes = RunnerService.GetDirectorySize(dir);
                 var exists = Directory.Exists(dir);
                 var cache = exists ? MacCaches.OfRunner(dir).Sum(c => RunnerService.GetDirectorySize(c.Path)) : 0;
+                if (exists && p.Id == "vodka-macos")
+                {
+                    var shared = VodkaCaches.Existing().Sum(c => RunnerService.GetDirectorySize(c.Path));
+                    return new RunnerStorageItem(p, p.Name, RunnerService.FormatBytes(bytes), true,
+                        "Shader caches (read only) " + RunnerService.FormatBytes(shared), false);
+                }
                 return new RunnerStorageItem(p, p.Name, exists ? RunnerService.FormatBytes(bytes) : "Not installed", exists,
                     MacLocalizer.T("Cache") + " " + RunnerService.FormatBytes(cache), cache > 0);
             }).ToList();
