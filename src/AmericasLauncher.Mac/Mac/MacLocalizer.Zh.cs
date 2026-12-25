@@ -92,6 +92,12 @@ Click to turn the game's ray tracing on or off for this runner. Off stops buildi
 Click to cycle the memory profile of this runner's recommended settings: auto (by this Mac's memory) or a Mac size. Smaller profiles cap textures and the window and keep the game's memory tighter. Picking a size also sets the Xbox profile its project pairs with it. ||| 点击可在此运行器的推荐内存配置之间切换：自动（根据本机内存）或指定 Mac 内存容量。较低的配置会限制纹理和窗口大小，降低游戏内存占用。指定容量时也会设为该项目为此容量搭配的 Xbox 配置。
 Yellow: New source upstream (Update Source), or downloaded but not built yet (Build). ||| 黄色：上游有新源码（更新源码），或已下载但尚未构建（构建）。
 Yellow: Runner is installed, but an update is available. ||| 黄色：运行器已安装，但有可用更新。
+Green: Runner is installed and up to date. ||| 绿色：运行器已安装且为最新版本。
+Red: Runner repository was deleted or is no longer working. ||| 红色：运行器的仓库已被删除或不再可用。
+Up to date ||| 已是最新版本
+New update available ||| 有新的更新可用
+Could not check for updates ||| 无法检查更新
+Lighting: {0} ||| 光照：{0}
 Black: Runner is not built yet. ||| 黑色：运行器尚未构建。
 Black: Runner is not installed yet. ||| 黑色：运行器尚未安装。
 {0} — Apple Silicon ||| {0} — Apple 芯片

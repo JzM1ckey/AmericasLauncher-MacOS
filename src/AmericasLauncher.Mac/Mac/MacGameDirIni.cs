@@ -15,7 +15,7 @@ public static class MacGameDirIni
     public static void Write(RunnerProfile p, string iniRelative, string? gameFolder, Action<string> log, bool create = true)
     {
         if (iniRelative == "" || string.IsNullOrWhiteSpace(gameFolder)) return;
-        var path = Path.Combine(RunnerService.SourceDir(p), iniRelative);
+        var path = PathOf(p, iniRelative)!;
         if (!create && !File.Exists(path)) return;
         try
         {
@@ -57,9 +57,19 @@ public static class MacGameDirIni
         return !t.StartsWith(';') && !t.StartsWith('#') && t.Contains('=') && t.Split('=')[0].Trim() == key;
     }
 
+    /// <summary>larp-macos's settings file up to 3.0. A newer one carries it over at its next start, but only while its
+    /// own file has no game folder, so until then the launcher reads and changes this one.</summary>
+    private const string LarpSettings = "user/settings.ini", OldLarpSettings = "config/macos.ini";
+
     /// <summary>The runner's ini file, or null when it has none.</summary>
-    public static string? PathOf(RunnerProfile p, string iniRelative) =>
-        iniRelative == "" ? null : Path.Combine(RunnerService.SourceDir(p), iniRelative);
+    public static string? PathOf(RunnerProfile p, string iniRelative)
+    {
+        if (iniRelative == "") return null;
+        var path = Path.Combine(RunnerService.SourceDir(p), iniRelative);
+        if (iniRelative != LarpSettings || File.Exists(path)) return path;
+        var old = Path.Combine(RunnerService.SourceDir(p), OldLarpSettings);
+        return File.Exists(old) ? old : path;
+    }
 
     /// <summary>The console the runner starts the game as ("series-s" when the file says nothing).</summary>
     public static string ConsoleOf(RunnerProfile p, string iniRelative)

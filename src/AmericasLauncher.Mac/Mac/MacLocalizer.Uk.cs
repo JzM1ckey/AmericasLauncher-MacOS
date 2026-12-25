@@ -92,6 +92,12 @@ Click to turn the game's ray tracing on or off for this runner. Off stops buildi
 Click to cycle the memory profile of this runner's recommended settings: auto (by this Mac's memory) or a Mac size. Smaller profiles cap textures and the window and keep the game's memory tighter. Picking a size also sets the Xbox profile its project pairs with it. ||| Натисніть, щоб перемикати профіль пам'яті рекомендованих налаштувань цього раннера: авто (за пам'яттю цього Mac) або розмір Mac. Менші профілі обмежують текстури й вікно та тримають пам'ять гри щільніше. Вибір розміру також ставить профіль Xbox, з яким його поєднує проєкт раннера.
 Yellow: New source upstream (Update Source), or downloaded but not built yet (Build). ||| Жовтий: є новий код (Оновити код) або його завантажено, але ще не зібрано (Зібрати).
 Yellow: Runner is installed, but an update is available. ||| Жовтий: раннер встановлено, але є оновлення.
+Green: Runner is installed and up to date. ||| Зелений: раннер встановлено, версія актуальна.
+Red: Runner repository was deleted or is no longer working. ||| Червоний: репозиторій раннера видалено або він більше не працює.
+Up to date ||| Актуальна версія
+New update available ||| Доступне нове оновлення
+Could not check for updates ||| Не вдалося перевірити оновлення
+Lighting: {0} ||| Освітлення: {0}
 Black: Runner is not built yet. ||| Чорний: раннер ще не зібрано.
 Black: Runner is not installed yet. ||| Чорний: раннер ще не встановлено.
 {0} — Apple Silicon ||| {0} — Apple Silicon
@@ -914,7 +920,7 @@ Off by default. On a screen with HDR headroom, such as a MacBook Pro's XDR displ
 The Wine runtime chosen is not set up yet. Press Set up in Wine runtime, or choose the other one. ||| Вибраний Wine runtime ще не встановлено. Натисни Set up у Wine runtime або вибери інший.
 Rosetta 2: Vodka macOS runs in CrossOver's Wine, the standard way. CrossArch needs macOS 27 and no CrossOver: choose it before Install, or press Set up to add it. ||| Rosetta 2: Vodka macOS працює у Wine від CrossOver, звичайний спосіб. CrossArch потребує macOS 27, а CrossOver — ні: вибери його перед встановленням або натисни Set up, щоб додати.
 CrossArch: Vodka macOS runs in MetalSharp's ARM64 Wine with Apple CrossArchitecture. If the game does not start, choose Rosetta 2. Saves are the same for both. ||| CrossArch: Vodka macOS працює в ARM64 Wine від MetalSharp з Apple CrossArchitecture. Якщо гра не стартує, вибери Rosetta 2. Збереження спільні для обох.
-Experimental: runs Vodka macOS in MetalSharp's ARM64 Wine 17 with Apple CrossArchitecture, without CrossOver. Needs macOS 27 and Homebrew. Set up downloads that Wine (1.6 GB) and LLVM-MinGW (125 MB) and builds Vodka's ARM64 host. Tested by its author on an M5 Pro; M1 and M2 are unverified. ||| Експериментально: запускає Vodka macOS в ARM64 Wine 17 від MetalSharp з Apple CrossArchitecture, без CrossOver. Потрібні macOS 27 і Homebrew. Set up завантажує цей Wine (1,6 ГБ) і LLVM-MinGW (125 МБ) та збирає ARM64-хост Vodka. Автор перевіряв на M5 Pro; M1 і M2 не перевірені.
+Experimental: runs Vodka macOS in MetalSharp's ARM64 Wine 17 with Apple CrossArchitecture, without CrossOver. Needs macOS 27 and Homebrew. Set up downloads that Wine (1.6 GB) and LLVM-MinGW (125 MB) and builds Vodka's ARM64 host. Tested by its author on an M5 Pro; M1 and M2 are unverified. ||| Експериментально: запускає Vodka macOS в ARM64 Wine 17 від MetalSharp з Apple CrossArchitecture, без CrossOver. Потрібні macOS 27 і Homebrew. «Налаштувати» завантажує цей Wine (1,6 ГБ) і LLVM-MinGW (125 МБ) та збирає ARM64-хост Vodka. Автор перевіряв на M5 Pro; M1 і M2 не перевірені.
 Output size ||| Розмір виводу
 Render scale ||| Масштаб рендерингу
 Game frame limit ||| Ліміт кадрів гри

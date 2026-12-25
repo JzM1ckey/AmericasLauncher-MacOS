@@ -133,4 +133,20 @@ public class MacReleaseSourceTests : IDisposable
         MacGameDirIni.Write(_p, "user/settings.ini", "/g", _log.Add, create: false);
         Assert.Equal("game_dir = /g\nconsole = series-x\n", File.ReadAllText(Path.Combine(Dir, "user", "settings.ini")));
     }
+
+    [Fact]
+    public void An_Older_Copys_Settings_Are_Used_Until_The_Runner_Carried_Them_Over()
+    {
+        const string ini = "user/settings.ini";
+        var old = Path.Combine(Dir, "config", "macos.ini");
+        Put(old, "game_dir = /old\nconsole = series-x\nLARP_FRAME_RATE = 40\n");
+        Assert.Equal("series-x", MacGameDirIni.ConsoleOf(_p, ini));
+        MacGameDirIni.SetConsole(_p, ini, "series-s");
+        MacGameDirIni.Write(_p, ini, "/g", _log.Add, create: false);
+        // A new file here would keep the runner from carrying the rest over.
+        Assert.False(File.Exists(Path.Combine(Dir, "user", "settings.ini")));
+        Assert.Equal("game_dir = /g\nconsole = series-s\nLARP_FRAME_RATE = 40\n", File.ReadAllText(old));
+        Put(Path.Combine(Dir, "user", "settings.ini"), "console = series-x\n");
+        Assert.Equal("series-x", MacGameDirIni.ConsoleOf(_p, ini));
+    }
 }
