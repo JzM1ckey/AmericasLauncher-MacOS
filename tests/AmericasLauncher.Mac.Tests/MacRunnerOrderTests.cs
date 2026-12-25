@@ -10,13 +10,13 @@ public sealed class MacRunnerOrderTests : IDisposable
 {
     private static readonly Dictionary<string, double> Scores = new()
     {
-        ["sahib453/winmac"] = 71, ["srt54558/macbox-gdk"] = 70.5, ["0xjohnnydev/macbox-gdk"] = 69.4,
-        ["mathiash98/vodka-macos"] = 68.1, ["baremetalvi/baremetalvi"] = 59.7, ["somebody/else"] = 99
+        ["sahib453/winmac"] = 90.1, ["mathiash98/vodka-macos"] = 77.6, ["srt54558/macbox-gdk"] = 71.0,
+        ["0xjohnnydev/macbox-gdk"] = 68.8, ["baremetalvi/baremetalvi"] = 66.4, ["somebody/else"] = 99
     };
 
     // Runners without a score (WinMac 16 GB, larp-macos, Palmera) follow in the catalog's order, custom ones last.
     private static readonly string[] Expected =
-        ["winmac", "macbox-srt", "macbox", "vodka-macos", "baremetalvi", "winmac-16gb", "larp-macos", "palmera", "custom", "custom2", "custom3"];
+        ["winmac", "vodka-macos", "macbox-srt", "macbox", "baremetalvi", "winmac-16gb", "larp-macos", "palmera", "custom", "custom2", "custom3"];
 
     public MacRunnerOrderTests() => File.Delete(MacRunnerOrder.FilePath);
     public void Dispose() => File.Delete(MacRunnerOrder.FilePath);

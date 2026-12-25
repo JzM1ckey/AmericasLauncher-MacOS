@@ -54,8 +54,9 @@ public partial class MainWindow
             PortUpdatedText.Text = string.IsNullOrWhiteSpace(report.UpdatedAt) ? "Updated" : $"Updated: {report.UpdatedAt}";
             PortLeaderNameText.Text = report.LeaderName;
             PortLeaderRepoText.Text = report.LeaderRepo;
-            PortOverallScoreText.Text = $"{report.LeaderScore:0.0}%";
-            PortTop3Text.Text = $"Top 3 avg: {report.Top3Average:0.0}% · Reached: {report.ReachedLabel}";
+            PortOverallScoreText.Text = report.LeaderGrade is { Length: > 0 } g
+                ? $"{report.LeaderScore:0.0} {g}" : $"{report.LeaderScore:0.0}";
+            PortTop3Text.Text = $"Top 3 avg: {report.Top3Average:0.0} · Reached: {report.ReachedLabel}";
             PortOverallProgressBar.Value = report.LeaderScore;
             PortMilestonesList.ItemsSource = report.Milestones;
             PortStoryText.Text = report.StoryLabel;

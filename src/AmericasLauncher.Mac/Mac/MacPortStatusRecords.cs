@@ -13,6 +13,7 @@ public sealed record PortStatusReport(
     string LeaderName,
     string LeaderRepo,
     double LeaderScore,
+    string LeaderGrade,
     double Top3Average,
     string ReachedLabel,
     string StoryLabel,

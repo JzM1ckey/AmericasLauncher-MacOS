@@ -116,9 +116,9 @@ No save folder yet. Play with this runner and save once (run the game once); the
 Data:  ||| 数据：
 , else  |||, sinon
 Loading... ||| 正在加载...
-Overall progress · closest effort to playable ||| 总体进度 · 最接近可玩程度
-Top 3 avg: --% ||| 前 3 平均：--%
-Top 3 avg: {0}% · Reached: {1} ||| 前 3 平均：{0}% · 已达成：{1}
+MW-Score v2.0 · Apple Silicon index ||| MW-Score v2.0 · Apple Silicon 指数
+Top 3 avg: -- ||| 前 3 平均：--
+Top 3 avg: {0} · Reached: {1} ||| 前 3 平均：{0} · 已达成：{1}
 ✓ Reached ||| ✓ 已达到
 Pending ||| 待完成
 Story progress ||| 剧情进度
@@ -423,7 +423,7 @@ A notarized app, so macOS opens it without asking. ||| 通过 Apple 公证，让
 Leaderboard ||| 排行榜
 Milestone ||| 里程碑
 Best FPS ||| 最高帧率
-Score ||| 分数
+MW-Score ||| MW-Score
 Launcher ||| 启动器
 Game ||| 游戏
 Launcher updates ||| 启动器更新

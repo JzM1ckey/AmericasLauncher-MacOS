@@ -116,9 +116,9 @@ No save folder yet. Play with this runner and save once (run the game once); the
 Data:  ||| Datos: 
 , else  |||, si no 
 Loading... ||| Cargando...
-Overall progress · closest effort to playable ||| Progreso general · el proyecto más cerca de ser jugable
-Top 3 avg: --% ||| Media top 3: --%
-Top 3 avg: {0}% · Reached: {1} ||| Media top 3: {0}% · Alcanzado: {1}
+MW-Score v2.0 · Apple Silicon index ||| MW-Score v2.0 · índice Apple Silicon
+Top 3 avg: -- ||| Media top 3: --
+Top 3 avg: {0} · Reached: {1} ||| Media top 3: {0} · Alcanzado: {1}
 ✓ Reached ||| ✓ Alcanzado
 Pending ||| Pendiente
 Story progress ||| Progreso de la historia
@@ -423,7 +423,7 @@ A notarized app, so macOS opens it without asking. ||| Una app notarizada, que m
 Leaderboard ||| Clasificación
 Milestone ||| Hito
 Best FPS ||| Mejor FPS
-Score ||| Puntuación
+MW-Score ||| MW-Score
 Launcher ||| Launcher
 Game ||| Juego
 Launcher updates ||| Actualizaciones del launcher

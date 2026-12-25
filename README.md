@@ -73,11 +73,11 @@ What works on the Mac:
   dithered hair and glass that spatial leaves dotted).
 - **Language:** English, Ukrainian, Russian, French, Spanish or Simplified Chinese, picked in Settings (logs and release notes stay
   in English).
-- **Runner order:** the runner cards are sorted by their [MetalWatch-VI](https://metalwatch-vi.github.io/) score, best
-  first, updated each time the launcher opens. Runners it does not list follow, Custom Runners come last.
+- **Runner order:** the runner cards are sorted by their [MetalWatch-VI](https://metalwatch-vi.github.io/) MW-Score v2.0,
+  best first, updated each time the launcher opens. Runners it does not list follow, Custom Runners come last.
 - **Port Status:** a leaderboard of every public Apple Silicon effort as [MetalWatch-VI](https://metalwatch-vi.github.io/) ranks
-  it, from its JSON API (score, milestone, best fps, track, verification), with its changelog. When MetalWatch
-  cannot be reached, [`data/mac-status.json`](data/mac-status.json) (kept by hand) is used.
+  it, from its JSON API (MW-Score v2.0, grade, milestone, best fps, track, verification), with its changelog. When MetalWatch
+  cannot be reached, [`data/mac-status.json`](data/mac-status.json) (a current snapshot) is used.
   "What changed" shows that file's notes and each runner's latest commit from GitHub. Portwatch VI tracks only
   Windows runners, so it is not used on the Mac.
 - **Save:** pick a runner from the list and see its save folder in its Wine prefix (MacBox GDK, its srt fork,
@@ -207,7 +207,7 @@ More in [src/AmericasLauncher.Mac/README.md](src/AmericasLauncher.Mac/README.md)
 | `src/AmericasLauncher.Mac` | The macOS app (Avalonia): windows, pages, styles |
 | `src/AmericasLauncher` | The original Windows app (WPF). Its `Services/` and `Models/` are shared with the Mac app; the folder is kept unchanged so updates from the original project merge cleanly |
 | `src/AmericasLauncher.Mac/Mac` | Mac runner support: runner list, Mac checks, installer, launcher, Port Status data |
-| `data/mac-status.json` | Port Status' own notes ("What changed") and its runner list when MetalWatch-VI cannot be reached |
+| `data/mac-status.json` | Port Status' own notes ("What changed") and its MW-Score v2.0 runner snapshot when MetalWatch-VI cannot be reached |
 | `tests/AmericasLauncher.Mac.Tests` | Tests for the Mac app (headless, no network; a fake runner stands in for the real one) |
 | `release-notes` | The Mac version's release notes, shown on the Release Notes page |
 

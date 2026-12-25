@@ -7,10 +7,10 @@ using AmericasLauncher.Services;
 namespace AmericasLauncher.Mac;
 
 /// <summary>
-/// Port Status for the Mac. The runners and their scores come from MetalWatch-VI (metalwatch-vi.github.io), from
-/// its JSON API; when it cannot be read, from
-/// data/mac-status.json in this repository (downloaded, else the copy built into the app). "What changed" is that file's notes plus each runner's latest commit from GitHub.
-/// Portwatch VI tracks no Mac runners, so it is not used here.
+/// Port Status for the Mac. The runners and their MW-Score v2.0 scores and grades come from MetalWatch-VI
+/// (metalwatch-vi.github.io), from its JSON API; when it cannot be read, from data/mac-status.json in this
+/// repository (downloaded, else the copy built into the app). "What changed" is that file's notes plus each
+/// runner's latest commit from GitHub. Portwatch VI tracks no Mac runners, so it is not used here.
 /// </summary>
 public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJson)
 {
@@ -21,11 +21,11 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
     /// <summary>GitHub's unsigned limit is 60 requests an hour, so only the best runners get their latest commit.</summary>
     private const int CommitsFor = 8;
 
-    /// <summary>The milestones Port Status shows and the score each starts at.</summary>
+    /// <summary>The MW-Score v2.0 milestones Port Status shows and the score each starts at.</summary>
     public static readonly (string Label, int Base)[] Stages =
     [
         ("Groundwork", 0), ("Exe runs", 10), ("First frame", 20), ("Menus", 30),
-        ("In the world", 40), ("Player control", 50), ("Playable", 70), ("Complete", 100)
+        ("In the world", 40), ("Playable", 50), ("Complete", 100)
     ];
 
     public MacPortStatusService() : this(CreateClient(), BuiltInJson) { }
@@ -46,12 +46,12 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
         return reader.ReadToEnd();
     }
 
-    /// <summary>One Mac runner's progress, as data/mac-status.json gives it.</summary>
-    public sealed record RunnerStatus(string Name, string Repo, double Score, string Reached, string Story, string Render, double Fps, string Stability)
+    /// <summary>One Mac runner's progress, as data/mac-status.json gives it. Score is MetalWatch's MW-Score v2.0 (0-100).</summary>
+    public sealed record RunnerStatus(string Name, string Repo, double Score, string Grade, string Reached, string Story, string Render, double Fps, string Stability)
     {
         /// <summary>The place on the Port Status leaderboard, 1 for the best score.</summary>
         public int Rank { get; init; }
-        public string ScoreLabel => $"{Score:0}%";
+        public string ScoreLabel => Grade is { Length: > 0 } g ? $"{Score:0.0} {g}" : $"{Score:0.0}";
         public string FpsLabel => Fps > 0 ? $"{Fps:0.#} FPS" : "-";
     }
 
@@ -62,7 +62,8 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
     public IReadOnlyList<RunnerStatus> Runners { get; private set; } = [];
 
     /// <summary>The runners, the time of the data and MetalWatch's own changelog from its api/v1/latest.json, or
-    /// null when the file has no projects. "Reached" is the milestone up to its first "(", the fps the highest
+    /// null when the file has no projects. Score is "mw_score" (MW-Score v2.0), falling back to the legacy "score"
+    /// for older files; Grade is "mw_grade". "Reached" is the milestone up to its first "(", the fps the highest
     /// number before "FPS" in it, "Render" the track (native, hybrid, fast_track) and "Stability" the
     /// verification.</summary>
     public static (List<RunnerStatus> Runners, string Date, List<PortChangeItem> Changes)? ParseMetalWatch(string json)
@@ -78,7 +79,8 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
             var fps = 0.0;
             foreach (Match f in Regex.Matches(milestone, @"([0-9]+(?:\.[0-9]+)?)(?:\s*[\u2013-]\s*([0-9]+(?:\.[0-9]+)?))?\s*FPS", RegexOptions.IgnoreCase))
                 fps = Math.Max(fps, double.Parse(f.Groups[f.Groups[2].Success ? 2 : 1].Value, CultureInfo.InvariantCulture));
-            runners.Add(new RunnerStatus(Str(p, "name"), Str(p, "repo"), Num(p, "score"), reached == "" ? "-" : reached,
+            var score = p.TryGetProperty("mw_score", out var mw) && mw.ValueKind == JsonValueKind.Number ? mw.GetDouble() : Num(p, "score");
+            runners.Add(new RunnerStatus(Str(p, "name"), Str(p, "repo"), score, Str(p, "mw_grade"), reached == "" ? "-" : reached,
                 Str(p, "upstream") is { Length: > 0 } up ? up : "-", Str(p, "track"), fps, Str(p, "verification")));
         }
         if (runners.Count == 0) return null;
@@ -131,14 +133,18 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
             runners.AddRange(metalWatch.Value.Runners);
         else if (root.TryGetProperty("runners", out var list) && list.ValueKind == JsonValueKind.Array)
             foreach (var r in list.EnumerateArray())
-                runners.Add(new RunnerStatus(Str(r, "name"), Str(r, "repo"), Num(r, "score"), Str(r, "reached"),
+            {
+                var score = r.TryGetProperty("mw_score", out var mw) && mw.ValueKind == JsonValueKind.Number ? mw.GetDouble() : Num(r, "score");
+                var grade = Str(r, "mw_grade") is { Length: > 0 } g ? g : Str(r, "grade");
+                runners.Add(new RunnerStatus(Str(r, "name"), Str(r, "repo"), score, grade, Str(r, "reached"),
                     Str(r, "story"), Str(r, "render"), Num(r, "fps"), Str(r, "stability")));
+            }
         runners.Sort((a, b) => b.Score.CompareTo(a.Score));
         Runners = runners;
-        var leader = runners.FirstOrDefault() ?? new RunnerStatus("-", "-", 0, "-", "-", "-", 0, "-");
+        var leader = runners.FirstOrDefault() ?? new RunnerStatus("-", "-", 0, "", "-", "-", "-", 0, "-");
         var top3 = runners.Count > 0 ? Math.Round(runners.Take(3).Average(r => r.Score), 1) : 0;
 
-        // Milestones the leader has reached (Playable means 10 fps or more).
+        // Milestones the leader has reached on the MW-Score v2.0 ladder.
         var milestones = Stages
             .Select(st => new PortMilestone(st.Label.ToLowerInvariant().Replace(' ', '-'), st.Label, st.Base, leader.Score >= st.Base))
             .ToList();
@@ -161,6 +167,7 @@ public sealed class MacPortStatusService(HttpClient http, Func<string> builtInJs
             LeaderName: leader.Name,
             LeaderRepo: leader.Repo,
             LeaderScore: leader.Score,
+            LeaderGrade: leader.Grade,
             Top3Average: top3,
             ReachedLabel: leader.Reached,
             StoryLabel: leader.Story,

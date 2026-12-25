@@ -997,7 +997,7 @@
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="Overall progress · closest effort to playable" FontSize="12"
+                                    <TextBlock Text="MW-Score v2.0 · Apple Silicon index" FontSize="12"
                                                FontWeight="SemiBold" Foreground="{StaticResource Text.Muted}"/>
                                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                                         <TextBlock x:Name="PortLeaderNameText" Text="-" FontSize="20" FontWeight="Bold"
@@ -1007,9 +1007,9 @@
                                     </StackPanel>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock x:Name="PortOverallScoreText" Text="--%" FontSize="32" FontWeight="Bold"
+                                    <TextBlock x:Name="PortOverallScoreText" Text="--" FontSize="32" FontWeight="Bold"
                                                Foreground="{StaticResource Text.Heading}" HorizontalAlignment="Right"/>
-                                    <TextBlock x:Name="PortTop3Text" Text="Top 3 avg: --%" FontSize="11.5"
+                                    <TextBlock x:Name="PortTop3Text" Text="Top 3 avg: -- · Reached: --" FontSize="11.5"
                                                Foreground="{StaticResource Text.Muted}" HorizontalAlignment="Right"/>
                                 </StackPanel>
                             </Grid>
@@ -1020,7 +1020,7 @@
                             <ItemsControl x:Name="PortMilestonesList" Margin="0,0,0,14">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <UniformGrid Columns="8"/>
+                                        <UniformGrid Columns="7"/>
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
@@ -1080,7 +1080,7 @@
                                 <TextBlock Grid.Column="1" Text="Mac runners" Classes="field-label"/>
                                 <TextBlock Grid.Column="2" Text="Milestone" Classes="field-label"/>
                                 <TextBlock Grid.Column="3" Text="Best FPS" Classes="field-label"/>
-                                <TextBlock Grid.Column="4" Text="Score" Classes="field-label"/>
+                                <TextBlock Grid.Column="4" Text="MW-Score" Classes="field-label"/>
                             </Grid>
                             <ItemsControl x:Name="PortRunnersList">
                                 <ItemsControl.ItemTemplate>

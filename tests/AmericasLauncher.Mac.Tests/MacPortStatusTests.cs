@@ -14,9 +14,9 @@ public class MacPortStatusTests
     private const string Status = """
         { "updated": "2026-12-01",
           "runners": [
-            { "name": "Slow One", "repo": "a/slow", "score": 22, "reached": "First frame", "story": "-", "render": "Menus", "fps": 1, "stability": "Crashes" },
-            { "name": "Leader", "repo": "b/lead", "score": 45, "reached": "In the world", "story": "Prologue", "render": "Partial", "fps": 6, "stability": "Runs" },
-            { "name": "Middle", "repo": "c/mid", "score": 32, "reached": "Main menu", "story": "-", "render": "Menus", "fps": 30, "stability": "Runs" } ],
+            { "name": "Slow One", "repo": "a/slow", "mw_score": 22, "mw_grade": "D", "reached": "First frame", "story": "-", "render": "Menus", "fps": 1, "stability": "Crashes" },
+            { "name": "Leader", "repo": "b/lead", "mw_score": 45, "mw_grade": "C-", "reached": "In the world", "story": "Prologue", "render": "Partial", "fps": 6, "stability": "Runs" },
+            { "name": "Middle", "repo": "c/mid", "mw_score": 32, "mw_grade": "D", "reached": "Main menu", "story": "-", "render": "Menus", "fps": 30, "stability": "Runs" } ],
           "changes": [ { "date": "2026-11-27", "kind": "milestone", "text": "Leader: player control" } ] }
         """;
 
@@ -41,6 +41,7 @@ public class MacPortStatusTests
         Assert.Equal("Leader", report.LeaderName);
         Assert.Equal("b/lead", report.LeaderRepo);
         Assert.Equal(45, report.LeaderScore);
+        Assert.Equal("C-", report.LeaderGrade);
         Assert.Equal(Math.Round((45 + 32 + 22) / 3.0, 1), report.Top3Average);
         Assert.Equal("In the world", report.ReachedLabel);
         Assert.Equal(6, report.Fps);
@@ -56,10 +57,11 @@ public class MacPortStatusTests
         { "schema_version": "1.0", "last_updated_utc": "2026-12-01T10:45:48Z",
           "projects": [
             { "id": "bm", "name": "BareMetalVI", "repo": "BareMetalVI/BareMetalVI", "track": "native", "verification": "Verified", "score": 56.9,
-              "playable": true, "milestone": "Playable (~4.3–5.4 FPS · open world walk/drive)", "upstream": "Native host, no Wine" },
+              "mw_score": 66.4, "mw_grade": "B", "playable": true, "milestone": "Playable (~4.3–5.4 FPS · open world walk/drive)", "upstream": "Native host, no Wine" },
             { "id": "jd", "name": "0xjohnny Direct Metal (VIctory)", "repo": "0xjohnnydev/VIctory-macOS-halfwave50", "track": "hybrid", "verification": "Self-reported",
-              "score": 66.9, "playable": true, "milestone": "Playable (~30 FPS self-rep M5 Pro 64 GB)", "upstream": "Fork of Halfwave" },
-            { "id": "mv", "name": "MetVL", "repo": "cloverfield11/MetVL", "track": "native", "verification": "Verified", "score": 12, "milestone": "Boots", "upstream": "" } ],
+              "score": 66.9, "mw_score": 60.0, "mw_grade": "C+", "playable": true, "milestone": "Playable (~30 FPS self-rep M5 Pro 64 GB)", "upstream": "Fork of Halfwave" },
+            { "id": "mv", "name": "MetVL", "repo": "cloverfield11/MetVL", "track": "native", "verification": "Verified", "score": 12,
+              "mw_score": 7.2, "mw_grade": "D", "milestone": "Boots", "upstream": "" } ],
           "recent_changelog": [ { "date": "1 Dec 10:45", "timestamp": "2026-12-01T10:45:48Z", "tag": "Fast Track", "title": "0xjohnny Direct Metal takes #1" } ] }
         """;
 
@@ -68,15 +70,30 @@ public class MacPortStatusTests
     {
         var service = Service(new() { [MetalWatch] = MetalWatchJson, [Raw] = Status });
         var report = await service.FetchAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(["0xjohnny Direct Metal (VIctory)", "BareMetalVI", "MetVL"], service.Runners.Select(r => r.Name));
-        var jd = service.Runners[0];
-        Assert.Equal(("0xjohnnydev/VIctory-macOS-halfwave50", 66.9, "Playable", 30.0, "Self-reported", "hybrid"),
-            (jd.Repo, jd.Score, jd.Reached, jd.Fps, jd.Stability, jd.Render));
-        Assert.Equal(5.4, service.Runners[1].Fps);   // the top of a range
+        Assert.Equal(["BareMetalVI", "0xjohnny Direct Metal (VIctory)", "MetVL"], service.Runners.Select(r => r.Name));
+        var bm = service.Runners[0];
+        Assert.Equal(("BareMetalVI/BareMetalVI", 66.4, "B", "Playable", 5.4, "Verified", "native"),
+            (bm.Repo, bm.Score, bm.Grade, bm.Reached, bm.Fps, bm.Stability, bm.Render));
+        Assert.Equal("66.4 B", bm.ScoreLabel);
+        Assert.Equal(60.0, service.Runners[1].Score);   // MW-Score v2.0, not the legacy score
+        Assert.Equal(7.2, service.Runners[2].Score);
         Assert.Equal(0, service.Runners[2].Fps);
+        Assert.Equal("BareMetalVI", report.LeaderName);
+        Assert.Equal(66.4, report.LeaderScore);
+        Assert.Equal("B", report.LeaderGrade);
         Assert.Equal("2026-12-01 10:45 UTC (MetalWatch)", report.UpdatedAt);
         Assert.Contains(report.Changes, c => c is { Date: "2026-12-01", Kind: "FAST TRACK", Text: "0xjohnny Direct Metal takes #1" });
         Assert.Contains(report.Changes, c => c.Text == "Leader: player control");   // our own notes stay
+    }
+
+    [Fact]
+    public void Older_MetalWatch_Without_MW_Score_Uses_The_Legacy_Score()
+    {
+        var parsed = MacPortStatusService.ParseMetalWatch("""
+            { "projects": [ { "name": "Old", "repo": "a/old", "score": 42.5, "milestone": "Playable", "track": "native", "verification": "Verified" } ] }
+            """)!.Value.Runners.Single();
+        Assert.Equal((42.5, ""), (parsed.Score, parsed.Grade));
+        Assert.Equal("42.5", parsed.ScoreLabel);
     }
 
     [Fact]
@@ -146,8 +163,10 @@ public class MacPortStatusTests
     public async Task Shipped_Data_File_Is_Valid()
     {
         var report = await new MacPortStatusService(new HttpClient(new FakeHttp(new())), MacPortStatusService.BuiltInJson).FetchAsync(TestContext.Current.CancellationToken);
-        Assert.Equal("VIctory-macOS", report.LeaderName);
-        Assert.Equal("pragyaangaur/VIctory-macOS", report.LeaderRepo);
+        Assert.Equal("WinMac (sahib453)", report.LeaderName);
+        Assert.Equal("sahib453/WinMac", report.LeaderRepo);
+        Assert.Equal(90.1, report.LeaderScore);
+        Assert.Equal("S", report.LeaderGrade);
         Assert.NotEmpty(report.Changes);
     }
 
@@ -159,18 +178,19 @@ public class MacPortStatusTests
         w.Show();
         w.ShowPage("PortStatusView");
         var end = DateTime.UtcNow.AddSeconds(20);
-        while (w.FindControl<TextBlock>("PortLeaderNameText")!.Text != "VIctory-macOS" && DateTime.UtcNow < end)
+        while (w.FindControl<TextBlock>("PortLeaderNameText")!.Text != "WinMac (sahib453)" && DateTime.UtcNow < end)
         {
             Dispatcher.UIThread.RunJobs();
             await Task.Delay(20);
         }
-        Assert.Equal("VIctory-macOS", w.FindControl<TextBlock>("PortLeaderNameText")!.Text);
+        Assert.Equal("WinMac (sahib453)", w.FindControl<TextBlock>("PortLeaderNameText")!.Text);
+        Assert.Equal("90.1 S", w.FindControl<TextBlock>("PortOverallScoreText")!.Text);
         var header = (StackPanel)w.FindControl<TextBlock>("PortSourceText")!.Parent!;   // no third-party tracker any more
         Assert.DoesNotContain(header.Children.OfType<HyperlinkButton>(), b => b.NavigateUri!.Host.Contains("vercel"));
         Assert.EndsWith("(built-in data)", w.FindControl<TextBlock>("PortUpdatedText")!.Text);   // tests are offline
         var runners = w.FindControl<ItemsControl>("PortRunnersList")!.ItemsSource!.Cast<MacPortStatusService.RunnerStatus>().ToList();
-        Assert.Equal("VIctory-macOS", runners[0].Name);
-        Assert.Contains(runners, r => r.Name == "Native VIctory for macOS");
+        Assert.Equal("WinMac (sahib453)", runners[0].Name);
+        Assert.Contains(runners, r => r.Name == "BareMetalVI");
         w.Close();
     }
 }

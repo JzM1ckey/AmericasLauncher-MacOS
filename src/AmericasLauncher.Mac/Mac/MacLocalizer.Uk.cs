@@ -116,9 +116,9 @@ No save folder yet. Play with this runner and save once (run the game once); the
 Data:  ||| Дані:
 , else  |||, інакше 
 Loading... ||| Завантаження...
-Overall progress · closest effort to playable ||| Загальний прогрес · найближчий до грабельного стану
-Top 3 avg: --% ||| Середнє топ-3: --%
-Top 3 avg: {0}% · Reached: {1} ||| Середнє топ-3: {0}% · Досягнуто: {1}
+MW-Score v2.0 · Apple Silicon index ||| MW-Score v2.0 · індекс Apple Silicon
+Top 3 avg: -- ||| Середнє топ-3: --
+Top 3 avg: {0} · Reached: {1} ||| Середнє топ-3: {0} · Досягнуто: {1}
 ✓ Reached ||| ✓ Досягнуто
 Pending ||| Очікується
 Story progress ||| Прогрес сюжету
@@ -423,7 +423,7 @@ A notarized app, so macOS opens it without asking. ||| Нотаризовани�
 Leaderboard ||| Таблиця лідерів
 Milestone ||| Етап
 Best FPS ||| Найкращий FPS
-Score ||| Бал
+MW-Score ||| MW-Score
 Launcher ||| Лаунчер
 Game ||| Гра
 Launcher updates ||| Оновлення лаунчера

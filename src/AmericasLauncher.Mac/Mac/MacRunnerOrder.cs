@@ -6,8 +6,8 @@ using AmericasLauncher.Services;
 namespace AmericasLauncher.Mac;
 
 /// <summary>
-/// The order of the runner cards: MetalWatch-VI's score, best first. The scores of the last download are kept in
-/// runner-scores.json beside the launcher's config, so the order is there at once and without the internet.
+/// The order of the runner cards: MetalWatch-VI's MW-Score v2.0, best first. The scores of the last download are
+/// kept in runner-scores.json beside the launcher's config, so the order is there at once and without the internet.
 /// </summary>
 public static class MacRunnerOrder
 {
