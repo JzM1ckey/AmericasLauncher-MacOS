@@ -12,7 +12,6 @@ Launch ||| Lancer
 Save ||| Sauvegardes
 Mods ||| Mods
 Soon ||| Bientôt
-Coming soon: no Apple Silicon runner loads mods yet ||| Bientôt : aucun runner Apple Silicon ne charge encore de mods
 Port Status ||| État du portage
 Runners ||| Runners
 Settings ||| Paramètres
@@ -33,7 +32,6 @@ Build ||| Compiler
 ▶  Play ||| ▶  Jouer
 Planned / Future Updates ||| Mises à jour prévues
 •  More Apple Silicon runners as they become playable on a Mac. ||| •  D'autres runners Apple Silicon dès qu'ils seront jouables sur Mac.
-•  Mods, once an Apple Silicon runner loads them. ||| •  Les mods, dès qu'un runner Apple Silicon pourra les charger.
 Release Notes ||| Notes de version
 Setup saved. Press Check Update. ||| Configuration enregistrée. Appuyez sur Vérifier la mise à jour.
 Checking... ||| Vérification...
@@ -418,7 +416,6 @@ Recommended Runners for now ||| Runners recommandés pour l'instant
 24 GB or more ||| 24 Go ou plus
 Palmera (experimental) ||| Palmera (expérimental)
 More Apple Silicon runners as they become playable on a Mac. ||| Plus de runners Apple Silicon dès qu'ils deviennent jouables sur Mac.
-Mods, once an Apple Silicon runner loads them. ||| Les mods, dès qu'un runner Apple Silicon les charge.
 A notarized app, so macOS opens it without asking. ||| Une app notarisée, que macOS ouvre sans rien demander.
 Leaderboard ||| Classement
 Milestone ||| Étape
@@ -937,5 +934,17 @@ CrossArch only. on shows frames in step with the display. ||| CrossArch seulemen
 CrossArch only. settle is WinMac's generator (experimental). MetalFX and motion vectors need Xbox Series X; off is for Series S, as Series X starts without it. ||| CrossArch seulement. settle est le générateur de WinMac (expérimental). MetalFX et motion vectors demandent la Xbox Series X ; off est pour la Series S, car la Series X démarre sans.
 CrossArch with Xbox Series S only. Experimental memory budgets: auto picks one by this Mac's memory. Turns frame generation off and needs a GPU with hardware ray tracing (M3 or newer). ||| CrossArch avec Xbox Series S seulement. Budgets mémoire expérimentaux : auto choisit selon la mémoire de ce Mac. Désactive la génération d'images et demande un GPU avec ray tracing matériel (M3 ou plus récent).
 CrossArch with Xbox Series S only, in percent. Shorter is faster. Turns frame generation off. ||| CrossArch avec Xbox Series S seulement, en pour cent. Plus court est plus rapide. Désactive la génération d'images.
+# Mods page
+Native mods (.dll and .asi) for the runners that load them. Changes apply from the next start. A mod is a program that runs with your account's access: add only files you trust, and back up your saves first. ||| Mods natifs (.dll et .asi) pour les runners qui les chargent. Les changements s'appliquent au prochain lancement. Un mod est un programme qui s'exécute avec les accès de votre compte : n'ajoutez que des fichiers de confiance et sauvegardez d'abord vos parties.
+Add mods... ||| Ajouter des mods...
+No mods yet. ||| Aucun mod pour l'instant.
+Not installed yet. Its mods are used once it is. ||| Pas encore installé. Ses mods seront utilisés une fois installé.
+Script and gameplay mods. Mods that hook Direct3D 12 do not work with its Metal renderer. ||| Mods de scripts et de gameplay. Les mods qui interceptent Direct3D 12 ne fonctionnent pas avec son rendu Metal.
+Loads mods with Rosetta 2 and CrossArch. ||| Charge les mods avec Rosetta 2 et CrossArch.
+Delete this mod from the launcher's mods folder? The file you added it from stays. ||| Supprimer ce mod du dossier de mods du launcher ? Le fichier d'origine est conservé.
+Choose the mod's files (.dll, .asi and its settings files) ||| Choisissez les fichiers du mod (.dll, .asi et ses fichiers de réglages)
+Some files were not added ||| Certains fichiers n'ont pas été ajoutés
+{0}: not a 64-bit Windows mod. ||| {0} : ce n'est pas un mod Windows 64 bits.
+{0}: already there, kept as it is. ||| {0} : déjà présent, laissé tel quel.
 """;
 }

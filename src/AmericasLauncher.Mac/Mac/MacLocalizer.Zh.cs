@@ -12,7 +12,6 @@ Launch ||| 启动
 Save ||| 存档
 Mods ||| 模组
 Soon ||| 即将推出
-Coming soon: no Apple Silicon runner loads mods yet ||| 即将推出：目前还没有支持加载模组的 Apple 芯片运行器
 Port Status ||| 移植进度
 Runners ||| 运行器
 Settings ||| 设置
@@ -33,7 +32,6 @@ Build ||| 构建
 ▶  Play ||| ▶  开始游戏
 Planned / Future Updates ||| 计划 / 未来更新
 •  More Apple Silicon runners as they become playable on a Mac. ||| •  随着更多运行器可在 Apple 芯片 Mac 上运行，将陆续加入。
-•  Mods, once an Apple Silicon runner loads them. ||| •  待 Apple 芯片运行器支持加载模组后，将加入模组功能。
 Release Notes ||| 更新日志
 Setup saved. Press Check Update. ||| 配置已保存。请按检查更新。
 Checking... ||| 正在检查...
@@ -418,7 +416,6 @@ Recommended Runners for now ||| 目前推荐的运行器
 24 GB or more ||| 24 GB 或以上
 Palmera (experimental) ||| Palmera（实验性）
 More Apple Silicon runners as they become playable on a Mac. ||| 随着更多 Apple 芯片运行器能够在 Mac 上运行游戏，将陆续添加支持。
-Mods, once an Apple Silicon runner loads them. ||| 等 Apple 芯片运行器支持加载模组后，将添加模组支持。
 A notarized app, so macOS opens it without asking. ||| 通过 Apple 公证，让 macOS 打开应用时无需确认。
 Leaderboard ||| 排行榜
 Milestone ||| 里程碑
@@ -938,5 +935,17 @@ CrossArch only. on shows frames in step with the display. ||| 仅限 CrossArch�
 CrossArch only. settle is WinMac's generator (experimental). MetalFX and motion vectors need Xbox Series X; off is for Series S, as Series X starts without it. ||| 仅限 CrossArch。settle 是 WinMac 的帧生成器（实验性）。MetalFX 和 motion vectors 需要 Xbox Series X；off 用于 Series S，因为 Series X 启动时本就不启用。
 CrossArch with Xbox Series S only. Experimental memory budgets: auto picks one by this Mac's memory. Turns frame generation off and needs a GPU with hardware ray tracing (M3 or newer). ||| 仅限 CrossArch 搭配 Xbox Series S。实验性内存预算：auto 会按本机内存选择。会关闭帧生成，并需要支持硬件光线追踪的 GPU（M3 或更新）。
 CrossArch with Xbox Series S only, in percent. Shorter is faster. Turns frame generation off. ||| 仅限 CrossArch 搭配 Xbox Series S，单位为百分比。距离越短越快。会关闭帧生成。
+# Mods page
+Native mods (.dll and .asi) for the runners that load them. Changes apply from the next start. A mod is a program that runs with your account's access: add only files you trust, and back up your saves first. ||| 适用于支持加载模组的运行器的原生模组（.dll 和 .asi）。更改从下次启动起生效。模组是以您的账户权限运行的程序：请只添加您信任的文件，并先备份存档。
+Add mods... ||| 添加模组...
+No mods yet. ||| 还没有模组。
+Not installed yet. Its mods are used once it is. ||| 尚未安装。安装后即可使用其模组。
+Script and gameplay mods. Mods that hook Direct3D 12 do not work with its Metal renderer. ||| 脚本和玩法模组。挂钩 Direct3D 12 的模组无法与其 Metal 渲染器配合使用。
+Loads mods with Rosetta 2 and CrossArch. ||| 在 Rosetta 2 和 CrossArch 下均可加载模组。
+Delete this mod from the launcher's mods folder? The file you added it from stays. ||| 要从启动器的模组文件夹中删除此模组吗？您添加时所用的原文件会保留。
+Choose the mod's files (.dll, .asi and its settings files) ||| 选择模组文件（.dll、.asi 及其设置文件）
+Some files were not added ||| 部分文件未添加
+{0}: not a 64-bit Windows mod. ||| {0}：不是 64 位 Windows 模组。
+{0}: already there, kept as it is. ||| {0}：已存在，保持不变。
 """;
 }

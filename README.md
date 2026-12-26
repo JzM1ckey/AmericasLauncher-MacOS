@@ -81,8 +81,11 @@ What works on the Mac:
   "What changed" shows that file's notes and each runner's latest commit from GitHub. Portwatch VI tracks only
   Windows runners, so it is not used on the Mac.
 - **Save:** pick a runner from the list and see its save folder in its Wine prefix (MacBox GDK, its srt fork,
-  WinMac and the VIctory-based runners each keep their own), with a button to open it in Finder. **Mods** is not
-  available yet: no Apple Silicon runner loads mods.
+  WinMac and the VIctory-based runners each keep their own), with a button to open it in Finder.
+- **Mods:** native mods (`.dll` and `.asi`) for WinMac and Vodka macOS, the runners here with a mod loader. Add mods
+  copies the files into the launcher's own folder for that runner, a switch turns each one on or off, and the
+  next start passes the folder to the runner. Mods that hook Direct3D 12 do not work with WinMac's Metal renderer.
+  A mod is a program with your account's access: use only files you trust, and back up your saves first.
 - **Folders:** one compact row per runner with a status dot: its folder and build (branch and commit), with Add local folder (use a copy you already
   have), Move folder (for example to another disk) and Open folder. Paths with spaces are refused, since Wine's
   build breaks on them.

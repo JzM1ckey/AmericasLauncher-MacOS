@@ -89,7 +89,7 @@ public partial class MainWindow : Window
         NavButtons().FirstOrDefault(b => b.IsChecked == true) ?? HomeNavButton;
 
     private IEnumerable<RadioButton> NavButtons() =>
-        new[] { HomeNavButton, ReleaseNotesNavButton, LaunchNavButton, SaveNavButton, FoldersNavButton,
+        new[] { HomeNavButton, ReleaseNotesNavButton, LaunchNavButton, SaveNavButton, ModsNavButton, FoldersNavButton,
             PortStatusNavButton, RunnersNavButton, SettingsNavButton }.Concat(RunnerNavPanel.Children.OfType<RadioButton>());
 
     /// <summary>The language selector under the version (English, Ukrainian, Russian, French, Spanish, Simplified Chinese), set from the saved choice.</summary>
@@ -135,6 +135,7 @@ public partial class MainWindow : Window
             "HomeView" => HomeNavButton,
             "ReleaseNotesView" => ReleaseNotesNavButton,
             "SaveView" => SaveNavButton,
+            "ModsView" => ModsNavButton,
             "LaunchView" => LaunchNavButton,
             "PortStatusView" => PortStatusNavButton,
             "RunnersView" => RunnersNavButton,
@@ -151,13 +152,14 @@ public partial class MainWindow : Window
         // previous button is still checked at this moment, so the page follows the sender.
         if (sender is not RadioButton { IsChecked: true } checkedButton) return;
         if (LaunchView == null || HomeView == null || PortStatusView == null || RunnersView == null || SettingsView == null || SaveView == null
-            || FoldersView == null || RunnerView == null || ReleaseNotesView == null) return;
+            || FoldersView == null || ModsView == null || RunnerView == null || ReleaseNotesView == null) return;
         FlushLaunchOptionsSave();   // an edit made just before leaving Settings is saved
 
         HomeView.IsVisible = checkedButton == HomeNavButton;
         ReleaseNotesView.IsVisible = checkedButton == ReleaseNotesNavButton;
         LaunchView.IsVisible = checkedButton == LaunchNavButton;
         SaveView.IsVisible = checkedButton == SaveNavButton;
+        ModsView.IsVisible = checkedButton == ModsNavButton;
         PortStatusView.IsVisible = checkedButton == PortStatusNavButton;
         RunnersView.IsVisible = checkedButton == RunnersNavButton;
         SettingsView.IsVisible = checkedButton == SettingsNavButton;
@@ -170,6 +172,7 @@ public partial class MainWindow : Window
         if (checkedButton == ReleaseNotesNavButton) LoadReleaseNotes();
         if (checkedButton == HomeNavButton || checkedButton.Tag is string || checkedButton == LaunchNavButton) UpdateBannerArt();
         if (checkedButton == SaveNavButton) RefreshSavePage();
+        if (checkedButton == ModsNavButton) RefreshModsPage();
         if (checkedButton == FoldersNavButton) RefreshFoldersPage();
         if (checkedButton == PortStatusNavButton && !_portLoadedOnce)
         {

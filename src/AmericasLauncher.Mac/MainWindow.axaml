@@ -145,14 +145,11 @@
                                 <TextBlock Classes="nav-label" Text="Save" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
-                        <!-- Coming later: no Apple Silicon runner loads mods yet. Hidden (Apple HIG: a sidebar lists places
-                             one can go); Home's Planned card says it is coming. -->
-                        <RadioButton x:Name="ModsNavButton" Classes="nav-radio" GroupName="Nav" IsEnabled="False" IsVisible="False"
-                                     ToolTip.Tip="Coming soon: no Apple Silicon runner loads mods yet">
+                        <RadioButton x:Name="ModsNavButton" Classes="nav-radio" GroupName="Nav"
+                                     IsCheckedChanged="Nav_Checked" ToolTip.Tip="Mods">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon nav" Data="{StaticResource Icon.Mods}"/>
                                 <TextBlock Classes="nav-label" Text="Mods" VerticalAlignment="Center"/>
-                                <Border Classes="badge muted nav-badge"><TextBlock Text="Soon"/></Border>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="FoldersNavButton" Classes="nav-radio" GroupName="Nav"
@@ -734,11 +731,6 @@
                                                    VerticalAlignment="Center" Text="More Apple Silicon runners as they become playable on a Mac."/>
                                     </Grid>
                                     <Grid ColumnDefinitions="Auto,*">
-                                        <Border Classes="icon-tile"><Path Classes="icon" Data="{StaticResource Icon.Mods}"/></Border>
-                                        <TextBlock Grid.Column="1" FontSize="13" Foreground="{StaticResource Text.Body}" TextWrapping="Wrap"
-                                                   VerticalAlignment="Center" Text="Mods, once an Apple Silicon runner loads them."/>
-                                    </Grid>
-                                    <Grid ColumnDefinitions="Auto,*">
                                         <Border Classes="icon-tile"><Path Classes="icon" Data="{StaticResource Icon.Check}"/></Border>
                                         <TextBlock Grid.Column="1" FontSize="13" Foreground="{StaticResource Text.Body}" TextWrapping="Wrap"
                                                    VerticalAlignment="Center" Text="A notarized app, so macOS opens it without asking."/>
@@ -933,6 +925,14 @@
                 </Grid>
 
                 <!-- VIEW: FOLDERS: one compact row per runner, a dot for its state -->
+                <ScrollViewer x:Name="ModsView" IsVisible="False" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="28,24,28,28">
+                        <TextBlock Classes="page-title" Text="Mods"/>
+                        <TextBlock Classes="page-note" Text="Native mods (.dll and .asi) for the runners that load them. Changes apply from the next start. A mod is a program that runs with your account's access: add only files you trust, and back up your saves first."/>
+                        <StackPanel x:Name="ModsPanel"/>
+                    </StackPanel>
+                </ScrollViewer>
+
                 <ScrollViewer x:Name="FoldersView" IsVisible="False" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="28,24,28,28">
                         <Grid ColumnDefinitions="Auto,Auto,*,Auto">

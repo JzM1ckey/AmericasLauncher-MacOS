@@ -12,7 +12,6 @@ Launch ||| Запуск
 Save ||| Збереження
 Mods ||| Моди
 Soon ||| Незабаром
-Coming soon: no Apple Silicon runner loads mods yet ||| Незабаром: жоден раннер для Apple Silicon ще не завантажує моди
 Port Status ||| Статус порту
 Runners ||| Раннери
 Settings ||| Налаштування
@@ -33,7 +32,6 @@ Build ||| Зібрати
 ▶  Play ||| ▶  Грати
 Planned / Future Updates ||| Заплановано / майбутні оновлення
 •  More Apple Silicon runners as they become playable on a Mac. ||| •  Більше раннерів для Apple Silicon, коли на них можна буде грати на Mac.
-•  Mods, once an Apple Silicon runner loads them. ||| •  Моди, щойно раннер для Apple Silicon почне їх завантажувати.
 Release Notes ||| Що нового
 Setup saved. Press Check Update. ||| Налаштування збережено. Натисніть «Перевірити оновлення».
 Checking... ||| Перевірка...
@@ -418,7 +416,6 @@ Recommended Runners for now ||| Рекомендовані раннери зар
 24 GB or more ||| 24 ГБ і більше
 Palmera (experimental) ||| Palmera (експериментальний)
 More Apple Silicon runners as they become playable on a Mac. ||| Більше раннерів для Apple Silicon, коли на них можна буде грати на Mac.
-Mods, once an Apple Silicon runner loads them. ||| Моди, щойно раннер для Apple Silicon почне їх завантажувати.
 A notarized app, so macOS opens it without asking. ||| Нотаризований застосунок, який macOS відкриває без запитань.
 Leaderboard ||| Таблиця лідерів
 Milestone ||| Етап
@@ -937,5 +934,17 @@ CrossArch only. on shows frames in step with the display. ||| Лише CrossArch
 CrossArch only. settle is WinMac's generator (experimental). MetalFX and motion vectors need Xbox Series X; off is for Series S, as Series X starts without it. ||| Лише CrossArch. settle — генератор WinMac (експериментальний). MetalFX і motion vectors потребують Xbox Series X; off — для Series S, бо Series X стартує без генерації.
 CrossArch with Xbox Series S only. Experimental memory budgets: auto picks one by this Mac's memory. Turns frame generation off and needs a GPU with hardware ray tracing (M3 or newer). ||| Лише CrossArch з Xbox Series S. Експериментальні ліміти пам'яті: auto вибирає за пам'яттю цього Mac. Вимикає генерацію кадрів і потребує GPU з апаратним трасуванням променів (M3 або новіший).
 CrossArch with Xbox Series S only, in percent. Shorter is faster. Turns frame generation off. ||| Лише CrossArch з Xbox Series S, у відсотках. Менша дальність — швидше. Вимикає генерацію кадрів.
+# Mods page
+Native mods (.dll and .asi) for the runners that load them. Changes apply from the next start. A mod is a program that runs with your account's access: add only files you trust, and back up your saves first. ||| Нативні моди (.dll і .asi) для раннерів, які їх завантажують. Зміни діють з наступного запуску. Мод — це програма, що працює з доступом вашого облікового запису: додавайте лише файли, яким довіряєте, і спершу зробіть копію сейвів.
+Add mods... ||| Додати моди...
+No mods yet. ||| Модів ще немає.
+Not installed yet. Its mods are used once it is. ||| Ще не встановлено. Моди запрацюють після встановлення.
+Script and gameplay mods. Mods that hook Direct3D 12 do not work with its Metal renderer. ||| Скриптові та ігрові моди. Моди, що перехоплюють Direct3D 12, не працюють з його рендерером Metal.
+Loads mods with Rosetta 2 and CrossArch. ||| Завантажує моди з Rosetta 2 і CrossArch.
+Delete this mod from the launcher's mods folder? The file you added it from stays. ||| Видалити цей мод з папки модів лаунчера? Файл, з якого ви його додали, залишиться.
+Choose the mod's files (.dll, .asi and its settings files) ||| Виберіть файли мода (.dll, .asi та його файли налаштувань)
+Some files were not added ||| Деякі файли не додано
+{0}: not a 64-bit Windows mod. ||| {0}: це не 64-бітний мод для Windows.
+{0}: already there, kept as it is. ||| {0}: вже є, залишено без змін.
 """;
 }

@@ -96,6 +96,8 @@ public sealed class MacLaunchService(MacRunnerCatalog catalog, MacCrossOverCompa
         if (extraEnv != null)   // a benchmark run's switches, over everything else
             foreach (var (name, value) in extraEnv) env[name] = value;
 
+        MacMods.Prepare(p, env, runtime != null, args, log);
+
         if (preset != null)
             log($"Recommended settings: {p.Name} / Apple Silicon, {MacMemory.PhysicalBytes >> 30} GB" +
                 (p.Recommended.ContainsKey(memoryKey) ? $", memory profile {MacMemory.ProfileLabel(memoryKey)}" : "") +

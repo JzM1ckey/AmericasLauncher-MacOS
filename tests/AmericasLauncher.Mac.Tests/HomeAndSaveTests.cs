@@ -87,7 +87,7 @@ public class HomeAndSaveTests
     }
 
     [AvaloniaFact]
-    public void Save_Opens_From_The_Sidebar_While_Mods_Stays_Soon()
+    public void Save_And_Mods_Open_From_The_Sidebar()
     {
         var w = Open();
         var save = w.FindControl<RadioButton>("SaveNavButton")!;
@@ -97,8 +97,10 @@ public class HomeAndSaveTests
         Assert.True(w.FindControl<Control>("SaveView")!.IsVisible);
         Assert.False(w.FindControl<Control>("HomeView")!.IsVisible);
         var mods = w.FindControl<RadioButton>("ModsNavButton")!;
-        Assert.False(mods.IsEnabled);
-        Assert.False(mods.IsVisible);   // a place one cannot go yet is not in the sidebar; Home's Planned card says so
+        mods.IsChecked = true;
+        Assert.True(w.FindControl<Control>("ModsView")!.IsVisible);
+        Assert.False(w.FindControl<Control>("SaveView")!.IsVisible);
+        Assert.Equal(2, w.FindControl<StackPanel>("ModsPanel")!.Children.Count);   // WinMac and Vodka macOS
         w.Close();
     }
 
