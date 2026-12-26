@@ -134,6 +134,7 @@ public class MacModsTests : IDisposable
             Dispatcher.UIThread.RunJobs();
             Assert.Equal([true, false], MacMods.List(_winmac).Select(m => m.On));
             Assert.Equal([true, false], panel.GetVisualDescendants().OfType<ToggleButton>().Select(t => t.IsChecked == true));
+            Assert.Contains(panel.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Додати моди...");
             if (Environment.GetEnvironmentVariable("SCREENSHOT_DIR") is { Length: > 0 } dir)
 #pragma warning disable CS0618
                 w.CaptureRenderedFrame()!.Save(Path.Combine(dir, "ModsViewUk.png"));

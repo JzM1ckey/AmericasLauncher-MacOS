@@ -19,6 +19,7 @@ public partial class MainWindow
     {
         ModsPanel.Children.Clear();
         foreach (var p in _launchProfiles.Where(MacMods.Supports)) ModsPanel.Children.Add(ModsCard(p));
+        MacLocalizer.ApplyAll();   // now, not at its next tick: a switch would flash the page in English
     }
 
     private Border ModsCard(RunnerProfile p)
