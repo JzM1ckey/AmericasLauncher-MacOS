@@ -1,4 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using AmericasLauncher.Dialogs;
 using AmericasLauncher.Mac;
 using AmericasLauncher.Models;
 
@@ -107,5 +115,39 @@ public class MacModsTests : IDisposable
         MacMods.Prepare(_vodka, env, true, args.Split(' '), _log.Add);
         Assert.Null(new DirectoryInfo(link).LinkTarget);
         Assert.StartsWith("[!] Mods:", _log[^1]);
+    }
+
+    /// <summary>The page's switch and Remove, pressed as a player would. With SCREENSHOT_DIR set it also takes a picture.</summary>
+    [AvaloniaFact]
+    public void The_Page_Turns_A_Mod_Off_And_Removes_It()
+    {
+        MacMods.Add(_winmac, [Dll("ScriptHook.dll"), Dll("Trainer.asi")]);
+        TestAppBuilder.ResetConfig("""{"Language":"uk"}""");
+        var w = new MainWindow();
+        w.Show();
+        try
+        {
+            w.ShowPage("ModsView");
+            Dispatcher.UIThread.RunJobs();
+            var panel = w.FindControl<StackPanel>("ModsPanel")!;
+            panel.GetVisualDescendants().OfType<ToggleButton>().Last().IsChecked = false;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal([true, false], MacMods.List(_winmac).Select(m => m.On));
+            Assert.Equal([true, false], panel.GetVisualDescendants().OfType<ToggleButton>().Select(t => t.IsChecked == true));
+            if (Environment.GetEnvironmentVariable("SCREENSHOT_DIR") is { Length: > 0 } dir)
+#pragma warning disable CS0618
+                w.CaptureRenderedFrame()!.Save(Path.Combine(dir, "ModsViewUk.png"));
+#pragma warning restore CS0618
+
+            panel.GetVisualDescendants().OfType<Button>().Last(b => b.Classes.Contains("row-action"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(2, MacMods.List(_winmac).Count);   // nothing goes before the answer
+            var ask = w.OwnedWindows.OfType<MessageDialog>().Single();
+            ask.FindControl<Button>("OkButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("ScriptHook.dll", Assert.Single(MacMods.List(_winmac)).Name);
+        }
+        finally { w.Close(); TestAppBuilder.ResetConfig(); }
     }
 }

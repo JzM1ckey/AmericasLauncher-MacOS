@@ -23,7 +23,7 @@ public class ScreenshotTests
         TestAppBuilder.ResetConfig();
         var w = new MainWindow();
         w.Show();
-        foreach (var page in new[] { "LaunchView", "HomeView", "ReleaseNotesView", "SaveView", "FoldersView", "PortStatusView", "RunnersView", "SettingsView" })
+        foreach (var page in new[] { "LaunchView", "HomeView", "ReleaseNotesView", "SaveView", "ModsView", "FoldersView", "PortStatusView", "RunnersView", "SettingsView" })
         {
             w.ShowPage(page);
             if (page == "PortStatusView")   // wait for its data (built-in in tests) before taking the picture
