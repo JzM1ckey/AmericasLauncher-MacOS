@@ -946,5 +946,77 @@ Choose the mod's files (.dll, .asi and its settings files) ||| Выберите 
 Some files were not added ||| Некоторые файлы не добавлены
 {0}: not a 64-bit Windows mod. ||| {0}: это не 64-битный мод для Windows.
 {0}: already there, kept as it is. ||| {0}: уже есть, оставлен без изменений.
+How should it run? ||| Как должна работать игра?
+Custom settings ||| Свои настройки
+Recommended ||| Рекомендуется
+Needs {0} GB ||| Нужно {0} ГБ
+Explanation ||| Пояснение
+Show or hide the explanation panel beside the settings list ||| Показать или скрыть панель пояснений рядом со списком настроек
+Reset to default ||| Сбросить к стандарту
+Show advanced options ({0}) ||| Показать доп. параметры ({0})
+Hide advanced options ||| Скрыть доп. параметры
+Default ||| По умолчанию
+Applies ||| Применение
+Key ||| Ключ
+The game draws ||| Игра рендерит
+Upscaled to ||| Апскейл до
+Your display ||| Ваш экран
+{0} million pixels drawn per frame. Fewer pixels means higher FPS. ||| {0} млн пикселей на кадр. Меньше пикселей — выше FPS.
+In-game F10 settings override your launcher choice ||| Настройки F10 в игре перекрывают выбор в лаунчере
+launcher ||| лаунчер
+Clear F10 override ||| Сбросить F10
+Cleared. The game will use the launcher's choice on the next start. ||| Сброшено. Игра использует выбор лаунчера при следующем запуске.
+Console profile ||| Профиль консоли
+PS5 Pro look ||| Вид PS5 Pro
+Series S (default) ||| Series S (стандарт)
+1920×1080 (default) ||| 1920×1080 (стандарт)
+Balanced (58%) ||| Сбалансировано (58%)
+Fit 16:9 (default) ||| Вписать 16:9 (стандарт)
+On (default) ||| Вкл. (стандарт)
+Off (default) ||| Выкл. (стандарт)
+Game default ||| Стандарт игры
+HDR brightness ||| Яркость HDR
+HDR dark areas ||| Тёмные области HDR
+As they are ||| Как есть
+As they are (default) ||| Как есть (стандарт)
+A little brighter ||| Чуть светлее
+Brighter ||| Светлее
+Clearly brighter ||| Заметно светлее
+Much brighter ||| Значительно светлее
+Very bright ||| Очень светло
+Brightest ||| Максимально светло
+FSR 4 Lite / MetalFX (default) ||| FSR 4 Lite / MetalFX (стандарт)
+50% (default) ||| 50% (стандарт)
+70% (default) ||| 70% (стандарт)
+Game as its own app ||| Игра как отдельное приложение
+Command-Q quits at once ||| Command-Q закрывает сразу
+Automatic (default) ||| Автоматически (стандарт)
+4 (default) ||| 4 (стандарт)
+Play (default) ||| Показывать (стандарт)
+PC (default) ||| ПК (стандарт)
+Other controllers natively ||| Другие геймпады нативно
+0.15 (default) ||| 0.15 (стандарт)
+USB playback (default) ||| Воспроизведение USB (стандарт)
+Strong (default) ||| Сильное (стандарт)
+0 (default) ||| 0 (стандарт)
+Standard (default) ||| Стандартный (стандарт)
+Low memory mode (16 GB) ||| Режим малой памяти (16 ГБ)
+DualSense speaker ||| Динамик DualSense
+Runner default ||| Стандарт раннера
+100% (default) ||| 100% (стандарт)
+Game & Runners ||| Игра и раннеры
+Updates, language and everyday launcher behavior. ||| Обновления, язык и основное поведение лаунчера.
+Updates the launcher automatically on startup. ||| Автоматически обновляет лаунчер при запуске.
+Shows helpful reminders before starting the game. ||| Показывает полезные подсказки перед запуском игры.
+Separates downloading runner source from building it, so you can inspect code first. ||| Разделяет загрузку кода раннера и сборку, чтобы можно было проверить код заранее.
+Where your game files live, automatic Mac presets and custom GitHub runners. ||| Путь к файлам игры, автоматические пресеты для Mac и свои раннеры с GitHub.
+Applies each runner's recommended Apple Silicon defaults automatically. Your own choices always take priority. ||| Автоматически применяет рекомендованные настройки для Apple Silicon. Ваши настройки всегда важнее.
+Add up to three custom GitHub repositories. Each one gets its own page under Launch. ||| Добавьте до трёх своих репозиториев GitHub. У каждого появится своя страница в разделе Запуск.
+Manual launch arguments and environment variables. Most players only need the settings on each runner's page. ||| Ручные аргументы запуска и переменные среды. Большинству игроков достаточно настроек на странице раннера.
+Developer build options, manual launch arguments and environment variables. Most players only need the settings on each runner's page. ||| Параметры сборки для разработчиков, ручные аргументы запуска и переменные среды. Большинству игроков достаточно настроек на странице раннера.
+Custom folders & tools ||| Свои папки и инструменты
+modified ||| изменено
+Advanced runner settings ||| Расширенные настройки раннера
+Extra technical and diagnostic switches for this runner. ||| Дополнительные технические и диагностические параметры этого раннера.
 """;
 }

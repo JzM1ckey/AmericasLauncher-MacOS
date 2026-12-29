@@ -86,31 +86,40 @@ public class FoldersAndSidebarTests
     }
 
     [AvaloniaFact]
-    public void Settings_Keeps_Language_And_Switches_In_The_Launcher_Group()
+    public void Settings_Keeps_Language_And_Switches_In_The_General_Group()
     {
         var w = Open("""{ "ShowPreLaunchTips": false }""");
-        var group = w.FindControl<Control>("SettingsLauncherGroup")!;
+        var group = w.FindControl<Control>("SettingsGeneralGroup")!;
         var names = group.GetLogicalDescendantsNames();
         Assert.Contains("LanguageBox", names);
-        Assert.Contains("ReviewBeforeBuildToggle", names);
         Assert.Contains("ShowPreLaunchTipsToggle", names);
+        Assert.Contains("AutoUpdateToggle", names);
+        var advNames = w.FindControl<Control>("SettingsLaunchOptionsGroup")!.GetLogicalDescendantsNames();
+        Assert.Contains("ReviewBeforeBuildToggle", advNames);
         Assert.False(w.FindControl<ToggleButton>("ShowPreLaunchTipsToggle")!.IsChecked);
         w.Close();
     }
 
     [AvaloniaFact]
-    public void Settings_Has_A_Category_List_With_One_Page_Each()
+    public void Settings_Has_Four_Consolidated_Categories_And_Legacy_Aliases()
     {
         var w = Open();
-        var groups = new[] { "SettingsUpdatesGroup", "SettingsGameGroup", "SettingsRunnersGroup", "SettingsLaunchOptionsGroup", "SettingsStorageGroup", "SettingsLauncherGroup" };
+        var groups = new[] { "SettingsGeneralGroup", "SettingsGameRunnersGroup", "SettingsStorageGroup", "SettingsLaunchOptionsGroup" };
         var cats = w.FindControl<Panel>("SettingsCategories")!.Children.OfType<RadioButton>().ToList();
         Assert.Equal(groups, cats.Select(c => c.Tag as string));
-        Assert.Equal(["SettingsUpdatesGroup"], groups.Where(g => w.FindControl<Control>(g)!.IsVisible));
+        Assert.Equal(["SettingsGeneralGroup"], groups.Where(g => w.FindControl<Control>(g)!.IsVisible));
         cats[3].IsChecked = true;
         Assert.Equal(["SettingsLaunchOptionsGroup"], groups.Where(g => w.FindControl<Control>(g)!.IsVisible));
         w.ShowSettingsGroup("SettingsStorageGroup");
-        Assert.True(cats[4].IsChecked);
+        Assert.True(cats[2].IsChecked);
         Assert.Equal(["SettingsStorageGroup"], groups.Where(g => w.FindControl<Control>(g)!.IsVisible));
+        // Legacy group names map cleanly
+        w.ShowSettingsGroup("SettingsRunnersGroup");
+        Assert.True(cats[1].IsChecked);
+        Assert.Equal(["SettingsGameRunnersGroup"], groups.Where(g => w.FindControl<Control>(g)!.IsVisible));
+        w.ShowSettingsGroup("SettingsUpdatesGroup");
+        Assert.True(cats[0].IsChecked);
+        Assert.Equal(["SettingsGeneralGroup"], groups.Where(g => w.FindControl<Control>(g)!.IsVisible));
         Assert.Null(w.FindControl<Control>("SettingsJumpLinks"));
         w.Close();
     }

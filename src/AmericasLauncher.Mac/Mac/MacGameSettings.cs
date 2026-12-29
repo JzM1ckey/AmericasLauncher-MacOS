@@ -17,7 +17,8 @@ public sealed record GameSetting(string Key, string Label, IReadOnlyList<string>
 public sealed record GameSettingEntry(
     string Section, string Key, string Label, string Hint, IReadOnlyList<string> Choices, bool Now,
     IReadOnlyDictionary<string, string>? Values = null, string Group = "",
-    IReadOnlyDictionary<string, IReadOnlyDictionary<string, string?>>? Also = null);
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, string?>>? Also = null,
+    string DefaultLabel = "", string ShortHint = "", bool Advanced = false);
 
 /// <summary>
 /// The settings file of a runner's F10 menu (WinMac's, and MacBox's port of it): settings.ini beside the title's
@@ -129,6 +130,7 @@ public static class MacGameSettings
     // Where WinMac's launch variables go (Tab/Section); the size and frame rate ones need none.
     public const string DisplayGroup = "Picture/Window and display: launch variables";
     public const string WorldGroup = "World/Crowds, traffic and draw distance: launch variables";
+    public const string SystemGeneralGroup = "System/General: launch variables";
     public const string StartupGroup = "System/Shader preparation and intro: launch variables";
     public const string ControlsGroup = "Controls/Keyboard and controller: launch variables";
     public const string MouseGroup = "Controls/Mouse, sticks and steering: launch variables";
@@ -170,153 +172,186 @@ public static class MacGameSettings
         ["off"] = new Dictionary<string, string?>(),
     };
 
-    /// <summary>WinMac's (sahib453) launch variables, from its README and docs/tuning.md (v0.1.7): Resolution,
-    /// Frame-rate cap and Upscaler mode (no longer F10 options), FSR 4, the window, the world's density, shader
-    /// preparation and the controls.</summary>
+    private static readonly Dictionary<string, string> ConsoleChoices =
+        Named(("Series X", "series-x"), ("PS5 Pro look", "series-x"));
+
+    private static readonly Dictionary<string, IReadOnlyDictionary<string, string?>> ConsoleAlso = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Series X"] = new Dictionary<string, string?> { ["WINMAC_PRO_LOOK"] = null },
+        ["PS5 Pro look"] = new Dictionary<string, string?> { ["WINMAC_PRO_LOOK"] = "1" },
+    };
+
+    private static readonly Dictionary<string, string> HdrWhiteChoices = Named(
+        ("150 nits", "150"), ("200 nits", "200"), ("250 nits", "250"), ("300 nits", "300"),
+        ("350 nits", "350"), ("400 nits", "400"), ("450 nits", "450"), ("500 nits", "500"));
+
+    private static readonly Dictionary<string, string> HdrShadowChoices = Named(
+        ("As they are", "0"), ("A little brighter", "0.5"), ("Brighter", "1"), ("Clearly brighter", "1.5"),
+        ("Much brighter", "2"), ("Very bright", "3"), ("Brightest", "4"));
+
+    /// <summary>WinMac's (sahib453) launch variables, from its README, docs/tuning.md and WinMac.app v0.1.21.</summary>
     private static readonly GameSettingEntry[] WinMacLaunch =
     [
         new(LaunchSection, "WINMAC_OUTPUT", "Resolution", ResolutionHint + " 1728x1080 and 2304x1440 are 16:10 and fill a MacBook screen; for 2304x1440 on Series S set Render quality to 44%. 2560x1440 and 3840x2160 need the Series X console.",
-            ["1280x720", "1664x936", "1728x1080", "1920x1080", "2304x1440", "2560x1440", "3840x2160"], false),
+            ["1280x720", "1664x936", "1728x1080", "1920x1080", "2304x1440", "2560x1440", "3840x2160"], false, DefaultLabel: "1920×1080 (default)"),
         new(LaunchSection, "WINMAC_UPSCALER_MODE", "Render quality",
             "The size the title draws before the upscaler scales it up. balanced (58 %) is WinMac's default: 1120x624 for 1080p. quality is the title's own size (1280x720 for 1080p), sharper and slower. Below 58 % runs faster and looks softer.",
-            ["quality", .. Enumerable.Range(44, 23).Reverse().Select(n => n == 58 ? "balanced" : $"{n}%")], false),
+            ["quality", .. Enumerable.Range(44, 23).Reverse().Select(n => n == 58 ? "balanced" : $"{n}%")], false, DefaultLabel: "Balanced (58%)"),
+        new(LaunchSection, "WINMAC_CONSOLE", "Console profile",
+            "Series S is WinMac's default and runs fastest. Series X uses higher-detail assets and needs more memory and GPU power. PS5 Pro look adds extra console picture detail on top of Series X.",
+            [.. ConsoleChoices.Keys], false, ConsoleChoices, "", ConsoleAlso, DefaultLabel: "Series S (default)"),
         new(LaunchSection, "WINMAC_METAL_ASPECT_16_9", "Aspect ratio",
             "fit 16:9 (WinMac's default) keeps the picture 16:9 with black bars where the window or screen is wider or taller. stretch to fill uses the whole window and can distort the picture.",
-            ["fit 16:9", "stretch to fill"], false, Named(("fit 16:9", "1"), ("stretch to fill", "0")), DisplayGroup),
+            ["fit 16:9", "stretch to fill"], false, Named(("fit 16:9", "1"), ("stretch to fill", "0")), DisplayGroup, DefaultLabel: "Fit 16:9 (default)"),
         new(LaunchSection, "WINMAC_METAL_RETINA", "Retina drawing",
             "on (the default) draws at the display's own pixels. Turn it off if the game window stays black.",
-            ["on", "off"], false, OnOff, DisplayGroup),
+            ["on", "off"], false, OnOff, DisplayGroup, DefaultLabel: "On (default)", Advanced: true),
         new(LaunchSection, "WINMAC_HDR", "HDR (HDR10)",
             "Off by default. On a screen with HDR headroom, such as a MacBook Pro's XDR display, highlights go brighter than white; other screens stay SDR. Not tested with frame generation: if the picture freezes at the start, turn it off.",
-            ["on", "off"], false, OnOff, DisplayGroup),
+            ["on", "off"], false, OnOff, DisplayGroup, DefaultLabel: "Off (default)"),
+        new(LaunchSection, "WINMAC_HDR_SCENE_WHITE", "HDR brightness",
+            "How bright plain white is in the HDR picture. Raise it if HDR looks too dark. Works with HDR on (macOS 26 or later).",
+            [.. HdrWhiteChoices.Keys], false, HdrWhiteChoices, DisplayGroup, DefaultLabel: "Game default", Advanced: true),
+        new(LaunchSection, "WINMAC_HDR_SHADOWS", "HDR dark areas",
+            "Makes dark streets, rooms and nights easier to see while keeping lamps, signs and the sky as they are. Works with HDR on (macOS 26 or later).",
+            [.. HdrShadowChoices.Keys], false, HdrShadowChoices, DisplayGroup, DefaultLabel: "As they are (default)", Advanced: true),
         new(LaunchSection, "WINMAC_APPLE78", "M1 and M2 profile",
             "Experimental, for M1 and M2 Macs: 720p output and no Retina drawing (on M2 also a fence that keeps indirect compute in order). A Resolution or Retina drawing set here wins over it. Other Macs ignore it.",
-            ["on"], false, Named(("on", "1")), DisplayGroup),
+            ["on"], false, Named(("on", "1")), DisplayGroup, DefaultLabel: "Off (default)", Advanced: true),
         new(LaunchSection, "WINMAC_METAL_HUD_SCALE", "Counter size",
             "How big the frame-rate counter at the top is drawn, 1 to 6.",
-            ["1", "2", "3", "4", "5", "6"], false, null, CounterGroup),
+            ["1", "2", "3", "4", "5", "6"], false, null, CounterGroup, DefaultLabel: "Default", Advanced: true),
         new(LaunchSection, "WINMAC_SETTINGS_MENU", "In-game settings menu (F10)",
             "on (the default): F10, fn+F10 or View + Menu on a pad opens WinMac's settings over the game. off hides it.",
-            ["on", "off"], false, OnOff, CounterGroup),
+            ["on", "off"], false, OnOff, CounterGroup, DefaultLabel: "On (default)", Advanced: true),
         new(LaunchSection, "WINMAC_FIDELITYFX_METALFX", "Upscaler",
             "What scales the picture up to the output size. FSR 4 Lite is WinMac's default on every Mac once FSR 4 is installed (the Install FSR 4 button), else MetalFX temporal, sharp and fast. FSR 4 keeps thin things such as overhead wires steady in motion and needs 1920x1080 output; on M1 to M4 it costs more GPU time than on M5, so choose MetalFX temporal there if the frame rate matters more. The full models cost more than Lite; the reduced-grid ones cost less and lose some detail, and need FSR 4 installed again (Reinstall FSR 4) if it was installed before WinMac 0.1.8. Picking here clears the upscaler chosen in the F10 menu, which would win over it.",
-            [.. UpscalerChoices.Keys], false, UpscalerChoices, UpscalerGroup, UpscalerAlso),
+            [.. UpscalerChoices.Keys], false, UpscalerChoices, UpscalerGroup, UpscalerAlso, DefaultLabel: "FSR 4 Lite / MetalFX (default)"),
         new(LaunchSection, "WINMAC_CROWD_DENSITY", "Crowd density",
             "How many people are about, as a part of the title's own crowd. WinMac's default is 50 %; 100 % is the title's own. Lower is lighter on the CPU.",
-            [.. Density.Keys], false, Density, WorldGroup),
+            [.. Density.Keys], false, Density, WorldGroup, DefaultLabel: "50% (default)"),
         new(LaunchSection, "WINMAC_TRAFFIC_DENSITY", "Traffic density",
             "The same for vehicles, on the road and parked. WinMac's default is 50 %; 100 % is the title's own.",
-            [.. Density.Keys], false, Density, WorldGroup),
+            [.. Density.Keys], false, Density, WorldGroup, DefaultLabel: "50% (default)"),
         new(LaunchSection, "WINMAC_DRAW_SCALE", "Draw distance",
             "How far the world's detail is drawn, as a part of the title's own. WinMac's default is 70 %; 100 % leaves it alone. Lower is lighter, and far things appear later.",
-            [.. Distance.Keys], false, Distance, WorldGroup),
+            [.. Distance.Keys], false, Distance, WorldGroup, DefaultLabel: "70% (default)"),
         new(LaunchSection, "WINMAC_METAL_INIT_PROBE_RAYS", "Reflection speckle fix",
             "on: clears stale ray directions, so reflections show no colored flashes with stand-in lighting. Off by default.",
-            ["on", "off"], false, OnOff, FixesGroup),
+            ["on", "off"], false, OnOff, FixesGroup, DefaultLabel: "Off (default)", Advanced: true),
         new(LaunchSection, "WINMAC_WAIT_FOR_CULL", "Scenery flicker fix",
             "on: waits for the GPU before culling distant scenery. Can stop trees and buildings blinking out for a frame, but may lower the frame rate. Off by default.",
-            ["on", "off"], false, OnOff, FixesGroup),
+            ["on", "off"], false, OnOff, FixesGroup, DefaultLabel: "Off (default)", Advanced: true),
+        new(LaunchSection, "WINMAC_APP", "Game as its own app",
+            "macOS turns Game Mode on for the game in full screen, and screen recording can select it by name. On native ARM64 Wine this needs a loader such as CrossOver Preview's.",
+            ["on", "off"], false, OnOff, SystemGeneralGroup, DefaultLabel: "Off (default)", Advanced: true),
+        new(LaunchSection, "WINMAC_METAL_QUIT_KEY", "Command-Q quits at once",
+            "Ends the game immediately when you press Command-Q, like Force Quit. Unsaved progress is lost.",
+            ["on", "off"], false, OnOff, SystemGeneralGroup, DefaultLabel: "Off (default)"),
         new(LaunchSection, "WINMAC_PREWARM", "Shader preparation",
             "automatic (the default) translates the shader pack before the game starts when it changed, and skips it after a finished pass. rescan before launch checks the pack again. all pipelines before launch also builds every graphics and compute pipeline first: a long start, less stutter. prepare only prepares the shaders and exits without starting the game. off skips preparation and uses what is already in the cache.",
             ["automatic", "rescan before launch", "all pipelines before launch", "prepare only", "off"], false,
-            Named(("automatic", "auto"), ("rescan before launch", "1"), ("all pipelines before launch", "full"), ("prepare only", "only"), ("off", "0")), StartupGroup),
+            Named(("automatic", "auto"), ("rescan before launch", "1"), ("all pipelines before launch", "full"), ("prepare only", "only"), ("off", "0")), StartupGroup, DefaultLabel: "Automatic (default)", Advanced: true),
         new(LaunchSection, "WINMAC_PREWARM_JOBS", "Preparation workers",
             "How many shaders are prepared at once (WinMac's default is 4). More is faster on Macs with more cores and memory.",
-            ["2", "4", "6", "8"], false, null, StartupGroup),
+            ["2", "4", "6", "8"], false, null, StartupGroup, DefaultLabel: "4 (default)", Advanced: true),
         new(LaunchSection, "WINMAC_SKIP_MOVIES", "Intro movies",
             "skip tells the game its intro movies are not there, so it goes straight on. If a start hangs at a black screen with it on, set it back to default.",
-            ["skip"], false, Named(("skip", "all")), StartupGroup),
+            ["skip"], false, Named(("skip", "all")), StartupGroup, DefaultLabel: "Play (default)"),
         new(LaunchSection, "WINMAC_KEYS", "Press Enter on start-up",
             "on (the default): the launcher presses Enter 20, 30 and 40 seconds in, so the game passes its first screens by itself. off leaves them to you.",
-            ["off"], false, Named(("off", "")), StartupGroup),
+            ["off"], false, Named(("off", "")), StartupGroup, DefaultLabel: "On (default)", Advanced: true),
         new(LaunchSection, "WINMAC_PROMPTS", "Play with",
             "What you play with. keyboard and mouse: the game sees no controller and shows your keys in its prompts. A controller: pair it with macOS first; the game shows its buttons (Xbox, DualSense / PlayStation or Nintendo) and the keyboard and mouse keep working. whatever I used last: the prompts follow the last device used (with a DualSense on native input, the DualSense tab). The xbox control layout always shows Xbox buttons.",
-            [.. PlayWith.Keys], false, PlayWith, ControlsGroup, PlayWithPads),
+            [.. PlayWith.Keys], false, PlayWith, ControlsGroup, PlayWithPads, DefaultLabel: "Automatic (default)"),
         new(LaunchSection, "WINMAC_ONE_PAD", "Combine keyboard and controllers",
             "on (the default): the keyboard, mouse and every controller act as one player. off: each controller is a player of its own.",
-            ["on", "off"], false, OnOff, ControlsGroup),
+            ["on", "off"], false, OnOff, ControlsGroup, DefaultLabel: "On (default)", Advanced: true),
         new(LaunchSection, "WINMAC_KEYMAP", "Control layout",
-            "pc (the default): the PC layout with mouse look. legacy: the older keyboard table. xbox: the layout from before WinMac's PR #21, with Xbox prompts, stick-based mouse look and F8 to release the mouse.",
-            ["pc", "legacy", "xbox"], false, null, ControlsGroup),
+            "pc (the default): the PC layout with mouse look. playstation: PC keys with Cross, Circle, Square and Triangle prompts. legacy: the older keyboard table. xbox: the layout from before WinMac's PR #21, with Xbox prompts, stick-based mouse look and F8 to release the mouse.",
+            ["pc", "playstation", "legacy", "xbox"], false, null, ControlsGroup, DefaultLabel: "PC (default)"),
+        new(LaunchSection, "WINMAC_NATIVE_ANY_PAD", "Other controllers natively",
+            "With native DualSense input on, also reads a DualShock 4 or another controller that macOS pairs but the game does not see.",
+            ["on", "off"], false, OnOff, ControlsGroup, DefaultLabel: "Off (default)", Advanced: true),
         new(LaunchSection, "WINMAC_MOUSE_PAD", "Mouse look",
             "on (the default): moving the mouse turns the camera. Click the game window to capture the mouse; F6 or Option+Esc releases it.",
-            ["on", "off"], false, OnOff, MouseGroup),
+            ["on", "off"], false, OnOff, MouseGroup, DefaultLabel: "On (default)", Advanced: true),
         new(LaunchSection, "WINMAC_MOUSE_DEADZONE", "Mouse dead zone",
             "Small mouse movements below this are ignored.",
-            ["0", "0.05", "0.1", "0.15", "0.2", "0.25", "0.3"], false, null, MouseGroup),
+            ["0", "0.05", "0.1", "0.15", "0.2", "0.25", "0.3"], false, null, MouseGroup, DefaultLabel: "Default", Advanced: true),
         new(LaunchSection, "WINMAC_STICK_DEADZONE", "Stick dead zone",
             "A controller stick's movement below this is ignored (0.15 by default). Raise it if the camera or character drifts.",
-            ["0", "0.05", "0.1", "0.15", "0.2", "0.25", "0.3"], false, null, MouseGroup),
+            ["0", "0.05", "0.1", "0.15", "0.2", "0.25", "0.3"], false, null, MouseGroup, DefaultLabel: "0.15 (default)", Advanced: true),
         new(LaunchSection, "WINMAC_STEER_RAMP", "Gradual steering",
             "on (the default): A and D steer to full lock in about a tenth of a second, so cars do not jerk. off steers at once.",
-            ["on", "off"], false, OnOff, MouseGroup),
+            ["on", "off"], false, OnOff, MouseGroup, DefaultLabel: "On (default)", Advanced: true),
         new(LaunchSection, "WINMAC_PAD_RUMBLE", "Controller rumble (Wine)",
             "Vibration of Xbox and other controllers through Wine; off by default. A DualSense on native input vibrates through its own settings (the DualSense tab).",
-            ["off", "on"], false, OnOff, ControlsGroup),
+            ["off", "on"], false, OnOff, ControlsGroup, DefaultLabel: "Off (default)", Advanced: true),
         // WinMac 0.1.8's native DualSense (tools/macos/launcher/Launch.swift, PadOptions): USB or Bluetooth with Metal.
         new(LaunchSection, "WINMAC_DUALSENSE", "Native DualSense input",
             "To play with a DualSense: connect it to the Mac (USB cable, or pair it in System Settings → Bluetooth) and set this to on. That is all: on also sets Play with to whatever I used last, so the game sees the controller. You get the DualSense's own vibration, adaptive triggers, light bar and touchpad. The other rows on this tab only work with this on. Off by default; applies on the next game start.",
-            ["on", "off"], false, OnOff, PadRouteGroup, NativePad),
+            ["on", "off"], false, OnOff, PadRouteGroup, NativePad, DefaultLabel: "Off (default)"),
         new(LaunchSection, "WINMAC_DUALSENSE_FEEDBACK", "Native feedback",
             "on (the default): vibration, triggers and light. input only: buttons and sticks alone. The DualSense page of the F10 menu needs it.",
-            ["on", "input only"], false, Named(("on", "1"), ("input only", "0")), PadRouteGroup),
+            ["on", "input only"], false, Named(("on", "1"), ("input only", "0")), PadRouteGroup, DefaultLabel: "On (default)", Advanced: true),
         new(LaunchSection, "WINMAC_DUALSENSE_TRACE", "Diagnostic trace",
             "on: writes controller activity summaries to the game log.",
-            ["on", "off"], false, OnOff, PadRouteGroup),
+            ["on", "off"], false, OnOff, PadRouteGroup, DefaultLabel: "Off (default)", Advanced: true),
         new(LaunchSection, "WINMAC_DUALSENSE_NOTCH", "Adaptive triggers for driving",
             "on: R2 gets a stop at 70 % of its travel. Off by default. The other driving rows need it.",
-            ["on", "off"], false, OnOff, PadDrivingGroup),
+            ["on", "off"], false, OnOff, PadDrivingGroup, DefaultLabel: "Off (default)"),
         new(LaunchSection, "WINMAC_DUALSENSE_BRAKE", "Brake resistance",
             "on: an L2 stop for the braking effects WinMac recognizes.",
-            ["on", "off"], false, OnOff, PadDrivingGroup),
+            ["on", "off"], false, OnOff, PadDrivingGroup, DefaultLabel: "Off (default)", Advanced: true),
         new(LaunchSection, "WINMAC_DUALSENSE_EFFECTS", "Game effects",
             "on: the game's own light bar colors, adaptive triggers and more brake detection.",
-            ["on", "off"], false, OnOff, PadDrivingGroup),
+            ["on", "off"], false, OnOff, PadDrivingGroup, DefaultLabel: "Off (default)", Advanced: true),
         new(LaunchSection, "WINMAC_DUALSENSE_EARLY_BRAKE", "Early braking",
             "on: readies L2 after acceleration and between quick brake taps, and retries short L2 pulls. Needs Brake resistance and Game effects.",
-            ["on", "off"], false, OnOff, PadDrivingGroup),
+            ["on", "off"], false, OnOff, PadDrivingGroup, DefaultLabel: "Off (default)", Advanced: true),
         new(LaunchSection, "WINMAC_DUALSENSE_MAP", "Map gestures",
             "on: map drag and pinch on the touchpad. A touchpad click always sends View.",
-            ["on", "off"], false, OnOff, PadUsbGroup),
+            ["on", "off"], false, OnOff, PadUsbGroup, DefaultLabel: "Off (default)", Advanced: true),
         new(LaunchSection, "WINMAC_DUALSENSE_AUDIO_MODE", "USB haptics",
             "off, trace only or USB playback (the default with the USB audio observer on). One compatible wired DualSense; F10 shows what is available.",
-            ["off", "trace only", "USB playback"], false, Named(("off", "0"), ("trace only", "1"), ("USB playback", "2")), PadUsbGroup),
+            ["off", "trace only", "USB playback"], false, Named(("off", "0"), ("trace only", "1"), ("USB playback", "2")), PadUsbGroup, DefaultLabel: "USB playback (default)", Advanced: true),
         new(LaunchSection, "WINMAC_DUALSENSE_USB_DETAIL", "USB detail enhancement",
             "Boosts quiet wired effects: standard up to 2.5×, strong (the default) up to 6×. Both keep full-scale impacts.",
-            ["standard", "strong", "off"], false, Named(("standard", "1"), ("strong", "2"), ("off", "0")), PadUsbGroup),
+            ["standard", "strong", "off"], false, Named(("standard", "1"), ("strong", "2"), ("off", "0")), PadUsbGroup, DefaultLabel: "Strong (default)", Advanced: true),
         new(LaunchSection, "WINMAC_DUALSENSE_USB_VOLUME", "Temporary USB volume",
             "on: raises a silent controller to −12 dB for USB playback and restores the old level after. Keep headphones unplugged.",
-            ["on", "off"], false, OnOff, PadUsbGroup),
+            ["on", "off"], false, OnOff, PadUsbGroup, DefaultLabel: "Off (default)", Advanced: true),
         new(LaunchSection, "WINMAC_DUALSENSE_SPEAKER", "USB speaker trial",
             "on: the wired speaker controls in F10, through WinMac's speaker bridge (setup builds it). Needs the USB audio observer and USB playback.",
-            ["on", "off"], false, OnOff, PadSpeakerGroup, SpeakerBridge),
+            ["on", "off"], false, OnOff, PadSpeakerGroup, SpeakerBridge, DefaultLabel: "Off (default)", Advanced: true),
         new(LaunchSection, "WINMAC_SET", "Memory preset",
-            "16 GB Mac: WinMac's set for Macs with 16 GB of memory (textures given up earlier, shader containers kept on disk). The launcher's recommended settings already pick it on 16 and 18 GB Macs.",
-            ["16 GB Mac"], false, Named(("16 GB Mac", "16gb")), MemoryGroup),
+            "16 GB Mac: WinMac's set for Macs with 16 GB of memory (textures given up earlier, shader containers kept on disk). M4 Max Series X RT: tuned for Series X hardware ray tracing on Apple family 9 (M4 Max 36 GB).",
+            ["16 GB Mac", "M4 Max Series X RT"], false, Named(("16 GB Mac", "16gb"), ("M4 Max Series X RT", "m4max-seriesx")), MemoryGroup, DefaultLabel: "Automatic"),
         new(LaunchSection, "WINMAC_METAL_TEX_MIP_DROP", "Texture levels to skip",
             "Leaves out the finest levels of large textures: saves memory, textures look softer. 0 is the default.",
-            ["0", "1", "2", "3"], false, null, MemoryGroup),
+            ["0", "1", "2", "3"], false, null, MemoryGroup, DefaultLabel: "0 (default)", Advanced: true),
         new(LaunchSection, "WINMAC_METAL_BUDGET_GB", "Metal budget (GB)",
             "Above this much GPU memory, WinMac gives empty heaps back at once. Lower helps a small Mac keep room for macOS.",
-            [.. Enumerable.Range(4, 45).Select(n => n.ToString())], false, null, MemoryGroup),
+            [.. Enumerable.Range(4, 45).Select(n => n.ToString())], false, null, MemoryGroup, DefaultLabel: "Automatic", Advanced: true),
         new(LaunchSection, "WINMAC_METAL_GOVERNOR", "Release unused textures",
             "on: frees textures the game is not using when the GPU nears its memory limit.",
-            ["on", "off"], false, OnOff, MemoryGroup),
+            ["on", "off"], false, OnOff, MemoryGroup, DefaultLabel: "Default", Advanced: true),
         new(LaunchSection, "WINMAC_METAL_NO_APP_NAP", "Prevent App Nap",
             "on (the default): macOS does not slow the game down when its window is in the background.",
-            ["on", "off"], false, OnOff, MemoryGroup),
+            ["on", "off"], false, OnOff, MemoryGroup, DefaultLabel: "On (default)", Advanced: true),
         new(LaunchSection, "WINMAC_METAL_NO_CACHE", "Bypass shader cache",
             "on: builds every Metal pipeline again instead of reading the saved ones. Only for troubleshooting: starts get much slower.",
-            ["on", "off"], false, OnOff, MemoryGroup),
+            ["on", "off"], false, OnOff, MemoryGroup, DefaultLabel: "Off (default)", Advanced: true),
         new(LaunchSection, "WINMAC_COMPUTE_PACK", "Bundled compute helpers",
             "With Compute rays: on (the default) uses WinMac's eight faster compute shaders for indirect lighting, clouds and more. off uses the game's own, translated.",
-            ["on", "off"], false, OnOff, RaysGroup),
+            ["on", "off"], false, OnOff, RaysGroup, DefaultLabel: "On (default)", Advanced: true),
         new(LaunchSection, "WINMAC_BVH_BRANCH", "Traversal mode",
             "With Compute rays: how rays walk the scene. standard (3) is the default, previous (2) the older box test, experimental (4) builds on 3.",
-            ["previous", "standard", "experimental"], false, Named(("previous", "2"), ("standard", "3"), ("experimental", "4")), RaysGroup),
+            ["previous", "standard", "experimental"], false, Named(("previous", "2"), ("standard", "3"), ("experimental", "4")), RaysGroup, DefaultLabel: "Standard (default)", Advanced: true),
         new(LaunchSection, "RAYS_PLUS", "Load all replacements",
             "With Hybrid rays: on loads every bundled tracing replacement as well. Hardware rays always loads them.",
-            ["on", "off"], false, OnOff, RaysGroup),
+            ["on", "off"], false, OnOff, RaysGroup, DefaultLabel: "Off (default)", Advanced: true),
     ];
 
     /// <summary>WinMac 16 GB's: the same three through its own variables, plus the rest its README documents.</summary>
@@ -387,6 +422,110 @@ public static class MacGameSettings
     /// <summary>The runner's quick sets; empty for a runner without them.</summary>
     public static IReadOnlyList<QuickSet> QuickSets(RunnerProfile p) =>
         p.Id.Equals("winmac", StringComparison.OrdinalIgnoreCase) ? WinMacSets : [];
+
+    /// <summary>Human-readable default label shown as the first dropdown item instead of bare "default".</summary>
+    public static string EffectiveDefaultLabel(GameSettingEntry e) =>
+        !string.IsNullOrWhiteSpace(e.DefaultLabel) ? e.DefaultLabel : "Default";
+
+    /// <summary>Concise one-line gist shown under an option's name in the main list.</summary>
+    public static string EffectiveShortHint(GameSettingEntry e)
+    {
+        if (!string.IsNullOrWhiteSpace(e.ShortHint)) return e.ShortHint;
+        var hint = e.Hint.Trim();
+        if (hint.Length == 0) return "";
+        var dot = hint.IndexOf(". ", StringComparison.Ordinal);
+        return dot > 0 ? hint[..(dot + 1)] : hint;
+    }
+
+    /// <summary>Recommended WinMac goal name for a Mac with <paramref name="physicalBytes"/> of unified memory.</summary>
+    public static string RecommendedGoalName(long physicalBytes)
+    {
+        var gb = physicalBytes / (1024L * 1024 * 1024);
+        if (gb <= 18) return "Fastest";
+        if (gb <= 36) return "Balanced";
+        return "Best picture";
+    }
+
+    /// <summary>Minimum recommended RAM in GB for a named goal (0 = any Mac).</summary>
+    public static int GoalMinMemoryGb(string goalName) =>
+        goalName.Equals("Best picture", StringComparison.OrdinalIgnoreCase) ? 24 : 0;
+
+    /// <summary>The non-Reset goal whose launch variables all match the current environment, or null if customized.</summary>
+    public static string? MatchingGoalName(RunnerProfile p, Func<string, string?> env)
+    {
+        foreach (var set in QuickSets(p))
+        {
+            if (set.Values.Count == 0) continue;
+            var match = true;
+            foreach (var (k, expected) in set.Values)
+            {
+                var actual = env(k);
+                var actualEmpty = string.IsNullOrWhiteSpace(actual);
+                if (expected == null) { if (!actualEmpty) { match = false; break; } }
+                else if (!string.Equals(actual?.Trim(), expected, StringComparison.OrdinalIgnoreCase)) { match = false; break; }
+            }
+            if (match) return set.Name;
+        }
+        return null;
+    }
+
+    /// <summary>Computed dimensions for the visual FramePath resolution card.</summary>
+    public sealed record FramePathInfo(int DrawnW, int DrawnH, int OutputW, int OutputH, int ScreenW, int ScreenH, double Megapixels);
+
+    /// <summary>Computes drawn, upscaled output, and display sizes (snapping drawn dimensions to a 16-pixel grid).</summary>
+    public static FramePathInfo ComputeFramePath(string? output, string? upscalerMode, int screenW, int screenH)
+    {
+        var outW = 1920;
+        var outH = 1080;
+        if (!string.IsNullOrWhiteSpace(output))
+        {
+            var parts = output.Trim().Split('x', 'X');
+            if (parts.Length == 2 && int.TryParse(parts[0], out var w) && int.TryParse(parts[1], out var h) && w > 0 && h > 0)
+            {
+                outW = w;
+                outH = h;
+            }
+        }
+        var scale = 0.58;
+        var mode = (upscalerMode ?? "").Trim().ToLowerInvariant();
+        if (mode == "quality") scale = 2.0 / 3.0;
+        else if (mode == "performance") scale = 0.5;
+        else if (mode == "ultra performance") scale = 1.0 / 3.0;
+        else if (mode.EndsWith('%') && double.TryParse(mode[..^1], System.Globalization.CultureInfo.InvariantCulture, out var pct) && pct > 0 && pct <= 100)
+            scale = pct / 100.0;
+        else if (double.TryParse(mode, System.Globalization.CultureInfo.InvariantCulture, out var num) && num > 0 && num <= 1.0)
+            scale = num;
+
+        var drawnW = Math.Max(16, (int)Math.Round(outW * scale / 16.0) * 16);
+        var drawnH = Math.Max(16, (int)Math.Round(outH * scale / 16.0) * 16);
+        var sw = screenW > 0 ? screenW : 2560;
+        var sh = screenH > 0 ? screenH : 1600;
+        var mp = drawnW * (double)drawnH / 1_000_000.0;
+        return new FramePathInfo(drawnW, drawnH, outW, outH, sw, sh, mp);
+    }
+
+    /// <summary>An in-game F10 setting in settings.ini that overrides a launcher-controlled option.</summary>
+    public sealed record F10Override(string IniKey, string Label, string IniValue, string LauncherValue);
+
+    /// <summary>Detects settings.ini values that override launcher-controlled options (e.g. WinMac upscaler).</summary>
+    public static IReadOnlyList<F10Override> DetectF10Overrides(RunnerProfile p, Func<string, string?> env,
+        IReadOnlyDictionary<string, string> iniValues, bool fsrInstalled)
+    {
+        var list = new List<F10Override>();
+        if (!p.Id.Equals("winmac", StringComparison.OrdinalIgnoreCase)) return list;
+        if (iniValues.TryGetValue("upscaler", out var iniUpscaler)
+            && !string.IsNullOrWhiteSpace(iniUpscaler)
+            && !iniUpscaler.Trim().Equals("default", StringComparison.OrdinalIgnoreCase))
+        {
+            var entry = WinMacLaunch.First(e => e.Key == "WINMAC_FIDELITYFX_METALFX");
+            var explicitChoice = CurrentChoice(entry, env);
+            if (!explicitChoice.Equals("default", StringComparison.OrdinalIgnoreCase))
+                list.Add(new F10Override("upscaler", entry.Label, iniUpscaler.Trim(), explicitChoice));
+            else if (fsrInstalled)
+                list.Add(new F10Override("upscaler", entry.Label, iniUpscaler.Trim(), "FSR 4 Lite"));
+        }
+        return list;
+    }
 
     /// <summary>The runner's options that are launch variables, shown with its game settings; empty for most runners.</summary>
     public static IReadOnlyList<GameSettingEntry> LaunchVariables(RunnerProfile p) =>
@@ -615,8 +754,15 @@ public static class MacGameSettings
         if (label.Length == 0 || choices.Count == 0) return null;
         var hint = string.Join(" ", new[] { description, effect }.Where(x => x.Length > 0));
         return new GameSettingEntry(section, key, label, hint, choices,
-            effect.StartsWith("Takes effect at once", StringComparison.OrdinalIgnoreCase));
+            effect.StartsWith("Takes effect at once", StringComparison.OrdinalIgnoreCase),
+            Advanced: IsAdvancedIniKey(key));
     }
+
+    /// <summary>Technical settings.ini keys tucked under "Show advanced options" so everyday players see a clean list.</summary>
+    public static bool IsAdvancedIniKey(string key) => key.ToLowerInvariant() is
+        "present_filter" or "frame_generation_cleanup" or "sharpen_intensity" or "taa" or "scaling_mode"
+        or "aim_vignette" or "dualsense_pulses" or "dualsense_split" or "dualsense_boost" or "dualsense_gain"
+        or "dualsense_scanner" or "dualsense_speaker_level" or "dualsense_speed_limiter" or "dualsense_adaptive";
 
     /// <summary>The launcher's tab and section of an option, like the Windows launcher's runner settings:
     /// what was read in the title's code by kind, the untested rest by what it touches.</summary>

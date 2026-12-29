@@ -386,7 +386,7 @@ public partial class MainWindow
         if (IsCustomId(profile.Id))
         {
             ShowPage("SettingsView");
-            ShowSettingsGroup("SettingsRunnersGroup");
+            ShowSettingsGroup("SettingsGameRunnersGroup");
             Dispatcher.UIThread.Post(() => CustomRunnerCard.BringIntoView(), DispatcherPriority.Loaded);
             return;
         }

@@ -89,6 +89,17 @@ public class ScreenshotTests
             w.CaptureRenderedFrame()!.Save(runnerPage);
 #pragma warning restore CS0618
         }
+        var panelWinMac = w.FindControl<StackPanel>("GameSettingsPanel")!;
+        var winmacBar = panelWinMac.GetLogicalDescendants().OfType<Border>().FirstOrDefault(b => b.Classes.Contains("segment-bar"));
+        if (winmacBar != null && Avalonia.VisualExtensions.TranslatePoint(winmacBar, default, (Avalonia.Visual)w.FindControl<ScrollViewer>("RunnerView")!.Content!) is { } wmAt)
+        {
+            w.FindControl<ScrollViewer>("RunnerView")!.Offset = new Avalonia.Vector(0, Math.Max(0, wmAt.Y - 20));
+            for (var i = 0; i < 5; i++) Dispatcher.UIThread.RunJobs();
+            using var pic = File.Create(Path.Combine(dir, "RunnerView-Picture.png"));
+#pragma warning disable CS0618
+            w.CaptureRenderedFrame()!.Save(pic);
+#pragma warning restore CS0618
+        }
         if (hasIni)
         {
             var panel = w.FindControl<StackPanel>("GameSettingsPanel")!;

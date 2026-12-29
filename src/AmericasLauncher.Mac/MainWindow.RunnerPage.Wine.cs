@@ -122,6 +122,25 @@ public partial class MainWindow
         }
         if (inTabs && RunnerPageWineCard.IsVisible)
             Chip(MacLocalizer.T("Wine runtime") + ": " + MacLocalizer.T(ChosenRuntime(profile) != null ? RuntimeName(profile) : "Rosetta 2"), RunnerCardTab(profile, 1));
+        if (LightingButton.IsVisible)
+        {
+            var lightingChip = new Button
+            {
+                Content = LightingButton.Content,
+                IsEnabled = LightingButton.IsEnabled,
+                Padding = new Avalonia.Thickness(12, 5),
+                Margin = new Avalonia.Thickness(0, 0, 8, 0),
+                FontSize = 12
+            };
+            lightingChip.Classes.Add("patriot-blue-button");
+            ToolTip.SetTip(lightingChip, ToolTip.GetTip(LightingButton));
+            lightingChip.Click += (s, e) =>
+            {
+                Lighting_Click(s, e);
+                UpdateRunnerSummary(profile);
+            };
+            RunnerPageSummary.Children.Add(lightingChip);
+        }
         RunnerPageSummary.IsVisible = RunnerPageSummary.Children.Count > 0;
     }
 }

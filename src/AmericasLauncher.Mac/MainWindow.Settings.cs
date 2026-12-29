@@ -165,28 +165,29 @@ public partial class MainWindow
         RecommendedBodyText.Text = sb.ToString().TrimEnd();
     }
 
-    // ---- Game settings (the runner's F10 menu) ----------------------------------------------------------------
+    // ---- Game settings (the runner's F10 menu & WinMac-style clean settings) ------------------------------------
 
     /// <summary>The tab of the Game Settings card last picked; kept while the runner changes.</summary>
     private string _gameSettingsTab = "";
 
-    /// <summary>The selected runner's F10 menu options, read from and written to its settings.ini: in tabs and
-    /// sections like the Windows launcher's runner settings, a tile each (its name, its values, when it takes
-    /// effect). The options and their descriptions come from the file's own comments; before the runner has
-    /// written the file, the few main ones it is known to have.</summary>
+    /// <summary>The option key currently shown in the right-hand Explanation inspector.</summary>
+    private string? _selectedSettingKey;
+
+    /// <summary>The selected runner's game settings (WinMac-style goal cards, FramePath visual, clean rows + Explanation
+    /// inspector, and F10 override banner; advanced/technical switches live in the runner's Advanced expander).</summary>
     private void UpdateGameSettings()
     {
         GameSettingsPanel.Children.Clear();
+        RunnerPageAdvancedSettingsPanel.Children.Clear();
+        RunnerPageAdvancedSettingsCard.IsVisible = false;
         GameSettingsStatusText.Text = "";
-        GameSettingsCard.IsVisible = false;   // a runner page shows it only for a runner with the F10 menu
+        GameSettingsCard.IsVisible = false;   // a runner page shows it only for a runner with game settings
         RestoreRunnerCards();
         if (Selected is not { } profile) return;
         var known = MacGameSettings.For(profile);
         var path = MacGameSettings.FilePath(profile, _catalog.Extras(profile));
         if (known.Count == 0 || path is null) return;
         GameSettingsCard.IsVisible = true;
-        // Only the options tried on a Mac: the title's own [untested] ones could stop it or spoil the picture
-        // (Vodka macOS shows them all, as its F10 menu does, under a heading that says they are untested).
         var untested = MacGameSettings.ShowsUntested(profile);
         var hidden = MacGameSettings.HiddenIniKeys(profile);
         var described = MacGameSettings.ReadDescribed(path);
@@ -197,19 +198,32 @@ public partial class MainWindow
         if (entries.Count == 0)
             entries = known.Where(o => !hidden.Contains(o.Key))
                 .Select(o => new GameSettingEntry("picture", o.Key, o.Label, "", o.Choices, true)).ToList();
-        // The options that are launch variables now (resolution, frame-rate cap, upscaler mode...), first.
         entries = MacGameSettings.LaunchVariables(profile).Where(e => e.Key != PlayWithKey).Concat(entries).ToList();
         var values = MacGameSettings.Read(path);
         var place = MacGameSettings.PlacerFor(profile);
-        var byTab = entries.GroupBy(e => place(e).Tab).ToDictionary(g => g.Key, g => g.ToList());
+
+        var basicAll = entries.Where(e => !e.Advanced).ToList();
+        var advancedAll = entries.Where(e => e.Advanced).ToList();
+        if (basicAll.Count == 0) basicAll = entries.ToList();
+
+        var byTab = basicAll.GroupBy(e => place(e).Tab).ToDictionary(g => g.Key, g => g.ToList());
         var order = MacGameSettings.TabsFor(profile);
         var tabs = order.Where(byTab.ContainsKey).Concat(byTab.Keys.Except(order)).ToList();
         if (!tabs.Contains(_gameSettingsTab)) _gameSettingsTab = tabs[0];
 
+        // 1. Goal cards ("How should it run?")
         if (MacGameSettings.QuickSets(profile) is { Count: > 0 } sets)
-            GameSettingsPanel.Children.Add(QuickSetsRow(profile, sets));
+            GameSettingsPanel.Children.Add(GoalCardsRow(profile, sets));
+
+        // 2. F10 override banner (when settings.ini overrides a launcher-controlled option)
+        var overrides = MacGameSettings.DetectF10Overrides(profile, LaunchVariable, values, _catalog.ToolInstalled(profile));
+        if (overrides.Count > 0)
+            GameSettingsPanel.Children.Add(F10OverrideBanner(path, overrides));
+
+        // 3. Tab bar
         var bar = new WrapPanel();
         var host = new ContentControl { Margin = new Thickness(0, 4, 0, 0) };
+        void RenderTab() => host.Content = WithRunnerCards(_gameSettingsTab, GameSettingsTab(profile, _gameSettingsTab, byTab[_gameSettingsTab], values, path, place));
         foreach (var tab in tabs)
         {
             var segment = new RadioButton
@@ -221,17 +235,53 @@ public partial class MainWindow
             {
                 if (segment.IsChecked != true) return;
                 _gameSettingsTab = tab;
-                host.Content = WithRunnerCards(tab, GameSettingsTab(byTab[tab], values, path, place));
+                RenderTab();
             };
             bar.Children.Add(segment);
         }
         var barBorder = new Border { Child = bar, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) };
         barBorder.Classes.Add("segment-bar");
         GameSettingsPanel.Children.Add(barBorder);
-        host.Content = WithRunnerCards(_gameSettingsTab, GameSettingsTab(byTab[_gameSettingsTab], values, path, place));
+        RenderTab();
         GameSettingsPanel.Children.Add(host);
         RunnerPageCardsHost.IsVisible = false;   // its cards are in the tabs now
-        // Where the file is matters only to someone who looks for it: the path is the tooltip, not a line of text
+
+        // 4. Advanced/technical switches live inside the runner page's Advanced expander
+        if (advancedAll.Count > 0)
+        {
+            RunnerPageAdvancedSettingsCard.IsVisible = true;
+            RunnerPageAdvancedSettingsPanel.Children.Add(new TextBlock
+            {
+                Text = MacLocalizer.T("Advanced runner settings"), FontSize = 14, FontWeight = FontWeight.SemiBold,
+                Foreground = Brush.Parse("#FFFFFF")
+            });
+            RunnerPageAdvancedSettingsPanel.Children.Add(new TextBlock
+            {
+                Text = MacLocalizer.T("Extra technical and diagnostic switches for this runner."),
+                FontSize = 12, Foreground = Brush.Parse("#98989F"), Margin = new Thickness(0, 0, 0, 6)
+            });
+            foreach (var group in advancedAll.GroupBy(e => place(e).Tab))
+            {
+                RunnerPageAdvancedSettingsPanel.Children.Add(new TextBlock
+                {
+                    Text = MacLocalizer.T(group.Key), FontSize = 12.5, FontWeight = FontWeight.SemiBold,
+                    Foreground = Brush.Parse("#E5E5EA"), Margin = new Thickness(4, 8, 0, 4)
+                });
+                var rows = new StackPanel();
+                foreach (var entry in group)
+                {
+                    if (rows.Children.Count > 0)
+                        rows.Children.Add(new Border { Height = 1, Background = Brush.Parse("#14FFFFFF"), Margin = new Thickness(14, 0) });
+                    rows.Children.Add(GameSettingTile(entry, values, path, _ => { }, out _));
+                }
+                RunnerPageAdvancedSettingsPanel.Children.Add(new Border
+                {
+                    Child = rows, Background = Brush.Parse("#0AFFFFFF"), BorderBrush = Brush.Parse("#12FFFFFF"),
+                    BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), ClipToBounds = true
+                });
+            }
+        }
+
         GameSettingsStatusText.Text = File.Exists(path)
             ? MacLocalizer.T("Saved in the runner's settings.ini.")
             : MacLocalizer.T("Start the game once with this runner: it writes the file with every option.");
@@ -264,10 +314,21 @@ public partial class MainWindow
     }
 
     /// <summary>A tab's options with the cards that belong to it on top (Play with in Controls, Wine runtime in
-    /// System, the Game switches in Picture).</summary>
+    /// System, the Game switches in Picture when there are non-Lighting switches).</summary>
     private Control WithRunnerCards(string tab, Control content)
     {
-        var cards = RunnerCards.Where((_, i) => RunnerCardTab(Selected, i) == tab).ToList();
+        var cards = RunnerCards.Where((card, i) =>
+        {
+            if (RunnerCardTab(Selected, i) != tab) return false;
+            // Lighting lives in the top summary bar now; hide the Game card if Lighting was its only visible switch.
+            if (ReferenceEquals(card, RunnerPageGameCard))
+            {
+                var otherVisible = RunnerPageGameToggles.Children.Any(c =>
+                    c.IsVisible && !(c is Button b && Equals(b.Content, LightingButton.Content)));
+                if (!otherVisible && LightingButton.IsVisible) return false;
+            }
+            return card.IsVisible;
+        }).ToList();
         if (cards.Count == 0) return content;
         var panel = new StackPanel { Spacing = 14 };
         foreach (var card in cards)
@@ -297,43 +358,244 @@ public partial class MainWindow
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log("[!!] " + ex.Message); }
     }
 
-    /// <summary>One tab of the Game Settings card: its sections, each a header over a group of rows, as in
-    /// System Settings.</summary>
-    private Control GameSettingsTab(List<GameSettingEntry> entries, Dictionary<string, string> values, string path,
-        Func<GameSettingEntry, (string Tab, string Section)> place)
+    /// <summary>Warning banner shown when settings.ini overrides a launcher-controlled setting.</summary>
+    private Control F10OverrideBanner(string path, IReadOnlyList<MacGameSettings.F10Override> overrides)
     {
-        var content = new StackPanel();
-        foreach (var section in entries.GroupBy(e => place(e).Section))
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        var text = new StackPanel { Spacing = 3, Margin = new Thickness(0, 0, 12, 0) };
+        text.Children.Add(new TextBlock
         {
-            content.Children.Add(new TextBlock
+            Text = MacLocalizer.T("In-game F10 settings override your launcher choice"),
+            FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Brush.Parse("#FFD60A"), TextWrapping = TextWrapping.Wrap
+        });
+        foreach (var o in overrides)
+            text.Children.Add(new TextBlock
             {
-                // "Size and frame rate: launch variables, saved in…" shows as "Size and frame rate": where it is
-                // saved is the launcher's business, not the player's.
-                Text = MacLocalizer.T(section.Key).Split(':')[0].Trim(), FontSize = 13, FontWeight = FontWeight.SemiBold,
-                Foreground = Brush.Parse("#FFFFFF"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4, 12, 0, 6)
+                Text = $"{MacLocalizer.T(o.Label)}: F10 = {MacLocalizer.T(o.IniValue)} ({MacLocalizer.T("launcher")}: {MacLocalizer.T(o.LauncherValue)})",
+                FontSize = 12, Foreground = Brush.Parse("#D4D4DA"), TextWrapping = TextWrapping.Wrap
             });
-            var rows = new StackPanel();
-            foreach (var entry in section)
-            {
-                if (rows.Children.Count > 0)
-                    rows.Children.Add(new Border { Height = 1, Background = Brush.Parse("#14FFFFFF"), Margin = new Thickness(0) });
-                rows.Children.Add(GameSettingTile(entry, values, path));
-            }
-            content.Children.Add(new Border
-            {
-                Child = rows, Background = Brush.Parse("#0AFFFFFF"), BorderBrush = Brush.Parse("#12FFFFFF"),
-                BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 0)
-            });
-        }
-        return content;
+        grid.Children.Add(text);
+
+        var clear = new Button
+        {
+            Content = MacLocalizer.T("Clear F10 override"),
+            Padding = new Thickness(14, 7), VerticalAlignment = VerticalAlignment.Center
+        };
+        clear.Classes.Add("patriot-blue-button");
+        clear.Click += (_, _) =>
+        {
+            foreach (var o in overrides)
+                try { MacGameSettings.Write(path, o.IniKey, "default"); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log("[!!] " + ex.Message); }
+            UpdateGameSettings();
+            GameSettingsStatusText.Text = MacLocalizer.T("Cleared. The game will use the launcher's choice on the next start.");
+        };
+        Grid.SetColumn(clear, 1);
+        grid.Children.Add(clear);
+
+        return new Border
+        {
+            Child = grid,
+            Background = Brush.Parse("#1AFFD60A"),
+            BorderBrush = Brush.Parse("#4DFFCC00"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(14, 10),
+            Margin = new Thickness(0, 0, 0, 10)
+        };
     }
 
-    /// <summary>A row: the option's name and, under it, what it does in full; its values ("default" first) in a
-    /// pop-up at the right. A pick is written at once.</summary>
-    private Control GameSettingTile(GameSettingEntry entry, Dictionary<string, string> values, string path)
+    /// <summary>Visual FramePath card: drawn resolution -> upscaled output -> display size.</summary>
+    private Control FramePathCard(RunnerProfile profile)
     {
-        var tile = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 10) };
-        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
+        var outKey = profile.Id.Equals("winmac-16gb", StringComparison.OrdinalIgnoreCase) ? "WINMAC_OUTPUT_SIZE" : "WINMAC_OUTPUT";
+        var scaleKey = profile.Id.Equals("winmac-16gb", StringComparison.OrdinalIgnoreCase) ? "WINMAC_RENDER_SCALE" : "WINMAC_UPSCALER_MODE";
+        var screen = Screens?.Primary;
+        var sw = screen != null ? (int)screen.Bounds.Width : 2560;
+        var sh = screen != null ? (int)screen.Bounds.Height : 1600;
+        var fp = MacGameSettings.ComputeFramePath(LaunchVariable(outKey), LaunchVariable(scaleKey), sw, sh);
+
+        var fit = Math.Min(156.0 / fp.ScreenW, 92.0 / fp.ScreenH);
+        Border Box(double w, double h, string fill, string stroke) => new()
+        {
+            Width = Math.Max(14, w * fit), Height = Math.Max(10, h * fit),
+            CornerRadius = new CornerRadius(4),
+            Background = Brush.Parse(fill), BorderBrush = Brush.Parse(stroke), BorderThickness = new Thickness(1),
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom
+        };
+
+        var diagram = new Grid { Width = 160, Height = 96, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 18, 0) };
+        diagram.Children.Add(Box(fp.ScreenW, fp.ScreenH, "#08FFFFFF", "#55FFFFFF"));
+        diagram.Children.Add(Box(Math.Min(fp.OutputW, fp.ScreenW), Math.Min(fp.OutputH, fp.ScreenH), "#2238BDF8", "#8838BDF8"));
+        diagram.Children.Add(Box(Math.Min(fp.DrawnW, fp.ScreenW), Math.Min(fp.DrawnH, fp.ScreenH), "#CC38BDF8", "#FF38BDF8"));
+
+        StackPanel Fact(string label, string value) => new()
+        {
+            Margin = new Thickness(0, 0, 22, 4),
+            Children =
+            {
+                new TextBlock { Text = MacLocalizer.T(label), FontSize = 11.5, Foreground = Brush.Parse("#98989F") },
+                new TextBlock { Text = value, FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = Brush.Parse("#F2F2F7") }
+            }
+        };
+
+        var facts = new WrapPanel();
+        facts.Children.Add(Fact("The game draws", $"~{fp.DrawnW} × {fp.DrawnH}"));
+        facts.Children.Add(Fact("Upscaled to", $"{fp.OutputW} × {fp.OutputH}"));
+        facts.Children.Add(Fact("Your display", $"{fp.ScreenW} × {fp.ScreenH}"));
+
+        var right = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 6 };
+        right.Children.Add(facts);
+        right.Children.Add(new TextBlock
+        {
+            Text = string.Format(
+                MacLocalizer.T("{0} million pixels drawn per frame. Fewer pixels means higher FPS."),
+                fp.Megapixels.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)),
+            FontSize = 11.5, Foreground = Brush.Parse("#98989F"), TextWrapping = TextWrapping.Wrap
+        });
+
+        var layout = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+        layout.Children.Add(diagram);
+        Grid.SetColumn(right, 1);
+        layout.Children.Add(right);
+
+        return new Border
+        {
+            Child = layout,
+            Background = Brush.Parse("#0AFFFFFF"),
+            BorderBrush = Brush.Parse("#14FFFFFF"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(14, 12),
+            Margin = new Thickness(0, 6, 0, 8)
+        };
+    }
+
+    /// <summary>One tab of the Game Settings card: FramePath (on Picture), everyday rows, and a sticky right-hand
+    /// Explanation inspector panel.</summary>
+    private Control GameSettingsTab(RunnerProfile profile, string tabName, List<GameSettingEntry> entries,
+        Dictionary<string, string> values, string path, Func<GameSettingEntry, (string Tab, string Section)> place)
+    {
+        if (_selectedSettingKey == null || !entries.Any(e => e.Key == _selectedSettingKey))
+            _selectedSettingKey = entries.FirstOrDefault()?.Key;
+
+        var inspectorHost = new ContentControl();
+        var rowBorders = new Dictionary<string, Border>(StringComparer.OrdinalIgnoreCase);
+
+        void SelectEntry(GameSettingEntry entry)
+        {
+            _selectedSettingKey = entry.Key;
+            foreach (var (k, b) in rowBorders)
+                b.Background = k.Equals(entry.Key, StringComparison.OrdinalIgnoreCase)
+                    ? Brush.Parse("#1A38BDF8") : Brushes.Transparent;
+            inspectorHost.Content = ExplanationPanel(entry);
+        }
+
+        var listCol = new StackPanel { Margin = new Thickness(0, 0, 4, 8) };
+        if (tabName.Equals("Picture", StringComparison.OrdinalIgnoreCase)
+            && profile.Id.StartsWith("winmac", StringComparison.OrdinalIgnoreCase))
+            listCol.Children.Add(FramePathCard(profile));
+
+        // Single clean card per tab (as in WinMac.app) instead of fragmenting into tiny 1-2 row subsections.
+        var rows = new StackPanel();
+        foreach (var entry in entries)
+        {
+            if (rows.Children.Count > 0)
+                rows.Children.Add(new Border { Height = 1, Background = Brush.Parse("#14FFFFFF"), Margin = new Thickness(14, 0) });
+            var row = GameSettingTile(entry, values, path, SelectEntry, out var rowBorder);
+            rowBorders[entry.Key] = rowBorder;
+            if (entry.Key.Equals(_selectedSettingKey, StringComparison.OrdinalIgnoreCase))
+                rowBorder.Background = Brush.Parse("#1A38BDF8");
+            rows.Children.Add(row);
+        }
+        if (rows.Children.Count > 0)
+            listCol.Children.Add(new Border
+            {
+                Child = rows, Background = Brush.Parse("#0AFFFFFF"), BorderBrush = Brush.Parse("#12FFFFFF"),
+                BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), ClipToBounds = true,
+                Margin = new Thickness(0, 6, 0, 0)
+            });
+
+        if (entries.FirstOrDefault(e => e.Key == _selectedSettingKey) is { } initial)
+            inspectorHost.Content = ExplanationPanel(initial);
+
+        var listScroller = new ScrollViewer
+        {
+            Content = listCol,
+            MaxHeight = 520,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
+        var inspectorScroller = new ScrollViewer
+        {
+            Content = inspectorHost,
+            MaxHeight = 492,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
+        var split = new Grid { ColumnDefinitions = new ColumnDefinitions("*,16,276") };
+        split.Children.Add(listScroller);
+        var inspectorBorder = new Border
+        {
+            Child = inspectorScroller,
+            Background = Brush.Parse("#0AFFFFFF"),
+            BorderBrush = Brush.Parse("#12FFFFFF"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(16, 14),
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 6, 0, 0)
+        };
+        Grid.SetColumn(inspectorBorder, 2);
+        split.Children.Add(inspectorBorder);
+        return split;
+    }
+
+    /// <summary>Right-hand Explanation panel showing the selected option's full description and facts.</summary>
+    private static Control ExplanationPanel(GameSettingEntry entry)
+    {
+        var panel = new StackPanel { Spacing = 10 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = MacLocalizer.T(entry.Label), FontSize = 15, FontWeight = FontWeight.SemiBold,
+            Foreground = Brush.Parse("#FFFFFF"), TextWrapping = TextWrapping.Wrap
+        });
+        if (!string.IsNullOrWhiteSpace(entry.Hint))
+            panel.Children.Add(new TextBlock
+            {
+                Text = MacLocalizer.T(entry.Hint), FontSize = 12.5, Foreground = Brush.Parse("#D4D4DA"),
+                TextWrapping = TextWrapping.Wrap, LineHeight = 18
+            });
+        panel.Children.Add(new Border { Height = 1, Background = Brush.Parse("#18FFFFFF"), Margin = new Thickness(0, 2) });
+
+        void Fact(string label, string value, bool mono = false)
+        {
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("84,*") };
+            g.Children.Add(new TextBlock { Text = MacLocalizer.T(label), FontSize = 11.5, Foreground = Brush.Parse("#98989F") });
+            var val = new TextBlock
+            {
+                Text = value, FontSize = mono ? 11 : 12, Foreground = Brush.Parse("#E5E5EA"),
+                TextWrapping = TextWrapping.Wrap
+            };
+            if (mono) val.FontFamily = new FontFamily("SF Mono, Menlo");
+            Grid.SetColumn(val, 1);
+            g.Children.Add(val);
+            panel.Children.Add(g);
+        }
+
+        Fact("Default", MacLocalizer.T(MacGameSettings.EffectiveDefaultLabel(entry)));
+        Fact("Applies", MacLocalizer.T(entry.Now ? "Takes effect at once" : "Takes effect at the next start"));
+        Fact("Key", entry.Key, mono: true);
+        return panel;
+    }
+
+    /// <summary>A clean row: option name + concise 1-line gist, inline reset button (when changed), and ComboBox
+    /// displaying the real default label.</summary>
+    private Control GameSettingTile(GameSettingEntry entry, Dictionary<string, string> values, string path,
+        Action<GameSettingEntry> onSelect, out Border rowBorder)
+    {
+        var tile = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), Margin = new Thickness(14, 10) };
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
         tile.Children.Add(text);
         text.Children.Add(new TextBlock
         {
@@ -347,32 +609,61 @@ public partial class MainWindow
             ? MacGameSettings.CurrentChoice(entry, LaunchVariable)
             : values.TryGetValue(entry.Key, out var v) ? v : "default";
         if (!items.Contains(current, StringComparer.OrdinalIgnoreCase)) items.Add(current);
+
+        var resetBtn = new Button
+        {
+            Content = "↺",
+            Padding = new Thickness(8, 5),
+            Margin = new Thickness(0, 0, 6, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            IsVisible = !current.Equals("default", StringComparison.OrdinalIgnoreCase)
+        };
+        resetBtn.Classes.Add("row-action");
+        ToolTip.SetTip(resetBtn, MacLocalizer.T("Reset to default"));
+
+        var defaultLabel = MacGameSettings.EffectiveDefaultLabel(entry);
         var box = new ComboBox
         {
-            ItemsSource = items, Width = 200, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
+            ItemsSource = items, Width = 210, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
             SelectedItem = items.First(i => i.Equals(current, StringComparison.OrdinalIgnoreCase))
         };
         box.Classes.Add("modern-combo-box");
-        // The values by name in the chosen language ("default", "on", "fit 16:9"...); the saved value stays English.
         box.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<string>(
-            (choice, _) => new TextBlock { Text = MacLocalizer.T(choice ?? "") });
+            (choice, _) => new TextBlock
+            {
+                Text = string.Equals(choice, "default", StringComparison.OrdinalIgnoreCase)
+                    ? MacLocalizer.T(defaultLabel)
+                    : MacLocalizer.T(choice ?? "")
+            });
+
+        resetBtn.Click += (_, _) =>
+        {
+            box.SelectedItem = items[0];
+        };
+
         box.SelectionChanged += (_, _) =>
         {
             if (box.SelectedItem is not string value) return;
+            onSelect(entry);
             if (launch)
             {
                 if (value.Equals(current, StringComparison.OrdinalIgnoreCase)) return;
                 current = value;
+                resetBtn.IsVisible = !value.Equals("default", StringComparison.OrdinalIgnoreCase);
                 var problem = ApplyLaunchChoice(entry, value, path);
                 GameSettingsStatusText.Text = problem is not null
                     ? MacLocalizer.T("Not saved: " + problem)
                     : MacLocalizer.T($"Saved: {entry.Label} = {value}");
+                if (entry.Key is "WINMAC_OUTPUT" or "WINMAC_UPSCALER_MODE" or "WINMAC_OUTPUT_SIZE" or "WINMAC_RENDER_SCALE")
+                    UpdateGameSettings();   // refresh FramePath diagram and active goal card
                 return;
             }
             try
             {
                 MacGameSettings.Write(path, entry.Key, value);
                 values[entry.Key] = value;
+                current = value;
+                resetBtn.IsVisible = !value.Equals("default", StringComparison.OrdinalIgnoreCase);
                 GameSettingsStatusText.Text = MacLocalizer.T($"Saved: {entry.Label} = {value}");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -380,22 +671,30 @@ public partial class MainWindow
                 GameSettingsStatusText.Text = MacLocalizer.T("Not saved: " + ex.Message);
             }
         };
-        Grid.SetColumn(box, 1);
+        Grid.SetColumn(resetBtn, 1);
+        tile.Children.Add(resetBtn);
+        Grid.SetColumn(box, 2);
         tile.Children.Add(box);
-        if (entry.Hint.Length > 0)   // what it does, in full: nothing cut off with "…"
+
+        var shortHint = MacGameSettings.EffectiveShortHint(entry);
+        if (shortHint.Length > 0)
             text.Children.Add(new TextBlock
             {
-                Text = MacLocalizer.T(entry.Hint), FontSize = 11.5, Foreground = Brush.Parse("#98989F"),
-                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0)
+                Text = MacLocalizer.T(shortHint), FontSize = 11.5, Foreground = Brush.Parse("#98989F"),
+                TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(0, 2, 0, 0)
             });
-        // The page says once that changes apply at the next start; a row says so only when it is the exception.
         if (entry.Now)
             text.Children.Add(new TextBlock
             {
                 Text = MacLocalizer.T("Takes effect at once"), FontSize = 11,
                 Foreground = Brush.Parse("#30D158"), Margin = new Thickness(0, 3, 0, 0)
             });
-        return tile;
+
+        var border = new Border { Child = tile, Background = Brushes.Transparent, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };
+        border.PointerPressed += (_, _) => onSelect(entry);
+        rowBorder = border;
+        return border;
     }
 
     /// <summary>Sets a launch tile's variable to <paramref name="value"/> ("default" removes it) and the variables
@@ -414,39 +713,131 @@ public partial class MainWindow
         return problem;
     }
 
-    /// <summary>One click sets: Fastest, Balanced, Best picture and Reset, over the launch variables they name.</summary>
-    private Control QuickSetsRow(RunnerProfile profile, IReadOnlyList<MacGameSettings.QuickSet> sets)
+    /// <summary>WinMac-style goal cards ("How should it run?"): Fastest, Balanced, Best picture with active highlight,
+    /// hardware Recommended badge, RAM gating, and a Reset all action.</summary>
+    private Control GoalCardsRow(RunnerProfile profile, IReadOnlyList<MacGameSettings.QuickSet> sets)
     {
-        var row = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
-        row.Children.Add(new TextBlock
+        var container = new StackPanel { Margin = new Thickness(0, 0, 0, 12), Spacing = 8 };
+        var goals = sets.Where(s => s.Values.Count > 0).ToList();
+        var resetSet = sets.FirstOrDefault(s => s.Values.Count == 0);
+        var activeGoal = MacGameSettings.MatchingGoalName(profile, LaunchVariable);
+        var recommended = MacGameSettings.RecommendedGoalName(MacMemory.PhysicalBytes);
+        var ramGb = MacMemory.PhysicalBytes / (1024L * 1024 * 1024);
+
+        var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
+        titleRow.Children.Add(new TextBlock
         {
-            Text = MacLocalizer.T("Quick set-up: one click picks the main options for you. You can change any of them below."),
-            FontSize = 12.5, Foreground = Brush.Parse("#C7C7CF"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6)
+            Text = MacLocalizer.T("How should it run?"), FontSize = 14, FontWeight = FontWeight.SemiBold,
+            Foreground = Brush.Parse("#FFFFFF"), VerticalAlignment = VerticalAlignment.Center
         });
-        var buttons = new WrapPanel();
-        foreach (var set in sets)
-        {
-            var b = new Button { Content = MacLocalizer.T(set.Name), Padding = new Thickness(16, 8), Margin = new Thickness(0, 0, 8, 6) };
-            b.Classes.Add("patriot-blue-button");
-            ToolTip.SetTip(b, MacLocalizer.T(set.Hint));
-            b.Click += async (_, _) =>
+        if (activeGoal == null)
+            titleRow.Children.Add(new Border
             {
-                if (set.Values.Count == 0 && !await MessageDialog.ShowAsync(this, MacLocalizer.T(set.Name),
+                Background = Brush.Parse("#1FFFFFFF"), CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 2),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock { Text = MacLocalizer.T("Custom settings"), FontSize = 11, Foreground = Brush.Parse("#C7C7CF") }
+            });
+        header.Children.Add(titleRow);
+
+        if (resetSet != null)
+        {
+            var resetBtn = new Button { Content = MacLocalizer.T(resetSet.Name), Padding = new Thickness(12, 5) };
+            resetBtn.Classes.Add("row-action");
+            ToolTip.SetTip(resetBtn, MacLocalizer.T(resetSet.Hint));
+            resetBtn.Click += async (_, _) =>
+            {
+                if (!await MessageDialog.ShowAsync(this, MacLocalizer.T(resetSet.Name),
                         MacLocalizer.T("Set every option on this page back to default?"), yesNo: true))
                     return;
                 string? problem = null;
-                var names = set.Values.Count == 0 ? MacGameSettings.LaunchVariables(profile).SelectMany(VariablesOf) : set.Values.Keys;
-                foreach (var name in names.Distinct().ToList())
-                    problem ??= SetLaunchVariable(name, set.Values.TryGetValue(name, out var value) ? value : null);
+                foreach (var name in MacGameSettings.LaunchVariables(profile).SelectMany(VariablesOf).Distinct().ToList())
+                    problem ??= SetLaunchVariable(name, null);
+                UpdateGameSettings();
+                GameSettingsStatusText.Text = problem is null
+                    ? MacLocalizer.T($"Saved: {MacLocalizer.T(resetSet.Name)}") + " · " + MacLocalizer.T("Takes effect at the next start")
+                    : MacLocalizer.T("Not saved: " + problem);
+            };
+            Grid.SetColumn(resetBtn, 1);
+            header.Children.Add(resetBtn);
+        }
+        container.Children.Add(header);
+
+        var grid = new UniformGrid { Columns = Math.Max(1, goals.Count) };
+        for (var i = 0; i < goals.Count; i++)
+        {
+            var set = goals[i];
+            var isActive = string.Equals(activeGoal, set.Name, StringComparison.OrdinalIgnoreCase);
+            var isRec = string.Equals(recommended, set.Name, StringComparison.OrdinalIgnoreCase);
+            var minGb = MacGameSettings.GoalMinMemoryGb(set.Name);
+            var tooSmall = minGb > 0 && ramGb > 0 && ramGb < minGb;
+
+            var cardBody = new StackPanel { Spacing = 6 };
+            var cardTop = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            cardTop.Children.Add(new TextBlock
+            {
+                Text = MacLocalizer.T(set.Name), FontSize = 14, FontWeight = FontWeight.SemiBold,
+                Foreground = Brush.Parse("#FFFFFF")
+            });
+            if (isActive)
+            {
+                var check = new TextBlock { Text = "✓", FontSize = 14, FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#38BDF8") };
+                Grid.SetColumn(check, 1);
+                cardTop.Children.Add(check);
+            }
+            cardBody.Children.Add(cardTop);
+            cardBody.Children.Add(new TextBlock
+            {
+                Text = MacLocalizer.T(set.Hint), FontSize = 11.5, Foreground = Brush.Parse("#B4B4BE"),
+                TextWrapping = TextWrapping.Wrap, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis
+            });
+            if (isRec)
+                cardBody.Children.Add(new Border
+                {
+                    HorizontalAlignment = HorizontalAlignment.Left, Background = Brush.Parse("#2230D158"),
+                    CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 2), Margin = new Thickness(0, 2, 0, 0),
+                    Child = new TextBlock { Text = MacLocalizer.T("Recommended"), FontSize = 10.5, FontWeight = FontWeight.SemiBold, Foreground = Brush.Parse("#30D158") }
+                });
+            else if (tooSmall)
+                cardBody.Children.Add(new Border
+                {
+                    HorizontalAlignment = HorizontalAlignment.Left, Background = Brush.Parse("#22FFD60A"),
+                    CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 2), Margin = new Thickness(0, 2, 0, 0),
+                    Child = new TextBlock { Text = string.Format(MacLocalizer.T("Needs {0} GB"), minGb), FontSize = 10.5, FontWeight = FontWeight.SemiBold, Foreground = Brush.Parse("#FFD60A") }
+                });
+
+            var card = new Button
+            {
+                Content = cardBody,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                VerticalContentAlignment = VerticalAlignment.Top,
+                Padding = new Thickness(14, 12),
+                Margin = new Thickness(i == 0 ? 0 : 6, 0, i == goals.Count - 1 ? 0 : 6, 0),
+                Background = Brush.Parse(isActive ? "#1A38BDF8" : "#0AFFFFFF"),
+                BorderBrush = Brush.Parse(isActive ? "#9938BDF8" : "#18FFFFFF"),
+                BorderThickness = new Thickness(isActive ? 1.5 : 1),
+                CornerRadius = new CornerRadius(10),
+                IsEnabled = !tooSmall,
+                Opacity = tooSmall ? 0.55 : 1.0,
+                Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand)
+            };
+            ToolTip.SetTip(card, MacLocalizer.T(set.Hint));
+            card.Click += (_, _) =>
+            {
+                string? problem = null;
+                foreach (var (name, value) in set.Values)
+                    problem ??= SetLaunchVariable(name, value);
                 UpdateGameSettings();
                 GameSettingsStatusText.Text = problem is null
                     ? MacLocalizer.T($"Saved: {MacLocalizer.T(set.Name)}") + " · " + MacLocalizer.T("Takes effect at the next start")
                     : MacLocalizer.T("Not saved: " + problem);
             };
-            buttons.Children.Add(b);
+            grid.Children.Add(card);
         }
-        row.Children.Add(buttons);
-        return row;
+        container.Children.Add(grid);
+        return container;
 
         static IEnumerable<string> VariablesOf(GameSettingEntry e) =>
             new[] { e.Key }.Concat((e.Also ?? new Dictionary<string, IReadOnlyDictionary<string, string?>>())
@@ -524,21 +915,27 @@ public partial class MainWindow
     // ---- Runner builds ----------------------------------------------------------------------------------------
 
     private static readonly string[] SettingsGroups =
-        { "SettingsUpdatesGroup", "SettingsGameGroup", "SettingsRunnersGroup", "SettingsLaunchOptionsGroup", "SettingsStorageGroup", "SettingsLauncherGroup" };
+        { "SettingsGeneralGroup", "SettingsGameRunnersGroup", "SettingsStorageGroup", "SettingsLaunchOptionsGroup" };
 
-    /// <summary>A category in the list on the left of Settings (3.4.0): shows its page and hides the others.</summary>
+    /// <summary>A category in the list on the left of Settings (3.9.0): shows its page and hides the others.</summary>
     private void SettingsCategory_Checked(object? sender, RoutedEventArgs e)
     {
         if (sender is RadioButton { IsChecked: true, Tag: string name } && SettingsScroll != null) ShowSettingsGroup(name);
     }
 
-    /// <summary>Shows one Settings page by its group name (e.g. "SettingsLaunchOptionsGroup") and ticks its category.</summary>
+    /// <summary>Shows one Settings page by its group name (mapping legacy 3.4–3.8 names cleanly) and ticks its category.</summary>
     internal void ShowSettingsGroup(string name)
     {
+        var canonical = name switch
+        {
+            "SettingsUpdatesGroup" or "SettingsLauncherGroup" => "SettingsGeneralGroup",
+            "SettingsGameGroup" or "SettingsRunnersGroup" => "SettingsGameRunnersGroup",
+            _ => name
+        };
         foreach (var group in SettingsGroups)
-            if (this.FindControl<Control>(group) is { } panel) panel.IsVisible = group == name;
+            if (this.FindControl<Control>(group) is { } panel) panel.IsVisible = group == canonical;
         foreach (var cat in SettingsCategories.Children.OfType<RadioButton>())
-            if (Equals(cat.Tag, name) && cat.IsChecked != true) cat.IsChecked = true;
+            if (Equals(cat.Tag, canonical) && cat.IsChecked != true) cat.IsChecked = true;
         SettingsScroll.Offset = default;
     }
 

@@ -38,6 +38,9 @@ public sealed class MacSettings
     /// <summary>Launch's runner pages are folded away in the sidebar (v3.0.0).</summary>
     public bool LaunchGroupFolded { get; set; }
 
+    /// <summary>Right-hand Explanation inspector panel on runner game settings (v3.9.0).</summary>
+    public bool ShowSettingsInspector { get; set; } = true;
+
     /// <summary>Never throws: a missing or unreadable file gives the defaults.</summary>
     public static MacSettings Load()
     {

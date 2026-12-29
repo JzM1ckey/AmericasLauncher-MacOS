@@ -946,5 +946,77 @@ Choose the mod's files (.dll, .asi and its settings files) ||| Choisissez les fi
 Some files were not added ||| Certains fichiers n'ont pas été ajoutés
 {0}: not a 64-bit Windows mod. ||| {0} : ce n'est pas un mod Windows 64 bits.
 {0}: already there, kept as it is. ||| {0} : déjà présent, laissé tel quel.
+How should it run? ||| Comment le jeu doit-il tourner ?
+Custom settings ||| Réglages personnalisés
+Recommended ||| Recommandé
+Needs {0} GB ||| Nécessite {0} Go
+Explanation ||| Explication
+Show or hide the explanation panel beside the settings list ||| Afficher ou masquer le panneau d'explication à côté des réglages
+Reset to default ||| Réinitialiser par défaut
+Show advanced options ({0}) ||| Afficher les options avancées ({0})
+Hide advanced options ||| Masquer les options avancées
+Default ||| Par défaut
+Applies ||| Application
+Key ||| Clé
+The game draws ||| Rendu du jeu
+Upscaled to ||| Mis à l'échelle
+Your display ||| Votre écran
+{0} million pixels drawn per frame. Fewer pixels means higher FPS. ||| {0} million de pixels par image. Moins de pixels = plus de FPS.
+In-game F10 settings override your launcher choice ||| Les réglages F10 en jeu remplacent votre choix du launcher
+launcher ||| launcher
+Clear F10 override ||| Effacer F10
+Cleared. The game will use the launcher's choice on the next start. ||| Effacé. Le jeu utilisera le choix du launcher au prochain lancement.
+Console profile ||| Profil de console
+PS5 Pro look ||| Rendu PS5 Pro
+Series S (default) ||| Series S (défaut)
+1920×1080 (default) ||| 1920×1080 (défaut)
+Balanced (58%) ||| Équilibré (58%)
+Fit 16:9 (default) ||| Ajuster 16:9 (défaut)
+On (default) ||| Activé (défaut)
+Off (default) ||| Désactivé (défaut)
+Game default ||| Défaut du jeu
+HDR brightness ||| Luminosité HDR
+HDR dark areas ||| Zones sombres HDR
+As they are ||| Telles quelles
+As they are (default) ||| Telles quelles (défaut)
+A little brighter ||| Un peu plus clair
+Brighter ||| Plus clair
+Clearly brighter ||| Nettement plus clair
+Much brighter ||| Beaucoup plus clair
+Very bright ||| Très clair
+Brightest ||| Le plus clair
+FSR 4 Lite / MetalFX (default) ||| FSR 4 Lite / MetalFX (défaut)
+50% (default) ||| 50% (défaut)
+70% (default) ||| 70% (défaut)
+Game as its own app ||| Jeu comme application distincte
+Command-Q quits at once ||| Command-Q quitte immédiatement
+Automatic (default) ||| Automatique (défaut)
+4 (default) ||| 4 (défaut)
+Play (default) ||| Lire (défaut)
+PC (default) ||| PC (défaut)
+Other controllers natively ||| Autres manettes en natif
+0.15 (default) ||| 0.15 (défaut)
+USB playback (default) ||| Lecture USB (défaut)
+Strong (default) ||| Fort (défaut)
+0 (default) ||| 0 (défaut)
+Standard (default) ||| Standard (défaut)
+Low memory mode (16 GB) ||| Mode faible mémoire (16 Go)
+DualSense speaker ||| Haut-parleur DualSense
+Runner default ||| Défaut du runner
+100% (default) ||| 100% (défaut)
+Game & Runners ||| Jeu et runners
+Updates, language and everyday launcher behavior. ||| Mises à jour, langue et comportement général du launcher.
+Updates the launcher automatically on startup. ||| Met à jour le launcher automatiquement au démarrage.
+Shows helpful reminders before starting the game. ||| Affiche des conseils utiles avant de lancer le jeu.
+Separates downloading runner source from building it, so you can inspect code first. ||| Sépare le téléchargement du code source de la compilation pour vérifier le code avant.
+Where your game files live, automatic Mac presets and custom GitHub runners. ||| Dossier du jeu, préréglages automatiques Mac et runners GitHub personnalisés.
+Applies each runner's recommended Apple Silicon defaults automatically. Your own choices always take priority. ||| Applique automatiquement les réglages Apple Silicon recommandés. Vos choix restent prioritaires.
+Add up to three custom GitHub repositories. Each one gets its own page under Launch. ||| Ajoutez jusqu'à trois dépôts GitHub personnalisés. Chacun dispose de sa propre page sous Lancer.
+Manual launch arguments and environment variables. Most players only need the settings on each runner's page. ||| Arguments de lancement et variables d'environnement manuels. La plupart des joueurs n'ont besoin que des réglages de la page du runner.
+Developer build options, manual launch arguments and environment variables. Most players only need the settings on each runner's page. ||| Options de compilation développeur, arguments de lancement et variables d'environnement. La plupart des joueurs n'ont besoin que des réglages du runner.
+Custom folders & tools ||| Dossiers et outils personnalisés
+modified ||| modifié
+Advanced runner settings ||| Réglages avancés du runner
+Extra technical and diagnostic switches for this runner. ||| Options techniques et de diagnostic supplémentaires pour ce runner.
 """;
 }

@@ -946,5 +946,77 @@ Choose the mod's files (.dll, .asi and its settings files) ||| Виберіть 
 Some files were not added ||| Деякі файли не додано
 {0}: not a 64-bit Windows mod. ||| {0}: це не 64-бітний мод для Windows.
 {0}: already there, kept as it is. ||| {0}: вже є, залишено без змін.
+How should it run? ||| Як має працювати гра?
+Custom settings ||| Власні налаштування
+Recommended ||| Рекомендовано
+Needs {0} GB ||| Потрібно {0} ГБ
+Explanation ||| Пояснення
+Show or hide the explanation panel beside the settings list ||| Показати або сховати панель пояснень поруч зі списком налаштувань
+Reset to default ||| Скинути до стандарту
+Show advanced options ({0}) ||| Показати додаткові параметри ({0})
+Hide advanced options ||| Сховати додаткові параметри
+Default ||| За замовчуванням
+Applies ||| Застосування
+Key ||| Ключ
+The game draws ||| Гра рендерить
+Upscaled to ||| Апскейл до
+Your display ||| Ваш екран
+{0} million pixels drawn per frame. Fewer pixels means higher FPS. ||| {0} млн пікселів на кадр. Менше пікселів — вищий FPS.
+In-game F10 settings override your launcher choice ||| Налаштування F10 у грі перебивають вибір у лаунчері
+launcher ||| лаунчер
+Clear F10 override ||| Скинути F10
+Cleared. The game will use the launcher's choice on the next start. ||| Скинуто. Гра використає вибір лаунчера при наступному запуску.
+Console profile ||| Профіль консолі
+PS5 Pro look ||| Вигляд PS5 Pro
+Series S (default) ||| Series S (стандарт)
+1920×1080 (default) ||| 1920×1080 (стандарт)
+Balanced (58%) ||| Збалансовано (58%)
+Fit 16:9 (default) ||| Вписати 16:9 (стандарт)
+On (default) ||| Увімк. (стандарт)
+Off (default) ||| Вимк. (стандарт)
+Game default ||| Стандарт гри
+HDR brightness ||| Яскравість HDR
+HDR dark areas ||| Темні ділянки HDR
+As they are ||| Як є
+As they are (default) ||| Як є (стандарт)
+A little brighter ||| Трохи світліше
+Brighter ||| Світліше
+Clearly brighter ||| Помітно світліше
+Much brighter ||| Значно світліше
+Very bright ||| Дуже світло
+Brightest ||| Найсвітліше
+FSR 4 Lite / MetalFX (default) ||| FSR 4 Lite / MetalFX (стандарт)
+50% (default) ||| 50% (стандарт)
+70% (default) ||| 70% (стандарт)
+Game as its own app ||| Гра як окрема програма
+Command-Q quits at once ||| Command-Q виходить миттєво
+Automatic (default) ||| Автоматично (стандарт)
+4 (default) ||| 4 (стандарт)
+Play (default) ||| Показувати (стандарт)
+PC (default) ||| ПК (стандарт)
+Other controllers natively ||| Інші геймпади нативно
+0.15 (default) ||| 0.15 (стандарт)
+USB playback (default) ||| Відтворення USB (стандарт)
+Strong (default) ||| Сильне (стандарт)
+0 (default) ||| 0 (стандарт)
+Standard (default) ||| Стандартний (стандарт)
+Low memory mode (16 GB) ||| Режим малої пам'яті (16 ГБ)
+DualSense speaker ||| Динамік DualSense
+Runner default ||| Стандарт ранера
+100% (default) ||| 100% (стандарт)
+Game & Runners ||| Гра та ранери
+Updates, language and everyday launcher behavior. ||| Оновлення, мова та основна поведінка лаунчера.
+Updates the launcher automatically on startup. ||| Автоматично оновлює лаунчер під час запуску.
+Shows helpful reminders before starting the game. ||| Показує корисні підказки перед запуском гри.
+Separates downloading runner source from building it, so you can inspect code first. ||| Розділяє завантаження коду ранера і збірку, щоб ви могли перевірити код заздалегідь.
+Where your game files live, automatic Mac presets and custom GitHub runners. ||| Шлях до файлів гри, автоматичні пресети для Mac і власні ранери з GitHub.
+Applies each runner's recommended Apple Silicon defaults automatically. Your own choices always take priority. ||| Автоматично застосовує рекомендовані параметри для Apple Silicon. Ваші власні налаштування завжди мають пріоритет.
+Add up to three custom GitHub repositories. Each one gets its own page under Launch. ||| Додайте до трьох власних репозиторіїв GitHub. Кожен отримає свою сторінку в розділі Запуск.
+Manual launch arguments and environment variables. Most players only need the settings on each runner's page. ||| Ручні аргументи запуску та змінні середовища. Більшості гравців достатньо налаштувань на сторінці ранера.
+Developer build options, manual launch arguments and environment variables. Most players only need the settings on each runner's page. ||| Опції збірки для розробників, ручні аргументи запуску та змінні середовища. Більшості гравців достатньо налаштувань на сторінці ранера.
+Custom folders & tools ||| Власні папки та інструменти
+modified ||| змінено
+Advanced runner settings ||| Поглиблені налаштування ранера
+Extra technical and diagnostic switches for this runner. ||| Додаткові технічні та діагностичні параметри для цього ранера.
 """;
 }

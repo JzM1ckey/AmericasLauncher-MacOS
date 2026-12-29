@@ -12,13 +12,17 @@ public static class MacVodkaOptions
 {
     private const string Prefix = "AL_VODKA_";
     public const string Output = Prefix + "OUTPUT", Scale = Prefix + "SCALE", Fps = Prefix + "FPS", FrameGen = Prefix + "FRAMEGEN",
-        Ram = Prefix + "RAM", Draw = Prefix + "DRAW", Window = Prefix + "WINDOW", VSync = Prefix + "VSYNC";
+        Ram = Prefix + "RAM", Draw = Prefix + "DRAW", Window = Prefix + "WINDOW", VSync = Prefix + "VSYNC",
+        LowMemory = Prefix + "LOW_MEMORY";
+    public const string PadSpeaker = "LARP_PADSPEAKER";
 
     private const string WindowGroup = "Display/Window and display: launch variables";
     private const string FramesGroup = "Frames/Frame generation";
     private const string MemoryGroup = "Memory/Memory: launch variables";
+    private const string ControllerGroup = "Controls/Controller";
 
     private static readonly Dictionary<string, string> On = new(StringComparer.OrdinalIgnoreCase) { ["on"] = "1" };
+    private static readonly Dictionary<string, string> OnOff = new(StringComparer.OrdinalIgnoreCase) { ["on"] = "1", ["off"] = "0" };
 
     public static bool AppliesTo(RunnerProfile p) => p.Id.Equals("vodka-macos", StringComparison.OrdinalIgnoreCase);
 
@@ -26,32 +30,38 @@ public static class MacVodkaOptions
     [
         new(MacGameSettings.LaunchSection, Output, "Output size",
             "The size the game's picture is scaled up to, for this launcher's starts. auto matches the main display. Larger sizes lower the frame rate.",
-            ["720p", "1080p", "qhd", "4k", "auto"], false, null, WindowGroup),
+            ["720p", "1080p", "qhd", "4k", "auto"], false, null, WindowGroup, DefaultLabel: "Runner default"),
         new(MacGameSettings.LaunchSection, Scale, "Render scale",
             "The size the 3D picture is drawn at before it is scaled up: quality is two thirds a side, ultra quality 77 %, native the whole output size. 720p output is always native.",
             ["quality", "ultra quality", "native"], false,
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                { ["quality"] = "quality", ["ultra quality"] = "ultra-quality", ["native"] = "native" }, WindowGroup),
+                { ["quality"] = "quality", ["ultra quality"] = "ultra-quality", ["native"] = "native" }, WindowGroup, DefaultLabel: "Runner default"),
         new(MacGameSettings.LaunchSection, Fps, "Game frame limit",
             "Caps the game's own frames, before generated ones. Wins over the F10 menu's cap.",
-            ["uncapped", "30", "40", "60"], false, null, WindowGroup),
+            ["uncapped", "30", "40", "60"], false, null, WindowGroup, DefaultLabel: "Runner default"),
         new(MacGameSettings.LaunchSection, Window, "Borderless full screen",
             "CrossArch only. on starts the game full screen; Option+Return switches while it runs.",
-            ["on"], false, On, WindowGroup),
+            ["on"], false, On, WindowGroup, DefaultLabel: "Off (default)"),
         new(MacGameSettings.LaunchSection, VSync, "VSync",
             "CrossArch only. on shows frames in step with the display.",
-            ["on"], false, On, WindowGroup),
+            ["on"], false, On, WindowGroup, DefaultLabel: "Off (default)"),
         new(MacGameSettings.LaunchSection, FrameGen, "Frame generation at start",
             "CrossArch only. settle is WinMac's generator (experimental). MetalFX and motion vectors need Xbox Series X; off is for Series S, as Series X starts without it.",
             ["off", "settle", "MetalFX", "motion vectors"], false,
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                { ["off"] = "off", ["settle"] = "settle", ["MetalFX"] = "framegen", ["motion vectors"] = "mvfg" }, FramesGroup),
+                { ["off"] = "off", ["settle"] = "settle", ["MetalFX"] = "framegen", ["motion vectors"] = "mvfg" }, FramesGroup, DefaultLabel: "Runner default"),
+        new(MacGameSettings.LaunchSection, LowMemory, "Low memory mode (16 GB)",
+            "Passes --low-memory for 16 GB streaming limits. Useful on 16 GB Macs to avoid out-of-memory crashes.",
+            ["on"], false, On, MemoryGroup, DefaultLabel: "Off (default)"),
         new(MacGameSettings.LaunchSection, Ram, "Memory profile",
             "CrossArch with Xbox Series S only. Experimental memory budgets: auto picks one by this Mac's memory. Turns frame generation off and needs a GPU with hardware ray tracing (M3 or newer).",
-            ["auto", "16", "24", "full"], false, null, MemoryGroup),
+            ["auto", "16", "24", "full"], false, null, MemoryGroup, DefaultLabel: "Automatic", Advanced: true),
         new(MacGameSettings.LaunchSection, Draw, "Object and grass distance",
             "CrossArch with Xbox Series S only, in percent. Shorter is faster. Turns frame generation off.",
-            ["70", "80", "90", "100"], false, null, MemoryGroup),
+            ["70", "80", "90", "100"], false, null, MemoryGroup, DefaultLabel: "100% (default)", Advanced: true),
+        new(MacGameSettings.LaunchSection, PadSpeaker, "DualSense speaker",
+            "Opt-in DualSense controller speaker output (LARP_PADSPEAKER=1).",
+            ["on", "off"], false, OnOff, ControllerGroup, DefaultLabel: "Off (default)"),
     ];
 
     /// <summary>The arguments for one start. Takes the AL_VODKA_* variables out of <paramref name="env"/>. An option
@@ -78,6 +88,7 @@ public static class MacVodkaOptions
                 ? ["--render-scale", scale switch { "quality" => "0.66666667", "ultra-quality" => "0.77", _ => scale }]
                 : ["--render-mode", scale]);
         if (Take(Fps) is { } fps) add.AddRange(["--fps", fps]);
+        if (Take(LowMemory) == "1") add.Add("--low-memory");
 
         if (!crossArch)
         {

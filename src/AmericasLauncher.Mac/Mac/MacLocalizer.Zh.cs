@@ -947,5 +947,77 @@ Choose the mod's files (.dll, .asi and its settings files) ||| 选择模组文�
 Some files were not added ||| 部分文件未添加
 {0}: not a 64-bit Windows mod. ||| {0}：不是 64 位 Windows 模组。
 {0}: already there, kept as it is. ||| {0}：已存在，保持不变。
+How should it run? ||| 选择运行模式
+Custom settings ||| 自定义设置
+Recommended ||| 推荐
+Needs {0} GB ||| 需要 {0} GB
+Explanation ||| 说明
+Show or hide the explanation panel beside the settings list ||| 显示或隐藏设置列表旁的说明面板
+Reset to default ||| 恢复默认
+Show advanced options ({0}) ||| 显示高级选项 ({0})
+Hide advanced options ||| 隐藏高级选项
+Default ||| 默认
+Applies ||| 生效时机
+Key ||| 变量名
+The game draws ||| 游戏渲染
+Upscaled to ||| 缩放输出
+Your display ||| 当前显示器
+{0} million pixels drawn per frame. Fewer pixels means higher FPS. ||| 每帧绘制 {0} 百万像素。像素越少，帧率越高。
+In-game F10 settings override your launcher choice ||| 游戏内 F10 设置覆盖了启动器的选择
+launcher ||| 启动器
+Clear F10 override ||| 清除 F10 覆盖
+Cleared. The game will use the launcher's choice on the next start. ||| 已清除。下次启动时游戏将使用启动器的设置。
+Console profile ||| 主机配置
+PS5 Pro look ||| PS5 Pro 画质
+Series S (default) ||| Series S（默认）
+1920×1080 (default) ||| 1920×1080（默认）
+Balanced (58%) ||| 平衡 (58%)
+Fit 16:9 (default) ||| 适配 16:9（默认）
+On (default) ||| 开启（默认）
+Off (default) ||| 关闭（默认）
+Game default ||| 游戏默认
+HDR brightness ||| HDR 亮度
+HDR dark areas ||| HDR 暗部亮度
+As they are ||| 保持原样
+As they are (default) ||| 保持原样（默认）
+A little brighter ||| 略微提亮
+Brighter ||| 更亮
+Clearly brighter ||| 明显更亮
+Much brighter ||| 显著更亮
+Very bright ||| 很亮
+Brightest ||| 最亮
+FSR 4 Lite / MetalFX (default) ||| FSR 4 Lite / MetalFX（默认）
+50% (default) ||| 50%（默认）
+70% (default) ||| 70%（默认）
+Game as its own app ||| 作为独立应用运行
+Command-Q quits at once ||| Command-Q 立即退出
+Automatic (default) ||| 自动（默认）
+4 (default) ||| 4（默认）
+Play (default) ||| 播放（默认）
+PC (default) ||| PC（默认）
+Other controllers natively ||| 原生支持其他手柄
+0.15 (default) ||| 0.15（默认）
+USB playback (default) ||| USB 播放（默认）
+Strong (default) ||| 强（默认）
+0 (default) ||| 0（默认）
+Standard (default) ||| 标准（默认）
+Low memory mode (16 GB) ||| 低内存模式 (16 GB)
+DualSense speaker ||| DualSense 扬声器
+Runner default ||| 运行器默认
+100% (default) ||| 100%（默认）
+Game & Runners ||| 游戏与运行器
+Updates, language and everyday launcher behavior. ||| 更新、语言和日常启动器行为。
+Updates the launcher automatically on startup. ||| 启动时自动更新启动器。
+Shows helpful reminders before starting the game. ||| 在启动游戏前显示实用提示。
+Separates downloading runner source from building it, so you can inspect code first. ||| 将下载运行器源码与构建分开，方便先检查代码。
+Where your game files live, automatic Mac presets and custom GitHub runners. ||| 游戏文件位置、Apple Silicon 自动预设和自定义 GitHub 运行器。
+Applies each runner's recommended Apple Silicon defaults automatically. Your own choices always take priority. ||| 自动应用各运行器推荐的 Apple Silicon 默认配置。您的自定义选项始终优先。
+Add up to three custom GitHub repositories. Each one gets its own page under Launch. ||| 最多添加三个自定义 GitHub 仓库。每个都会在“启动”下拥有独立页面。
+Manual launch arguments and environment variables. Most players only need the settings on each runner's page. ||| 手动启动参数与环境变量。大多数玩家只需使用运行器页面上的设置即可。
+Developer build options, manual launch arguments and environment variables. Most players only need the settings on each runner's page. ||| 开发者构建选项、手动启动参数与环境变量。大多数玩家只需使用运行器页面上的设置即可。
+Custom folders & tools ||| 自定义文件夹与工具
+modified ||| 已更改
+Advanced runner settings ||| 高级运行器设置
+Extra technical and diagnostic switches for this runner. ||| 此运行器的额外技术与诊断开关。
 """;
 }
