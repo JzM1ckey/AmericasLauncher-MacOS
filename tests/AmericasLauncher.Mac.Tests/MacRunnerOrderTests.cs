@@ -18,8 +18,8 @@ public sealed class MacRunnerOrderTests : IDisposable
     private static readonly string[] Expected =
         ["winmac", "vodka-macos", "macbox-srt", "macbox", "baremetalvi", "winmac-16gb", "larp-macos", "palmera", "custom", "custom2", "custom3"];
 
-    public MacRunnerOrderTests() => File.Delete(MacRunnerOrder.FilePath);
-    public void Dispose() => File.Delete(MacRunnerOrder.FilePath);
+    public MacRunnerOrderTests() { if (File.Exists(MacRunnerOrder.FilePath)) File.Delete(MacRunnerOrder.FilePath); }
+    public void Dispose() { if (File.Exists(MacRunnerOrder.FilePath)) File.Delete(MacRunnerOrder.FilePath); }
 
     [Fact]
     public void Best_Score_First_Then_Unscored_Then_Custom()

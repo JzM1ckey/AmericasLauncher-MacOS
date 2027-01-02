@@ -77,4 +77,25 @@ public class WinMacArm64ToolTests
         // Runners without another runtime have none.
         Assert.Null(catalog.RuntimeTool(catalog.Profiles.First(x => x.Id == "macbox")));
     }
+
+    [Fact]
+    public async Task Setup_Command_Expands_Ssl_Cert_File_In_Zsh()
+    {
+        var command = "SSL_CERT_FILE=\"${SSL_CERT_FILE:-/etc/ssl/cert.pem}\" printenv SSL_CERT_FILE";
+        var lines = new List<string>();
+        var env = new Dictionary<string, string?> { ["SSL_CERT_FILE"] = "" };
+        var code = await AmericasLauncher.Services.ProcessRunner.RunAsync(
+            "/bin/zsh", MacRunnerInstaller.ShellArguments(command), null, lines.Add,
+            TestContext.Current.CancellationToken, env);
+        Assert.Equal(0, code);
+        Assert.Equal(["/etc/ssl/cert.pem"], lines);
+
+        lines.Clear();
+        env["SSL_CERT_FILE"] = "/tmp/custom-ca.pem";
+        code = await AmericasLauncher.Services.ProcessRunner.RunAsync(
+            "/bin/zsh", MacRunnerInstaller.ShellArguments(command), null, lines.Add,
+            TestContext.Current.CancellationToken, env);
+        Assert.Equal(0, code);
+        Assert.Equal(["/tmp/custom-ca.pem"], lines);
+    }
 }

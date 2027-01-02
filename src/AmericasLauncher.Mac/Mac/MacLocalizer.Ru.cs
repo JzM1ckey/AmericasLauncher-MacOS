@@ -1018,5 +1018,13 @@ Custom folders & tools ||| Свои папки и инструменты
 modified ||| изменено
 Advanced runner settings ||| Расширенные настройки раннера
 Extra technical and diagnostic switches for this runner. ||| Дополнительные технические и диагностические параметры этого раннера.
+Steady frame rate ||| Стабильная частота кадров
+Generated frames multiplier ||| Множитель генерации кадров
+Redstone on Neural Engine ||| Redstone на Neural Engine
+M3/M4 distant tree flicker fix ||| Фикс мерцания дальних деревьев (M3/M4)
+GPU-only culling sync ||| Синхронизация culling только на GPU
+Frame generation output cap ||| Лимит частоты генерации кадров
+MetalFX / Redstone (default) ||| MetalFX / Redstone (стандарт)
+2× (default) ||| 2× (стандарт)
 """;
 }

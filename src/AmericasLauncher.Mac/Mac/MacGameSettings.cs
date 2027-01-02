@@ -189,11 +189,22 @@ public static class MacGameSettings
         ("As they are", "0"), ("A little brighter", "0.5"), ("Brighter", "1"), ("Clearly brighter", "1.5"),
         ("Much brighter", "2"), ("Very bright", "3"), ("Brightest", "4"));
 
-    /// <summary>WinMac's (sahib453) launch variables, from its README, docs/tuning.md and WinMac.app v0.1.21.</summary>
+    private static readonly Dictionary<string, string> FrameGenChoices =
+        Named(("off", "0"), ("MetalFX", "1"), ("AMD Redstone", "1"));
+
+    private static readonly Dictionary<string, IReadOnlyDictionary<string, string?>> FrameGenAlso =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["off"] = new Dictionary<string, string?> { ["WINMAC_REDSTONE_FG"] = null, [IniPrefix + "frame_generation"] = "default" },
+            ["MetalFX"] = new Dictionary<string, string?> { ["WINMAC_REDSTONE_FG"] = null, [IniPrefix + "frame_generation"] = "default" },
+            ["AMD Redstone"] = new Dictionary<string, string?> { ["WINMAC_REDSTONE_FG"] = "1", [IniPrefix + "frame_generation"] = "default" },
+        };
+
+    /// <summary>WinMac's (sahib453) launch variables, from its README, docs/tuning.md and WinMac.app v0.1.23.</summary>
     private static readonly GameSettingEntry[] WinMacLaunch =
     [
-        new(LaunchSection, "WINMAC_OUTPUT", "Resolution", ResolutionHint + " 1728x1080 and 2304x1440 are 16:10 and fill a MacBook screen; for 2304x1440 on Series S set Render quality to 44%. 2560x1440 and 3840x2160 need the Series X console.",
-            ["1280x720", "1664x936", "1728x1080", "1920x1080", "2304x1440", "2560x1440", "3840x2160"], false, DefaultLabel: "1920×1080 (default)"),
+        new(LaunchSection, "WINMAC_OUTPUT", "Resolution", ResolutionHint + " 1728x1080 and 2304x1440 are 16:10 and fill a MacBook screen; 2560x1080 and 3440x1440 are 21:9 ultrawide. 2560x1440, 3440x1440, 3456x2160 and 3840x2160 need the Series X console.",
+            ["1280x720", "1664x936", "1728x1080", "1920x1080", "2304x1440", "2560x1080", "2560x1440", "3440x1440", "3456x2160", "3840x2160"], false, DefaultLabel: "1920×1080 (default)"),
         new(LaunchSection, "WINMAC_UPSCALER_MODE", "Render quality",
             "The size the title draws before the upscaler scales it up. balanced (58 %) is WinMac's default: 1120x624 for 1080p. quality is the title's own size (1280x720 for 1080p), sharper and slower. Below 58 % runs faster and looks softer.",
             ["quality", .. Enumerable.Range(44, 23).Reverse().Select(n => n == 58 ? "balanced" : $"{n}%")], false, DefaultLabel: "Balanced (58%)"),
@@ -227,6 +238,18 @@ public static class MacGameSettings
         new(LaunchSection, "WINMAC_FIDELITYFX_METALFX", "Upscaler",
             "What scales the picture up to the output size. FSR 4 Lite is WinMac's default on every Mac once FSR 4 is installed (the Install FSR 4 button), else MetalFX temporal, sharp and fast. FSR 4 keeps thin things such as overhead wires steady in motion and needs 1920x1080 output; on M1 to M4 it costs more GPU time than on M5, so choose MetalFX temporal there if the frame rate matters more. The full models cost more than Lite; the reduced-grid ones cost less and lose some detail, and need FSR 4 installed again (Reinstall FSR 4) if it was installed before WinMac 0.1.8. Picking here clears the upscaler chosen in the F10 menu, which would win over it.",
             [.. UpscalerChoices.Keys], false, UpscalerChoices, UpscalerGroup, UpscalerAlso, DefaultLabel: "FSR 4 Lite / MetalFX (default)"),
+        new(LaunchSection, "WINMAC_METALFX_FG", "Frame generation",
+            "Adds generated frames between drawn ones for smoother motion. AMD Redstone uses AMD's network (on the Neural Engine from M3 on with native ARM64 Wine; set up via tools/macos/redstone/install.sh). MetalFX steps in where Redstone cannot run. Picking here clears the F10 menu's choice.",
+            [.. FrameGenChoices.Keys], false, FrameGenChoices, UpscalerGroup, FrameGenAlso, DefaultLabel: "MetalFX / Redstone"),
+        new(LaunchSection, "WINMAC_METALFX_FG_TARGET", "Steady frame rate",
+            "Holds generated frames evenly at 60, 80 or 120 FPS while the game's own rate varies. Works with MetalFX and AMD Redstone; decides in place of the multiplier.",
+            ["off", "60", "80", "120"], false, Named(("off", "0"), ("60", "60"), ("80", "80"), ("120", "120")), UpscalerGroup, DefaultLabel: "Off (default)"),
+        new(LaunchSection, "WINMAC_METALFX_FG_FACTOR", "Generated frames multiplier",
+            "How many frames are shown per drawn frame (2x default; 3x and 4x are experimental for 120 Hz displays).",
+            ["2x", "3x", "4x"], false, Named(("2x", "2"), ("3x", "3"), ("4x", "4")), UpscalerGroup, DefaultLabel: "2× (default)", Advanced: true),
+        new(LaunchSection, "WINMAC_REDSTONE_NEURAL", "Redstone on Neural Engine",
+            "Runs AMD Redstone's networks on the Apple Neural Engine so the GPU has less work. On automatically from M3 on once built; off keeps Redstone on the GPU.",
+            ["on", "off"], false, OnOff, UpscalerGroup, DefaultLabel: "Automatic (default)", Advanced: true),
         new(LaunchSection, "WINMAC_CROWD_DENSITY", "Crowd density",
             "How many people are about, as a part of the title's own crowd. WinMac's default is 50 %; 100 % is the title's own. Lower is lighter on the CPU.",
             [.. Density.Keys], false, Density, WorldGroup, DefaultLabel: "50% (default)"),
@@ -242,6 +265,12 @@ public static class MacGameSettings
         new(LaunchSection, "WINMAC_WAIT_FOR_CULL", "Scenery flicker fix",
             "on: waits for the GPU before culling distant scenery. Can stop trees and buildings blinking out for a frame, but may lower the frame rate. Off by default.",
             ["on", "off"], false, OnOff, FixesGroup, DefaultLabel: "Off (default)", Advanced: true),
+        new(LaunchSection, "WINMAC_MTL4_ALIAS_BEFORE", "M3/M4 distant tree flicker fix",
+            "encoder: lighter Metal 4 barrier for blinking far trees on M3 and M4 Macs (use encoder on M4; 1 can cause GPU errors). Off by default.",
+            ["encoder", "on", "off"], false, Named(("encoder", "encoder"), ("on", "1"), ("off", "0")), FixesGroup, DefaultLabel: "Off (default)", Advanced: true),
+        new(LaunchSection, "WINMAC_DRAIN_GPU", "GPU-only culling sync",
+            "shared: orders Metal 4 culling commits on the GPU with a shared event instead of waiting on the CPU. Metal 4 only; off by default.",
+            ["shared", "on", "off"], false, Named(("shared", "shared"), ("on", "1"), ("off", "0")), FixesGroup, DefaultLabel: "Off (default)", Advanced: true),
         new(LaunchSection, "WINMAC_APP", "Game as its own app",
             "macOS turns Game Mode on for the game in full screen, and screen recording can select it by name. On native ARM64 Wine this needs a loader such as CrossOver Preview's.",
             ["on", "off"], false, OnOff, SystemGeneralGroup, DefaultLabel: "Off (default)", Advanced: true),

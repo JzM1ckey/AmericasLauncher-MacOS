@@ -1018,5 +1018,13 @@ Custom folders & tools ||| Carpetas y herramientas personalizadas
 modified ||| modificado
 Advanced runner settings ||| Ajustes avanzados del runner
 Extra technical and diagnostic switches for this runner. ||| Opciones técnicas y de diagnóstico adicionales para este runner.
+Steady frame rate ||| Frecuencia de cuadros estable
+Generated frames multiplier ||| Multiplicador de cuadros generados
+Redstone on Neural Engine ||| Redstone en Neural Engine
+M3/M4 distant tree flicker fix ||| Corrección de parpadeo de árboles (M3/M4)
+GPU-only culling sync ||| Sincronización de culling solo en GPU
+Frame generation output cap ||| Límite de salida de generación de cuadros
+MetalFX / Redstone (default) ||| MetalFX / Redstone (por defecto)
+2× (default) ||| 2× (por defecto)
 """;
 }

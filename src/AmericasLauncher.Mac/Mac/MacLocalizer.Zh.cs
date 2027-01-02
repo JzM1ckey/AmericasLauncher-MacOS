@@ -1019,5 +1019,13 @@ Custom folders & tools ||| 自定义文件夹与工具
 modified ||| 已更改
 Advanced runner settings ||| 高级运行器设置
 Extra technical and diagnostic switches for this runner. ||| 此运行器的额外技术与诊断开关。
+Steady frame rate ||| 稳定帧率
+Generated frames multiplier ||| 帧生成倍率
+Redstone on Neural Engine ||| 在神经网络引擎上运行 Redstone
+M3/M4 distant tree flicker fix ||| M3/M4 远处树木闪烁修复
+GPU-only culling sync ||| 仅 GPU 剔除同步
+Frame generation output cap ||| 帧生成输出上限
+MetalFX / Redstone (default) ||| MetalFX / Redstone（默认）
+2× (default) ||| 2×（默认）
 """;
 }

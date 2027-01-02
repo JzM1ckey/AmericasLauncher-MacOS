@@ -15,6 +15,8 @@ public static class MacVodkaOptions
         Ram = Prefix + "RAM", Draw = Prefix + "DRAW", Window = Prefix + "WINDOW", VSync = Prefix + "VSYNC",
         LowMemory = Prefix + "LOW_MEMORY";
     public const string PadSpeaker = "LARP_PADSPEAKER";
+    public const string RedstoneAne = "FSR4_REDSTONE_ANE";
+    public const string OutputCap = "FSR4_OUTPUT_CAP";
 
     private const string WindowGroup = "Display/Window and display: launch variables";
     private const string FramesGroup = "Frames/Frame generation";
@@ -46,10 +48,19 @@ public static class MacVodkaOptions
             "CrossArch only. on shows frames in step with the display.",
             ["on"], false, On, WindowGroup, DefaultLabel: "Off (default)"),
         new(MacGameSettings.LaunchSection, FrameGen, "Frame generation at start",
-            "CrossArch only. settle is WinMac's generator (experimental). MetalFX and motion vectors need Xbox Series X; off is for Series S, as Series X starts without it.",
-            ["off", "settle", "MetalFX", "motion vectors"], false,
+            "CrossArch only. AMD Redstone 2x/3x/4x uses neural frame generation (4x needs Metal 4). settle is WinMac's generator (experimental). MetalFX and motion vectors need Xbox Series X; off is for Series S, as Series X starts without it.",
+            ["off", "Redstone 2x", "Redstone 3x", "Redstone 4x", "settle", "MetalFX", "motion vectors"], false,
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                { ["off"] = "off", ["settle"] = "settle", ["MetalFX"] = "framegen", ["motion vectors"] = "mvfg" }, FramesGroup, DefaultLabel: "Runner default"),
+            {
+                ["off"] = "off", ["Redstone 2x"] = "redstone", ["Redstone 3x"] = "redstone3x", ["Redstone 4x"] = "redstone4x",
+                ["settle"] = "settle", ["MetalFX"] = "framegen", ["motion vectors"] = "mvfg"
+            }, FramesGroup, DefaultLabel: "Runner default"),
+        new(MacGameSettings.LaunchSection, RedstoneAne, "Redstone on Neural Engine",
+            "Offloads AMD Redstone 2x/4x neural passes to the Apple Neural Engine (FSR4_REDSTONE_ANE=1, ARM64 only). Opt-in; falls back to GPU if unavailable.",
+            ["on", "off"], false, OnOff, FramesGroup, DefaultLabel: "Off (default)", Advanced: true),
+        new(MacGameSettings.LaunchSection, OutputCap, "Frame generation output cap",
+            "Caps displayed output refresh rate in Hz (FSR4_OUTPUT_CAP) for smooth adaptive frame generation pacing.",
+            ["60", "90", "120"], false, null, FramesGroup, DefaultLabel: "Off (default)", Advanced: true),
         new(MacGameSettings.LaunchSection, LowMemory, "Low memory mode (16 GB)",
             "Passes --low-memory for 16 GB streaming limits. Useful on 16 GB Macs to avoid out-of-memory crashes.",
             ["on"], false, On, MemoryGroup, DefaultLabel: "Off (default)"),

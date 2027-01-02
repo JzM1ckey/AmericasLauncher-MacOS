@@ -207,6 +207,26 @@ public class SimplifiedSettingsTests
         Assert.Contains("Applies", Texts());
         Assert.DoesNotContain(panel.GetLogicalDescendants().OfType<ToggleButton>(), b => Equals(b.Content, "Explanation"));
 
+        // New WinMac v0.1.23 Frame generation & Steady frame rate controls are visible on Picture tab
+        Assert.Contains("Frame generation", Texts());
+        Assert.Contains("Steady frame rate", Texts());
+
+        // Click through Vodka macOS runner page, switch to Frames tab and verify Redstone options render
+        w.FindControl<ListBox>("RunnerBox")!.SelectedItem = w.VisibleRunners.First(p => p.Id == "vodka-macos");
+        for (var i = 0; i < 3; i++) Dispatcher.UIThread.RunJobs();
+        var framesTab = panel.GetLogicalDescendants().OfType<RadioButton>().First(b => Equals(b.Content, "Frames"));
+        framesTab.IsChecked = true;
+        for (var i = 0; i < 3; i++) Dispatcher.UIThread.RunJobs();
+        Assert.Contains("Frame generation at start", Texts());
+        var vodkaAdv = w.FindControl<StackPanel>("RunnerPageAdvancedSettingsPanel")!
+            .GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text ?? "").ToArray();
+        Assert.Contains("Redstone on Neural Engine", vodkaAdv);
+        Assert.Contains("Frame generation output cap", vodkaAdv);
+
+        // Switch back to WinMac before language test
+        w.FindControl<ListBox>("RunnerBox")!.SelectedItem = w.VisibleRunners.First(p => p.Id == "winmac");
+        for (var i = 0; i < 3; i++) Dispatcher.UIThread.RunJobs();
+
         // Switch language to Ukrainian and verify translated UI
         var langBox = w.FindControl<ComboBox>("LanguageBox")!;
         langBox.SelectedIndex = 1;
@@ -224,5 +244,32 @@ public class SimplifiedSettingsTests
         }
 
         w.Close();
+    }
+
+    [Fact]
+    public void WinMac_v0123_And_Vodka_Redstone_Options_Present_And_Wired()
+    {
+        var catalog = MacRunnerCatalog.Load();
+        var winmac = catalog.Profiles.First(x => x.Id == "winmac");
+        var vars = MacGameSettings.LaunchVariables(winmac).ToDictionary(e => e.Key);
+
+        foreach (var res in new[] { "2560x1080", "3440x1440", "3456x2160" })
+            Assert.Contains(res, vars["WINMAC_OUTPUT"].Choices);
+
+        var fg = vars["WINMAC_METALFX_FG"];
+        Assert.Equal("1", fg.Values!["AMD Redstone"]);
+        Assert.Equal("1", fg.Also!["AMD Redstone"]["WINMAC_REDSTONE_FG"]);
+        Assert.Equal("default", fg.Also!["AMD Redstone"][MacGameSettings.IniPrefix + "frame_generation"]);
+        Assert.Null(fg.Also!["MetalFX"]["WINMAC_REDSTONE_FG"]);
+
+        foreach (var key in new[] { "WINMAC_METALFX_FG_TARGET", "WINMAC_METALFX_FG_FACTOR",
+                     "WINMAC_REDSTONE_NEURAL", "WINMAC_MTL4_ALIAS_BEFORE", "WINMAC_DRAIN_GPU" })
+            Assert.True(vars.ContainsKey(key), $"Missing {key}");
+
+        var env = new Dictionary<string, string?> { [MacVodkaOptions.FrameGen] = "redstone4x" };
+        var args = MacVodkaOptions.Apply(["--play"], env, crossArch: true, console: "x", "/game", _ => { });
+        Assert.Contains("--redstone4x", args);
+        Assert.Contains(MacVodkaOptions.Entries, e => e.Key == MacVodkaOptions.RedstoneAne);
+        Assert.Contains(MacVodkaOptions.Entries, e => e.Key == MacVodkaOptions.OutputCap);
     }
 }

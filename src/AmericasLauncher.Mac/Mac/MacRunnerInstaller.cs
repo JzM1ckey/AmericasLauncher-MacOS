@@ -87,8 +87,7 @@ public sealed class MacRunnerInstaller(
                 env["AL_GAME_FOLDER"] = config.GameFolder;
                 var code = catalog.Extras(p).SetupPty
                     ? await RunWithSetupPromptsAsync(command, dir, log, ct, env)
-                    : await ProcessRunner.RunAsync("/bin/zsh",
-                        $"-c \"{Escape(command).Replace("{gameFolder}", "$AL_GAME_FOLDER")}\"", dir, log, ct, env);
+                    : await ProcessRunner.RunAsync("/bin/zsh", ShellArguments(command), dir, log, ct, env);
                 if (code != 0)
                 {
                     log($"[!!] Setup failed (exit code {code}). Fix what it says above and press Install again.");
@@ -145,7 +144,7 @@ public sealed class MacRunnerInstaller(
         {
             var env = new Dictionary<string, string?> { ["PATH"] = MacShell.CurrentPath() };
             foreach (var (name, value) in catalog.Extras(p).AlwaysEnv) env[name] = value;
-            var code = await ProcessRunner.RunAsync("/bin/zsh", $"-c \"{Escape(tool.Command)}\"",
+            var code = await ProcessRunner.RunAsync("/bin/zsh", ShellArguments(tool.Command),
                 RunnerService.SourceDir(p), log, ct, env);
             if (code != 0)
             {
@@ -176,10 +175,8 @@ public sealed class MacRunnerInstaller(
         CancellationToken ct, IReadOnlyDictionary<string, string?> env)
     {
         var responder = new SetupPromptResponder();
-        // Escape before inserting the variable: $AL_GAME_FOLDER must reach zsh unescaped so the command expands it.
-        var escaped = Escape(command).Replace("{gameFolder}", "$AL_GAME_FOLDER");
         return ProcessRunner.RunInteractiveAsync("/usr/bin/script",
-            $"-q /dev/null /bin/zsh -c \"{escaped}\"", workingDirectory, log,
+            $"-q /dev/null /bin/zsh {ShellArguments(command)}", workingDirectory, log,
             responder.SetSender, ct, env, partial: responder.Observe);
     }
 
@@ -205,8 +202,13 @@ public sealed class MacRunnerInstaller(
         }
     }
 
+    /// <summary>Formats <paramref name="command"/> for <c>/bin/zsh -c "..."</c> via ProcessStartInfo.Arguments.</summary>
+    internal static string ShellArguments(string command) =>
+        $"-c \"{Escape(command).Replace("{gameFolder}", "$AL_GAME_FOLDER")}\"";
+
+    // ProcessStartInfo.Arguments parses double quotes without a shell: only \ and " need escaping, not $ or `.
     private static string Escape(string command) =>
-        command.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("$", "\\$").Replace("`", "\\`");
+        command.Replace("\\", "\\\\").Replace("\"", "\\\"");
 
     private void ClearShaderCache(RunnerProfile p, Action<string> log)
     {

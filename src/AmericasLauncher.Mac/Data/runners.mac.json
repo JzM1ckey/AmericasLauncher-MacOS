@@ -392,7 +392,7 @@
     ],
     "exe": "tools/macos/repro-native.sh",
     "launchArgs": "\"{gameExe}\"",
-    "notes": "WinMac fork tuned for 16 GB Macs (M5): graphics presets, a 30 FPS cap, render scale and a 720p UI memory patch, all opt-in through its recommended settings (needs the Game Porting Toolkit .dmg in Downloads; first setup about an hour)",
+    "notes": "WinMac fork tuned for 16 GB Macs (M5): graphics presets, a 30 FPS cap, render scale and a 720p UI memory patch, all opt-in through its recommended settings (upstream now points to ViceMac; needs the Game Porting Toolkit .dmg in Downloads; first setup about an hour)",
     "recommended": {
       "apple": {
         "summary": "The launch the fork's README gives for a 16 GB M5 Mac: native Metal, 720p, low preset, 30 FPS.",

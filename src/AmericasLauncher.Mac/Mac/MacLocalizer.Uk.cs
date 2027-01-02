@@ -1018,5 +1018,13 @@ Custom folders & tools ||| Власні папки та інструменти
 modified ||| змінено
 Advanced runner settings ||| Поглиблені налаштування ранера
 Extra technical and diagnostic switches for this runner. ||| Додаткові технічні та діагностичні параметри для цього ранера.
+Steady frame rate ||| Стабільна частота кадрів
+Generated frames multiplier ||| Множник генерації кадрів
+Redstone on Neural Engine ||| Redstone на Neural Engine
+M3/M4 distant tree flicker fix ||| Фікс мерехтіння далеких дерев (M3/M4)
+GPU-only culling sync ||| Синхронізація culling лише на GPU
+Frame generation output cap ||| Ліміт частоти генерації кадрів
+MetalFX / Redstone (default) ||| MetalFX / Redstone (стандарт)
+2× (default) ||| 2× (стандарт)
 """;
 }
